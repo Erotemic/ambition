@@ -42,7 +42,7 @@ fn declare() {
             key: "perform", phase: "boss_conduct",
             trigger: #{ port: "boss_conduct", selector: "overflow_boss" },
             writes: ["overflow.beat", "overflow.register"],
-            requests: ["attack_mark", "held_damage_box", "drawn_row", "conducted_pose", "projectile",
+            requests: ["attack_mark", "strike", "drawn_row", "conducted_pose", "projectile",
                        "sound", "burst", "camera_shake", "effect", "speech_bubble"],
             limit: 96,
         }],

@@ -43,13 +43,13 @@
 //! by [`PX`] about the frame's centre, which is its position (the boss
 //! placement law).
 
+use ambition_combat_port::{Strike, StrikePort, Where, Knockback, Shape};
 use ambition_boss_special_port::{
     BossConduct, BossConductPort, BossGuard, BossGuardPort, ConductedPose, ConductedPosePort, DrawnRow, DrawnRowPort,
     Pose,
 };
 use ambition_combat_port::{
-    BodySoundPort, BurstPort, CuePort, CameraShakePort, HeldDamageBox, HeldDamageBoxPort, RidingHitboxPort,
-};
+    BodySoundPort, BurstPort, CuePort, CameraShakePort, };
 use crate::conduct_kit::{LivePart, ease, glide, play, burst, shake, riding};
 use crate::cues::{self, cue};
 use ambition_extension_sdk::{native_module, 
@@ -444,10 +444,9 @@ pub fn module() -> ModuleDescriptor {
                 BurstPort::KEY,
                 CuePort::KEY,
                 CameraShakePort::KEY,
-                RidingHitboxPort::KEY,
+                StrikePort::KEY,
                 ProjectileSpawnPort::KEY,
                 BodySoundPort::KEY,
-                HeldDamageBoxPort::KEY,
             ],
             limits: Limits { max_requests: 48 },
             ..EntryDescriptor::new(
@@ -646,14 +645,12 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                 c.moon_y = moon.y;
                 // It hurts a body it rolls over: one box for each crossing,
                 // which goes with the moon.
-                inv.submit::<HeldDamageBoxPort>(HeldDamageBox {
-                    slot: MOON_SLOT,
+                inv.submit::<StrikePort>(Strike {
+                    knockback: Knockback::Feel(MOON_KNOCKBACK),
+                    slot: Some(MOON_SLOT),
                     generation: ((c.moon_t - MOON_FIRST_S) / MOON_EVERY_S) as u32,
-                    center: moon.into(),
-                    half_extent: Vec2::splat(MOON_RADIUS * 0.72).into(),
-                    damage: MOON_DAMAGE,
-                    knockback: MOON_KNOCKBACK,
-                    lifetime_s: MOON_CROSS_S + 1.0,
+                    seconds: MOON_CROSS_S + 1.0,
+                    ..Strike::new(Where::World(moon.into()), Shape::from_half_extent(Vec2::splat(MOON_RADIUS * 0.72).into()), MOON_DAMAGE)
                 })?;
             }
             None => c.moon_out = false,

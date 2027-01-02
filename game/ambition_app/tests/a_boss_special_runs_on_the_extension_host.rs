@@ -408,7 +408,7 @@ fn saddle_arms(world: &mut World, boss: Entity) -> (usize, usize) {
 
 /// ⭐ I5: A ROLLBACK REPLAYS A MODULE'S HELD ENTITY. The saddle point's arm is
 /// a box entity the combat domain spawns and holds for the module
-/// (`HeldDamageBoxPort`), and turns every 1.2 s. Under a GGRS sync-test session
+/// (`StrikePort`), and turns every 1.2 s. Under a GGRS sync-test session
 /// every tick is rewound and resimulated: the box entities are re-created and
 /// the adapter's record of them (`combat.held_damage_boxes`) remapped. If that
 /// record were not rollback state, a replay would spawn a second arm; if the

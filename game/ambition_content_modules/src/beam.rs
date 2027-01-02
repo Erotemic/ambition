@@ -2,7 +2,8 @@
 //! along the aim, snapped to the body's horizontal or vertical axis. Driven
 //! bodies only. Migrated from the native system (fast-iteration I7).
 
-use ambition_combat_port::{DamageBox, DamageBoxPort, WieldedUsePort, Wielder};
+use ambition_combat_port::{Strike, StrikePort, Where, Knockback, Shape};
+use ambition_combat_port::{WieldedUsePort, Wielder};
 use ambition_extension_sdk::{Fault, Invocation, ModuleDescriptor, Port};
 
 use crate::wielded;
@@ -18,7 +19,7 @@ const LIFETIME_S: f32 = 0.12;
 const KNOCKBACK: f32 = 1.1;
 
 pub fn module() -> ModuleDescriptor {
-    wielded::module("beam", ITEM, wielded::requests(DamageBoxPort::KEY), 3, fire)
+    wielded::module("beam", ITEM, wielded::requests(StrikePort::KEY), 3, fire)
 }
 
 /// The beam's body-local (centre offset, half size): along the aim's larger
@@ -41,12 +42,10 @@ fn fire(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     }
     let (offset_local, half_local) = geometry(w.aim_local, w.facing);
     let offset = w.to_world(offset_local);
-    inv.submit::<DamageBoxPort>(DamageBox {
-        center: [w.position[0] + offset[0], w.position[1] + offset[1]],
-        half_extent: w.to_world_half(half_local),
-        damage: DAMAGE,
-        knockback: KNOCKBACK,
-        lifetime_s: LIFETIME_S,
+    inv.submit::<StrikePort>(Strike {
+        knockback: Knockback::Feel(KNOCKBACK),
+        seconds: LIFETIME_S,
+        ..Strike::new(Where::World([w.position[0] + offset[0], w.position[1] + offset[1]]), Shape::from_half_extent(w.to_world_half(half_local)), DAMAGE)
     })?;
     wielded::rock_hit(inv, &w)
 }

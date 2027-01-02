@@ -97,9 +97,9 @@ fn show_box(slot, box, progress, active, color) {
 }
 
 fn strike_box(slot, box, generation, damage, knockback) {
-    request("held_damage_box", #{
-        slot: slot, generation: generation, center: box.center, half_extent: box.half,
-        damage: damage, knockback: knockback, lifetime_s: 0.08,
+    request("strike", #{
+        slot: slot, generation: generation, at: box.center, shape: #{box: [box.half[0] * 2.0, box.half[1] * 2.0]},
+        damage: damage, knockback: knockback, seconds: 0.08,
     })
 }
 

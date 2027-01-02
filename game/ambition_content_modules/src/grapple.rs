@@ -22,10 +22,11 @@
 //! The module reads where the line meets a wall (`ambition.items.aim_cast`):
 //! the host casts, and the module decides everything from the answer.
 
+use ambition_combat_port::{Strike, StrikePort, Where, Knockback, Shape, Launch};
 use ambition_combat_port::{
     AimCastPort, AimHit, BodySound, BodySoundPort, Burst, BurstPort, HangOnRope, HangOnRopePort, HitMark, HitMarkPort,
-    LetGoOfRope, LetGoOfRopePort, MovementCooldown, MovementCooldownPort, Where, ReelInItem, ReelInItemPort,
-    SetVelocity, SetVelocityPort, Strike, StrikeKnockback, StrikePort, StrikeVolume, WieldedUsePort, Wielder,
+    LetGoOfRope, LetGoOfRopePort, MovementCooldown, MovementCooldownPort, ReelInItem, ReelInItemPort,
+    SetVelocity, SetVelocityPort, WieldedUsePort, Wielder,
 };
 use ambition_extension_sdk::{Fault, Invocation, ModuleDescriptor, Port};
 
@@ -133,9 +134,9 @@ fn grapple(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         Caught::Body(hit) => {
             let side = (hit.at[0] - from[0]) * w.frame_side[0] + (hit.at[1] - from[1]) * w.frame_side[1];
             inv.submit::<StrikePort>(Strike {
-                volume: StrikeVolume::Circle { at: Where::World(hit.at), radius: WHIP_RADIUS },
-                damage: WHIP_DAMAGE,
-                knockback: Some(StrikeKnockback { dir: if side >= 0.0 { -1.0 } else { 1.0 }, feel_scale: WHIP_TUG }),
+                knockback: Knockback::Feel(WHIP_TUG),
+                launch: Launch::Side(if side >= 0.0 { -1.0 } else { 1.0 }),
+                ..Strike::new(Where::World(hit.at), Shape::Circle(WHIP_RADIUS), WHIP_DAMAGE)
             })?;
             return draw_line(inv, from, hit.at);
         }

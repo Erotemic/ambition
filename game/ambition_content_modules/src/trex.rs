@@ -37,14 +37,14 @@
 //! the world by [`PX`] about the frame's centre, which is his position (the
 //! boss placement law, `BossSheetSpec::drawn_anchor`).
 
+use ambition_combat_port::{Strike, StrikePort, Where, Knockback, Shape};
 use ambition_boss_special_port::{
     BossConduct, BossConductPort, BossSummon, BossSummonPort, ConductedPose, ConductedPosePort, DrawnRow, DrawnRowPort,
     Pose,
 };
 use ambition_combat_port::{
     BodyAttachmentsPort, BodyHold, BodyHoldPort, BodySoundPort, BurstPort, CuePort, CameraShakePort,
-    HeldDamageBox, HeldDamageBoxPort, RidingHitboxPort,
-};
+    };
 use crate::conduct_kit::{LivePart, ease, play, burst, shake, riding};
 use crate::cues::{self, cue, cue_toward};
 use ambition_extension_sdk::{native_module, 
@@ -551,8 +551,7 @@ pub fn module() -> ModuleDescriptor {
                 CameraShakePort::KEY,
                 BodyHoldPort::KEY,
                 BossSummonPort::KEY,
-                RidingHitboxPort::KEY,
-                HeldDamageBoxPort::KEY,
+                StrikePort::KEY,
                 ProjectileSpawnPort::KEY,
                 BodySoundPort::KEY,
             ],
@@ -1013,14 +1012,12 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             if c.ticks % 2 == 0 {
                 cue(inv, cues::GROUND_WAVE, Vec2::new(*x, hall.floor - 8.0), 1.0)?;
             }
-            inv.submit::<HeldDamageBoxPort>(HeldDamageBox {
-                slot: slot as u32,
+            inv.submit::<StrikePort>(Strike {
+                knockback: Knockback::Feel(WAVE_KNOCKBACK),
+                slot: Some(slot as u32),
                 generation: c.wave_generation,
-                center: [*x, hall.floor - WAVE_HALF.y],
-                half_extent: WAVE_HALF.into(),
-                damage: WAVE_DAMAGE,
-                knockback: WAVE_KNOCKBACK,
-                lifetime_s: WAVE_LIFETIME_S,
+                seconds: WAVE_LIFETIME_S,
+                ..Strike::new(Where::World([*x, hall.floor - WAVE_HALF.y]), Shape::from_half_extent(WAVE_HALF.into()), WAVE_DAMAGE)
             })?;
         }
     }

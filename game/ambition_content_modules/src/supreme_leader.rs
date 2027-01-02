@@ -44,6 +44,7 @@
 //! its 640 x 480 frame), in its frame pixels, and carried into the world by
 //! [`Body`] about the middle of his body box, which is his position.
 
+use ambition_combat_port::{Strike, StrikePort, Where, Knockback, Shape};
 use ambition_boss_special_port::{
     BossConduct, BossConductPort, BossDismissSummon, BossDismissSummonPort, BossGuard, BossGuardPort, BossScale,
     BossScalePort, BossSummon, BossSummonPort, ConductedPose, ConductedPosePort, DrawnRow, DrawnRowPort, Pose,
@@ -51,8 +52,7 @@ use ambition_boss_special_port::{
 };
 use ambition_combat_port::{
     BodySoundPort, BurstPort, CuePort, CameraShakePort, HeldRay, HeldRayPort, Lightning, LightningAura,
-    LightningAuraPort, LightningPort, RidingHitbox, RidingHitboxPort, RidingKnockback, Where,
-};
+    LightningAuraPort, LightningPort, };
 use crate::conduct_kit::{LivePart, ease, play, burst, shake};
 use crate::cues::{self, cue};
 use ambition_extension_sdk::{native_module, 
@@ -489,7 +489,7 @@ pub fn module() -> ModuleDescriptor {
                 CameraShakePort::KEY,
                 BossSummonPort::KEY,
                 BossDismissSummonPort::KEY,
-                RidingHitboxPort::KEY,
+                StrikePort::KEY,
                 HeldRayPort::KEY,
                 ProjectileSpawnPort::KEY,
                 BodySoundPort::KEY,
@@ -1225,16 +1225,12 @@ fn mandate_dir(u: f32, side: f32) -> Vec2 {
 /// The sceptre's arc in front of him.
 fn swing(inv: &mut Invocation<'_>, b: Body, side: f32) -> Result<(), Fault> {
     let (centre, half) = b.sweep_box();
-    inv.submit::<RidingHitboxPort>(RidingHitbox {
-        offset: Vec2::new(centre.x * side, centre.y).into(),
-        half_extent: half.into(),
-        circle_radius: None,
-        damage: SWEEP_DAMAGE,
-        knockback: RidingKnockback::FeelScale(SWEEP_KNOCKBACK),
-        launch_dir: None,
-        lifetime_s: SWEEP_LIVE_S,
-        name: "sl_sweep".into(),
-        follows_owner: true,
+    inv.submit::<StrikePort>(Strike {
+        name: Some("sl_sweep".into()),
+        shown_by_body: true,
+        knockback: Knockback::Feel(SWEEP_KNOCKBACK),
+        seconds: SWEEP_LIVE_S,
+        ..Strike::new(Where::Offset(Vec2::new(centre.x * side, centre.y).into()), Shape::from_half_extent(half.into()), SWEEP_DAMAGE)
     })?;
     play(inv, SFX_SWEEP, Vec2::ZERO)
 }

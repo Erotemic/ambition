@@ -20,14 +20,13 @@
 //! the pulse throws everything near it away, the grasp drags you up into the
 //! curtain, and the meatballs find you anywhere.
 
+use ambition_combat_port::{Strike, StrikePort, Where, Knockback, Shape};
 use ambition_boss_special_port::{
     BossConduct, BossConductPort, BossSummon, BossSummonPort, ConductedPose, ConductedPosePort, DrawnRow,
     DrawnRowPort, Pose,
 };
 use ambition_combat_port::{
-    BodySoundPort, BurstPort, CuePort, HeldDamageBox, HeldDamageBoxPort, RidingHitbox, RidingHitboxPort,
-    RidingKnockback,
-};
+    BodySoundPort, BurstPort, CuePort, };
 use crate::conduct_kit::{LivePart, ease, glide, play, burst};
 use crate::cues::{self, cue};
 use ambition_extension_sdk::{native_module, 
@@ -266,8 +265,7 @@ pub fn module() -> ModuleDescriptor {
                 BurstPort::KEY,
                 CuePort::KEY,
                 BossSummonPort::KEY,
-                HeldDamageBoxPort::KEY,
-                RidingHitboxPort::KEY,
+                StrikePort::KEY,
                 ProjectileSpawnPort::KEY,
                 BodySoundPort::KEY,
             ],
@@ -308,21 +306,18 @@ fn riding(
     half: Vec2,
     circle: Option<f32>,
     damage: i32,
-    knockback: RidingKnockback,
+    knockback: Knockback,
     launch_dir: Option<[f32; 2]>,
     life: f32,
     name: &str,
 ) -> Result<(), Fault> {
-    inv.submit::<RidingHitboxPort>(RidingHitbox {
-        offset: offset.into(),
-        half_extent: half.into(),
-        circle_radius: circle,
-        damage,
+    inv.submit::<StrikePort>(Strike {
+        name: Some(name.into()),
+        shown_by_body: true,
         knockback,
-        launch_dir: launch_dir.map(ambition_combat_port::Launch::AwayFrom),
-        lifetime_s: life,
-        name: name.into(),
-        follows_owner: true,
+        launch: launch_dir.map(ambition_combat_port::Launch::AwayFrom).unwrap_or_default(),
+        seconds: life,
+        ..Strike::new(Where::Offset(offset.into()), circle.map_or_else(|| Shape::from_half_extent(half.into()), Shape::Circle), damage)
     })
 }
 
@@ -498,7 +493,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                     c.fired = true;
                     let half = Vec2::new(LASH_REACH * 0.5, LASH_HALF_H);
                     let offset = Vec2::new(side * (BELL_HALF.x * 0.6 + LASH_REACH * 0.5), LASH_DROP);
-                    riding(inv, offset, half, None, LASH_DAMAGE, RidingKnockback::FeelScale(LASH_KNOCKBACK), None, part.dur, "fsm_lash")?;
+                    riding(inv, offset, half, None, LASH_DAMAGE, Knockback::Feel(LASH_KNOCKBACK), None, part.dur, "fsm_lash")?;
                     play(inv, SFX_WHIP, pos_now)?;
                 }
                 Move::Volley => {
@@ -539,7 +534,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                         Vec2::splat(PULSE_RADIUS),
                         Some(PULSE_RADIUS),
                         PULSE_DAMAGE,
-                        RidingKnockback::FeelScale(PULSE_KNOCKBACK),
+                        Knockback::Feel(PULSE_KNOCKBACK),
                         None,
                         part.dur.min(0.3),
                         "fsm_pulse",
@@ -561,7 +556,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                         Vec2::splat(GRASP_TIP_RADIUS),
                         Some(GRASP_TIP_RADIUS),
                         GRASP_DAMAGE,
-                        RidingKnockback::LaunchSpeed { base: GRASP_PULL, growth: Some(0.0) },
+                        Knockback::Speed { speed: GRASP_PULL, growth: Some(0.0) },
                         Some(GRASP_PULL_DIR),
                         part.dur,
                         "fsm_grasp",
@@ -607,7 +602,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             STING_HALF,
             None,
             STING_DAMAGE,
-            RidingKnockback::FeelScale(STING_KNOCKBACK),
+            Knockback::Feel(STING_KNOCKBACK),
             None,
             STING_REARM,
             "fsm_sting",
@@ -617,14 +612,12 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     // ── The shocks, held while they roll ──
     for (slot, wave) in waves.iter().enumerate() {
         if let Some((x, _)) = wave {
-            inv.submit::<HeldDamageBoxPort>(HeldDamageBox {
-                slot: slot as u32,
+            inv.submit::<StrikePort>(Strike {
+                knockback: Knockback::Feel(WAVE_KNOCKBACK),
+                slot: Some(slot as u32),
                 generation: c.wave_generation,
-                center: [*x, hall.floor - WAVE_HALF.y],
-                half_extent: WAVE_HALF.into(),
-                damage: WAVE_DAMAGE,
-                knockback: WAVE_KNOCKBACK,
-                lifetime_s: WAVE_LIFETIME_S,
+                seconds: WAVE_LIFETIME_S,
+                ..Strike::new(Where::World([*x, hall.floor - WAVE_HALF.y]), Shape::from_half_extent(WAVE_HALF.into()), WAVE_DAMAGE)
             })?;
         }
     }

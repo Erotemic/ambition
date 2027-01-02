@@ -1,6 +1,6 @@
 //! The answering cut, on the road a game runs it: the module
 //! `ambition_demo_smash_modules::riposte` on `ambition.combat.move_effect`, and its
-//! strike lowered by `ambition.combat.body_strike`.
+//! strike lowered by `ambition.combat.strike`.
 //!
 //! These tests assert damage, not only the request. A box can be inert
 //! (`HitSide::Player` + `World` has no melee path) or hit its own thrower

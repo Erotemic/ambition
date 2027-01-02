@@ -56,16 +56,14 @@
 //! body box (the skull, the muzzle, the ruff and the jar), and carried into
 //! the world by [`Head`].
 
+use ambition_combat_port::{Strike, StrikePort, Where, Knockback, Shape};
 use ambition_boss_special_port::{
     BossConduct, BossConductPort, BossGuard, BossGuardPort, BossVitals, BossVitalsPort, BossIntangible, BossIntangiblePort, BossScale, BossScalePort,
     BossStage, BossStagePort, BossSummon, BossSummonPort, ConductedPose, ConductedPosePort, DrawnRow, DrawnRowPort, Pose, Predecessor, SummonSide, Wear,
     WearPort, Wearer,
 };
 use ambition_combat_port::{
-    AttackMarkPort, BodySoundPort, BurstPort, CuePort, CameraShakePort, HeldDamageBox, HeldDamageBoxPort,
-    HeldRay, HeldRayPort, Effect, EffectPort, Lightning, LightningPort, Where, RidingHitbox, RidingHitboxPort,
-    RidingKnockback,
-};
+    AttackMarkPort, BodySoundPort, BurstPort, CuePort, CameraShakePort, HeldRay, HeldRayPort, Effect, EffectPort, Lightning, LightningPort, };
 use crate::conduct_kit::{LivePart, ease, ease_out, play, burst, shake};
 use crate::cues::{self, cue, cue_toward};
 use ambition_extension_sdk::{native_module, 
@@ -591,8 +589,7 @@ pub fn module() -> ModuleDescriptor {
                 CuePort::KEY,
                 AttackMarkPort::KEY,
                 CameraShakePort::KEY,
-                RidingHitboxPort::KEY,
-                HeldDamageBoxPort::KEY,
+                StrikePort::KEY,
                 HeldRayPort::KEY,
                 LightningPort::KEY,
                 EffectPort::KEY,
@@ -692,16 +689,12 @@ fn riding(
     life: f32,
     name: &str,
 ) -> Result<(), Fault> {
-    inv.submit::<RidingHitboxPort>(RidingHitbox {
-        offset: Vec2::new(centre.x * side, centre.y).into(),
-        half_extent: half.into(),
-        circle_radius: circle,
-        damage,
-        knockback: RidingKnockback::FeelScale(knockback),
-        launch_dir: None,
-        lifetime_s: life,
-        name: name.into(),
-        follows_owner: true,
+    inv.submit::<StrikePort>(Strike {
+        name: Some(name.into()),
+        shown_by_body: true,
+        knockback: Knockback::Feel(knockback),
+        seconds: life,
+        ..Strike::new(Where::Offset(Vec2::new(centre.x * side, centre.y).into()), circle.map_or_else(|| Shape::from_half_extent(half.into()), Shape::Circle), damage)
     })
 }
 
@@ -1488,16 +1481,13 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             let gap = c.run_you - c.run_head - half.x;
             if c.set_off && c.bitten.is_none() && gap < chase::BITE_NEAR {
                 c.bitten = Some(0.0);
-                inv.submit::<RidingHitboxPort>(RidingHitbox {
-                    offset: (offset * if across { forward.x.signum() } else { 1.0 }).into(),
-                    half_extent: jaws.into(),
-                    circle_radius: None,
-                    damage: BITE_DAMAGE,
-                    knockback: RidingKnockback::LaunchSpeed { base: 420.0, growth: None },
-                    launch_dir: Some(ambition_combat_port::Launch::World(chase::escape_launch(forward).into())),
-                    lifetime_s: RUN_SNAP_S,
-                    name: "Inugami ghost fire".into(),
-                    follows_owner: true,
+                inv.submit::<StrikePort>(Strike {
+                    name: Some("Inugami ghost fire".into()),
+                    shown_by_body: true,
+                    knockback: Knockback::Speed { speed: 420.0, growth: None },
+                    launch: ambition_combat_port::Launch::World(chase::escape_launch(forward).into()),
+                    seconds: RUN_SNAP_S,
+                    ..Strike::new(Where::Offset((offset * if across { forward.x.signum() } else { 1.0 }).into()), Shape::from_half_extent(jaws.into()), BITE_DAMAGE)
                 })?;
                 play(inv, SFX_DART, at)?;
                 play(inv, SFX_BITE, at)?;
@@ -1507,16 +1497,12 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             // its middle, behind its face, where no runner is.
             if c.set_off && c.ticks % SMASH_TICKS == 0 {
                 let across = forward.x.abs() > 0.7;
-                inv.submit::<RidingHitboxPort>(RidingHitbox {
-                    offset: [0.0, 0.0],
-                    half_extent: if across { [SMASH_HALF, half.y + SMASH_OVER] } else { [half.x, SMASH_HALF] },
-                    circle_radius: None,
-                    damage: BITE_DAMAGE,
-                    knockback: RidingKnockback::FeelScale(1.0),
-                    launch_dir: None,
-                    lifetime_s: SMASH_TICKS as f32 * dt,
-                    name: "Inugami through stone".into(),
-                    follows_owner: true,
+                inv.submit::<StrikePort>(Strike {
+                    name: Some("Inugami through stone".into()),
+                    shown_by_body: true,
+                    knockback: Knockback::Feel(1.0),
+                    seconds: SMASH_TICKS as f32 * dt,
+                    ..Strike::new(Where::Offset([0.0, 0.0]), Shape::from_half_extent(if across { [SMASH_HALF, half.y + SMASH_OVER] } else { [half.x, SMASH_HALF] }), BITE_DAMAGE)
                 })?;
             }
             // Lightning strikes the way ahead on the stretches that are its
@@ -1890,14 +1876,12 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                     }
                     burst(inv, tip, 3, 160.0, FIRE_CORE, "spark")?;
                 }
-                inv.submit::<HeldDamageBoxPort>(HeldDamageBox {
-                    slot: SLOT_LEASH,
+                inv.submit::<StrikePort>(Strike {
+                    knockback: Knockback::Feel(LEASH_KNOCKBACK),
+                    slot: Some(SLOT_LEASH),
                     generation: c.box_generation,
-                    center: tip.into(),
-                    half_extent: (LEASH_TIP_HALF * c.scale).into(),
-                    damage: LEASH_DAMAGE,
-                    knockback: LEASH_KNOCKBACK,
-                    lifetime_s: part.dur + 0.1,
+                    seconds: part.dur + 0.1,
+                    ..Strike::new(Where::World(tip.into()), Shape::from_half_extent((LEASH_TIP_HALF * c.scale).into()), LEASH_DAMAGE)
                 })?;
             }
             Move::Howl if onset => {
@@ -1955,14 +1939,12 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             cue(inv, cues::GROUND_WAVE, Vec2::new(x, c.shock_floor - 8.0), 0.9)?;
             burst(inv, Vec2::new(x, c.shock_floor - 8.0), 2, 160.0, FIRE, "spark")?;
         }
-        inv.submit::<HeldDamageBoxPort>(HeldDamageBox {
-            slot,
+        inv.submit::<StrikePort>(Strike {
+            knockback: Knockback::Feel(SHOCK_KNOCKBACK),
+            slot: Some(slot),
             generation: c.box_generation,
-            center: [x, c.shock_floor - SHOCK_HALF.y],
-            half_extent: SHOCK_HALF.into(),
-            damage: SHOCK_DAMAGE,
-            knockback: SHOCK_KNOCKBACK,
-            lifetime_s: SHOCK_LIFETIME_S,
+            seconds: SHOCK_LIFETIME_S,
+            ..Strike::new(Where::World([x, c.shock_floor - SHOCK_HALF.y]), Shape::from_half_extent(SHOCK_HALF.into()), SHOCK_DAMAGE)
         })?;
     }
 

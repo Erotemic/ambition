@@ -148,7 +148,7 @@ fn declare() {
             trigger: #{ port: "boss_conduct", selector: "new_car" },
             reads: ["held_portal_pairs"],
             writes: ["new_car.beat", "new_car.drive"],
-            requests: ["boss_drive", "boss_guard", "drawn_row", "held_damage_box", "attack_mark",
+            requests: ["boss_drive", "boss_guard", "drawn_row", "strike", "attack_mark",
                        "held_portal_pair", "sound", "effect", "burst", "camera_shake",
                        "caption", "conducted_pose"],
             limit: 24,
@@ -195,9 +195,9 @@ fn sound(cue, at) { request("sound", #{ cue: cue, at: at }) }
 fn puff(fx, at, scale) { request("effect", #{ fx: fx, at: at, scale: scale }) }
 
 fn body_box(car, x, y, w, h, gen) {
-    request("held_damage_box", #{
-        slot: 0, generation: gen, center: [x, y], half_extent: [w * 0.5 - 6.0, h * 0.5 - 4.0],
-        damage: damage_(), knockback: 1.5, lifetime_s: 0.08,
+    request("strike", #{
+        slot: 0, generation: gen, at: [x, y], shape: #{box: [w - 12.0, h - 8.0]},
+        damage: damage_(), knockback: 1.5, seconds: 0.08,
     })
 }
 
@@ -989,9 +989,9 @@ fn perform() {
         guarded = true;
         requests.push(row("donut", suffix, car.t, true));
         let ring = beats::box_between(x - half - 40.0, y - h * 0.5 - 20.0, x + half + 40.0, floor);
-        requests.push(request("held_damage_box", #{
-            slot: 1, generation: car.gen, center: ring.center, half_extent: ring.half,
-            damage: damage_(), knockback: 1.3, lifetime_s: 0.08 }));
+        requests.push(request("strike", #{
+            slot: 1, generation: car.gen, at: ring.center, shape: #{box: [ring.half[0] * 2.0, ring.half[1] * 2.0]},
+            damage: damage_(), knockback: 1.3, seconds: 0.08 }));
         requests.push(request("attack_mark", #{ slot: 1, center: ring.center, half_extent: ring.half,
                                                 progress: min(1.0, car.t / 1.7), active: true,
                                                 color: [1.0, 0.62, 0.14, 1.0] }));

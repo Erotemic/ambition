@@ -46,7 +46,7 @@ fn declare() {
             trigger: #{ port: "boss_conduct", selector: "gram_reaper_boss" },
             reads: ["boss_roster"],
             writes: ["gram_reaper.beat", "gram_reaper.cut", "gram_reaper.basis"],
-            requests: ["attack_mark", "held_damage_box", "held_art_strike", "held_ray", "drawn_row",
+            requests: ["attack_mark", "strike", "held_art_strike", "held_ray", "drawn_row",
                        "conducted_pose", "boss_drive",
                        "boss_guard", "sound", "burst", "camera_shake", "lightning", "effect",
                        "boss_summon", "dismiss_summon", "place_summon", "lightning_aura"],

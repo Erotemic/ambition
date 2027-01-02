@@ -28,9 +28,10 @@
 //! [`PX`] about the frame's centre, which is his position (the boss placement
 //! law, `BossSheetSpec::drawn_anchor`).
 
+use ambition_combat_port::StrikePort;
 use ambition_boss_special_port::{BossConduct, BossConductPort, ConductedPose, ConductedPosePort, DrawnRow, DrawnRowPort, Pose};
 use ambition_combat_port::{
-    BodyHold, BodyHoldPort, BodySoundPort, BurstPort, CuePort, CameraShakePort, RidingHitboxPort, SlowBodies,
+    BodyHold, BodyHoldPort, BodySoundPort, BurstPort, CuePort, CameraShakePort, SlowBodies,
     SlowBodiesPort,
 };
 use crate::conduct_kit::{LivePart, ease, play, burst, shake, riding};
@@ -376,7 +377,7 @@ pub fn module() -> ModuleDescriptor {
                 CuePort::KEY,
                 CameraShakePort::KEY,
                 BodyHoldPort::KEY,
-                RidingHitboxPort::KEY,
+                StrikePort::KEY,
                 SlowBodiesPort::KEY,
                 ProjectileSpawnPort::KEY,
                 BodySoundPort::KEY,

@@ -51,15 +51,13 @@
 //! larger) from the frame's top left, and carried into the world by [`PX`]
 //! about the middle of his body box, which is his position.
 
+use ambition_combat_port::{Strike, StrikePort, Where, Knockback, Shape};
 use ambition_boss_special_port::{
     BossConduct, BossConductPort, BossGuard, BossGuardPort, BossScale, BossScalePort, BossStage, BossStagePort,
     BossSummon, BossSummonPort, ConductedPose, ConductedPosePort, DrawnRow, DrawnRowPort, Pose,
 };
 use ambition_combat_port::{
-    AttackMarkPort, BodySoundPort, BurstPort, CuePort, CameraShakePort, HeldDamageBox, HeldDamageBoxPort,
-    HeldRay, HeldRayPort, Lightning, LightningAura, LightningAuraPort, LightningPort, RidingHitbox,
-    RidingHitboxPort, RidingKnockback, Where,
-};
+    AttackMarkPort, BodySoundPort, BurstPort, CuePort, CameraShakePort, HeldRay, HeldRayPort, Lightning, LightningAura, LightningAuraPort, LightningPort, };
 use crate::conduct_kit::{LivePart, ease, ease_out, play, burst, shake, riding};
 use crate::cues::{self, cue, cue_toward};
 use ambition_extension_sdk::{native_module, 
@@ -656,8 +654,7 @@ pub fn module() -> ModuleDescriptor {
                 LightningAuraPort::KEY,
                 CameraShakePort::KEY,
                 BossSummonPort::KEY,
-                RidingHitboxPort::KEY,
-                HeldDamageBoxPort::KEY,
+                StrikePort::KEY,
                 HeldRayPort::KEY,
                 BodySoundPort::KEY,
                 BossGuardPort::KEY,
@@ -1152,17 +1149,13 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                 bolt(inv, "keep_off", Where::Offset(Vec2::new(b.bolts().x * side, b.bolts().y).into()), Where::World(you.into()), "strike", STRIKE_HOLD_S)?;
                 play(inv, SFX_ZAP, you)?;
                 burst(inv, you, 14, 260.0, SERUM, "spark")?;
-                inv.submit::<RidingHitboxPort>(RidingHitbox {
-                    offset: (you - at).into(),
-                    half_extent: [b.len(24.0), b.len(34.0)],
-                    circle_radius: None,
-                    damage: SERUM_THROW_DAMAGE,
-                    // `x` is away from him, whichever way he faces.
-                    knockback: RidingKnockback::LaunchSpeed { base: SERUM_THROW.0, growth: None },
-                    launch_dir: Some(ambition_combat_port::Launch::AwayFrom([1.0, SERUM_THROW.1])),
-                    lifetime_s: 0.1,
-                    name: "wolf_keep_off".into(),
-                    follows_owner: true,
+                inv.submit::<StrikePort>(Strike {
+                    name: Some("wolf_keep_off".into()),
+                    shown_by_body: true,
+                    knockback: Knockback::Speed { speed: SERUM_THROW.0, growth: None },
+                    launch: ambition_combat_port::Launch::AwayFrom([1.0, SERUM_THROW.1]),
+                    seconds: 0.1,
+                    ..Strike::new(Where::Offset((you - at).into()), Shape::from_half_extent([b.len(24.0), b.len(34.0)]), SERUM_THROW_DAMAGE)
                 })?;
             }
         }
@@ -1476,14 +1469,12 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         if c.ticks % 2 == 0 {
             cue(inv, cues::GROUND_WAVE, Vec2::new(x, hall.floor - 8.0), 1.0)?;
         }
-        inv.submit::<HeldDamageBoxPort>(HeldDamageBox {
-            slot,
+        inv.submit::<StrikePort>(Strike {
+            knockback: Knockback::Feel(SHOCK_KNOCKBACK),
+            slot: Some(slot),
             generation: c.shock_generation,
-            center: [x, hall.floor - b.len(SHOCK_HALF.y)],
-            half_extent: (SHOCK_HALF * b.grown()).into(),
-            damage: SHOCK_DAMAGE,
-            knockback: SHOCK_KNOCKBACK,
-            lifetime_s: SHOCK_LIFETIME_S,
+            seconds: SHOCK_LIFETIME_S,
+            ..Strike::new(Where::World([x, hall.floor - b.len(SHOCK_HALF.y)]), Shape::from_half_extent((SHOCK_HALF * b.grown()).into()), SHOCK_DAMAGE)
         })?;
     }
 

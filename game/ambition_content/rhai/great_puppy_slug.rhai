@@ -64,7 +64,7 @@ fn declare() {
             trigger: #{ port: "boss_conduct", selector: "great_puppy_slug" },
             reads: ["room_props", "boss_roster"],
             writes: ["great_puppy_slug.beat", "great_puppy_slug.self"],
-            requests: ["attack_mark", "held_damage_box", "drawn_row", "conducted_pose",
+            requests: ["attack_mark", "strike", "drawn_row", "conducted_pose",
                        "projectile", "sound", "camera_shake", "effect", "contact_threat",
                        "boss_vitals", "boss_yield", "pogo_impact", "create_breakables", "retire_creation"],
             limit: 24,

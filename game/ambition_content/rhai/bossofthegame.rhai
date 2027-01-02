@@ -143,7 +143,7 @@ fn declare() {
               trigger: #{ port: "boss_conduct", selector: "bossofthegame" },
               reads: ["mount", "boss_roster"],
               writes: ["bossofthegame.beat", "bossofthegame.show", "bossofthegame.cut"],
-              requests: ["conducted_pose", "drawn_row", "lightning", "held_damage_box", "burst", "effect",
+              requests: ["conducted_pose", "drawn_row", "lightning", "strike", "burst", "effect",
                          "sound", "camera_shake", "speech_bubble", "boss_summon", "perform_summon", "boss_guard"], limit: 48 },
            #{ key: "solo", phase: "technique_execution",
               trigger: #{ port: "boss_special", selector: "boss_solo" },

@@ -8,9 +8,9 @@
 //! (`ambition.items.set_mark`) and reads it (`ambition.items.mark`, which
 //! gives no mark of another live room).
 
+use ambition_combat_port::{Strike, StrikePort, Where, Shape};
 use ambition_combat_port::{
-    BodySound, BodySoundPort, Destination, Effect, EffectPort, MarkPort, Where, SetMark, SetMarkPort, Strike,
-    StrikePort, StrikeVolume, Transit, TransitPort, WieldedAlternatePort, WieldedUsePort, Wielder,
+    BodySound, BodySoundPort, Destination, Effect, EffectPort, MarkPort, SetMark, SetMarkPort, Transit, TransitPort, WieldedAlternatePort, WieldedUsePort, Wielder,
 };
 use ambition_extension_sdk::{native_module, 
     phases::WIELDED_USE, EntryDescriptor, EntryFn, Fault, IdlePolicy, Invocation, Limits,
@@ -92,9 +92,7 @@ fn recall(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         facing: None,
     })?;
     inv.submit::<StrikePort>(Strike {
-        volume: StrikeVolume::Circle { at: there.clone(), radius: STRIKE_RADIUS },
-        damage: STRIKE_DAMAGE,
-        knockback: None,
+        ..Strike::new(there.clone(), Shape::Circle(STRIKE_RADIUS), STRIKE_DAMAGE)
     })?;
     inv.submit::<BodySoundPort>(BodySound {
         cue: "player.blink".into(),

@@ -1,0 +1,20 @@
+(
+    characters: {
+        // The letter carrier, a black pigeon who walks her round because the stairs are the interesting part.
+        "npc_west_penny_black": (
+            display_name: "Penny Black",
+            manifest: "sprites/full/west_penny_black_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(168.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "frontier", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Two for the top floor. It's always the top floor.", "Letter for a Mister Occupier!"],
+            ),
+        ),
+    },
+)

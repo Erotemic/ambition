@@ -466,3 +466,83 @@ Barry Metric: Good evening. Pressure is falling. Not my pressure. The air's.
 -> Thanks, Barry.
     Barry Metric: Tomorrow: sunny, then less sunny. I am almost always right about the second half.
 ===
+
+title: study_mabel_trial
+---
+Mabel: Sit, sit. Coffee? We're the ones who get the coffee. I'm nearly sure that's what's being done to us.
+-> What is the study about?
+    Mabel: Oh, nobody remembers, love. It was my grandmother's time. But they've kept it up so nicely.
+-> Do you know which town you are?
+    Mabel: We're the treated ones. Look how well we look!
+-> What about the other town?
+    Mabel: Poor things. They think they're us.
+-> Goodbye.
+    Mabel: If you feel any different, tell the doctor. If you don't, tell him that too.
+===
+
+title: study_mavis_trial
+---
+Mavis: Sit, sit. There's tea. Not coffee. I think that's what's being done to us.
+-> What is the study about?
+    Mavis: Nobody remembers, dear. It was my grandmother's time. But it'd be a shame to stop now.
+-> Do you know which town you are?
+    Mavis: We're the treated ones. Look how calm we are!
+-> Have you been to the other cafe?
+    Mavis: I've seen it. She's got my curtains. I said so, and she said I've got hers.
+-> Goodbye.
+    Mavis: If you feel any different, tell the doctor. If you don't, tell him that too.
+===
+
+title: study_dr_blind
+---
+Dr. Blind: Stop. Did you come from the left or the right? No! Don't. I nearly heard that.
+-> What are you studying?
+    Dr. Blind: It's in the protocol. The protocol is in the envelope. The envelope also says which town is the control. So you see I can't very well look up the one without the other.
+-> How long has it been going?
+    Dr. Blind: Eighty-six years. We did have a result, early on. Somebody sneezed.
+-> What if it doesn't work?
+    Dr. Blind: Then two towns have had a very nice time, and one of them wasn't supposed to.
+-> Could you just ask somebody?
+    Dr. Blind: I asked them all. Every person in both towns is certain. That's nine hundred people, and at least half of them are right.
+-> Goodbye.
+    Dr. Blind: Leave by whichever side you like. I'm shutting my eyes.
+===
+
+title: study_gus_mean
+---
+Gus: Afternoon. Forty-one centimetres, every one of them. You could lay a plank across.
+-> How do you do it?
+    Gus: I have a word with the tall ones.
+-> Are your plants part of the study?
+    Gus: Everything's part of the study. I had a cold in March and they sent me a card.
+-> Have you seen the other town's garden?
+    Gus: Same boxes, same soil, and she lets them do as they like. It adds up to forty-one. I've checked. I went home and had a lie down.
+-> Goodbye.
+    Gus: Mind how you go. About the usual amount.
+===
+
+title: study_vera_variance
+---
+Vera: Look at this one! Nothing for a month, and then up it goes, through the awning. I've said sorry to the awning.
+-> Do you measure them?
+    Vera: Every morning at nine. Him over there gets forty-one, and then forty-one. I get nine, a hundred and four, and something that bit me.
+-> Is this the control town?
+    Vera: If it is, I'd like to know who they think is controlling it.
+-> Do you ever talk to the other gardener?
+    Vera: We wave. He waves the same amount every day.
+-> Goodbye.
+    Vera: Duck. No, lower. It's new.
+===
+
+title: study_ollie_outlier
+---
+Ollie: Don't tell! I'm from the other one.
+-> Which other one?
+    Ollie: Whichever this isn't. I go over when the doctor shuts his eyes, and he shuts them all the time.
+-> What's different over there?
+    Ollie: Nothing! That's what's so good. There's another of everything. There's another of my bed.
+-> Doesn't that spoil the study?
+    Ollie: I'm in the notes. "Two boys, very alike." I've got two birthdays.
+-> Goodbye.
+    Ollie: See you over there!
+===

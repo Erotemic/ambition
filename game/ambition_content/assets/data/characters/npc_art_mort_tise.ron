@@ -1,0 +1,20 @@
+(
+    characters: {
+        // The coffin maker.
+        "npc_art_mort_tise": (
+            display_name: "Mort Tise",
+            manifest: "sprites/full/art_mort_tise_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(183.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "art", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["No nails.", "This one's a wardrobe. So far."],
+            ),
+        ),
+    },
+)

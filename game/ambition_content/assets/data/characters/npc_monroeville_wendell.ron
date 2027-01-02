@@ -1,0 +1,20 @@
+(
+    characters: {
+        // A tortoise who retired here and has been going to the park ever since, which takes him most of the morning.
+        "npc_monroeville_wendell": (
+            display_name: "Wendell",
+            manifest: "sprites/full/monroeville_wendell_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(154.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "dinosaur", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Nearly there.", "I'll have a sit, and then I'll have a sit."],
+            ),
+        ),
+    },
+)

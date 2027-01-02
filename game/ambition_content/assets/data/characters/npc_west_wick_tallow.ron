@@ -1,0 +1,20 @@
+(
+    characters: {
+        // An owl who lights the lamps of the capital and sleeps at the wrong time for it.
+        "npc_west_wick_tallow": (
+            display_name: "Wick Tallow",
+            manifest: "sprites/full/west_wick_tallow_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(176.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "frontier", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Morning. Or the other one.", "Ninety-one lamps. One's shy."],
+            ),
+        ),
+    },
+)

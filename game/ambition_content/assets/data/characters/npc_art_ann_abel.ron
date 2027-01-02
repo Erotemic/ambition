@@ -1,0 +1,20 @@
+(
+    characters: {
+        // The editor of the Commutative Press, who signs half of her pages Abel Ann.
+        "npc_art_ann_abel": (
+            display_name: "Ann Abel",
+            manifest: "sprites/full/art_ann_abel_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(164.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "art", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Yesterday's weather is on page nine.", "First the correction, then the story."],
+            ),
+        ),
+    },
+)

@@ -1,6 +1,6 @@
 # The Unfinished dimension: the site the Boss's agents are building
 
-**State:** LIVE. Six rooms: the site, the Draft and [Mara Town](#mara-town).
+**State:** LIVE. Seven rooms: the site, the Draft and [Mara Town](#mara-town).
 
 Jon (2026-11-24): "The Unfinished Dimension (the dimension that the boss's
 agents are still working on)", with a note on its concept art: "the concept
@@ -58,6 +58,8 @@ a reference for the look, not a layout, and not for its colours.
   connects the decks to Subclause 4(c)'s painting platform. From there, the
   eastern slabs reach the finished corner. Blue outlines mark future
   platforms. A Bug and Feature Creep guard the built ground.
+  Three platforms over the painter are a drawing. Ask the painter, and they turn
+  solid (`unfinished_drawing_painted`). They go up to the first draft.
 - **The Site Office** (`unfinished_site_office`), by a door: the gauges of
   GRAVITY, WEATHER and LAYERS, the backlog, and the Placeholder. Windows
   look out on the work site. Visitors can jump onto the gauge bench and
@@ -107,6 +109,9 @@ The rooms:
 - **Mara Town** (`mara_town`), east of the Draft's built corner. The gate; the
   five houses, with a second way over their balconies and roofs; the clock
   tower, with a chest at its spire; the Works.
+- **Under the street** (`mara_under_street`), by a door at each end of the town: where
+  the axles of the gears end. They are not joined to a thing.
+- **The plinth** in the street stands on a plinth.
 - **The Copper Cog** (`mara_tavern`), by the door of the third house.
 - **The Light** (`mara_light`), east: the lighthouse on the edge of the void,
   a boat on trestles, and a scaffold up to the lamp and its chest.
@@ -146,8 +151,6 @@ talk. Mara Voss stands at the edge of its plot. Keep the house still in the Hall
 Next for the town:
 
 - It grows. The agents add a house and a Mara between visits.
-- A plinth that stands on another plinth (Jon).
-- A way under the street, so that the region has a loop.
 - Music of its own.
 
 ## The people and the things that fight
@@ -165,9 +168,8 @@ Next for the town:
 
 ## Open
 
-- **One thing to play with that is not finished.** Pick one: a crane lowers a platform,
-  a drawing becomes solid when it is painted, or a gauge of gravity or weather is a
-  switch.
+- More things to play with that are not finished: a crane that lowers a platform, or a
+  gauge of gravity or weather that is a switch.
 
 Ideas:
 

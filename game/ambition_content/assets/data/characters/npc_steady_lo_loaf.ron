@@ -1,0 +1,20 @@
+(
+    characters: {
+        // The baker, an automaton as green as a live cell, who makes one shape of bread and has never been asked for another.
+        "npc_steady_lo_loaf": (
+            display_name: "Lo Loaf",
+            manifest: "sprites/full/steady_lo_loaf_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(166.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "automaton", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Loaves! They're loaves!", "Seven cells, and not one out of place."],
+            ),
+        ),
+    },
+)

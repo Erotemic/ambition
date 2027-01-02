@@ -1,0 +1,20 @@
+(
+    characters: {
+        // A young beagle who sells both of the papers, one in each paw, and reads neither.
+        "npc_art_scoop": (
+            display_name: "Scoop",
+            manifest: "sprites/full/art_scoop_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(150.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "art", "peaceful"],
+            cast: (importance: Background, roles: {"service": ["newsseller"]}),
+            barks: (
+                idle: ["Papers! Both of them!", "Two coins. Three for the true one."],
+            ),
+        ),
+    },
+)

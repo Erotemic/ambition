@@ -85,7 +85,16 @@ title: automaton_head__topics
 title: automaton_pca
 ---
 <<present_speaker "perfect_cellular_automaton">>
-<<if verdict("world.flag_set", "automaton_pca_met") == "satisfied">>
+<<if verdict("world.flag_set", "automaton_pca_beaten") == "satisfied" and verdict("world.flag_set", "automaton_pca_paid") != "satisfied">>
+    <<command "world.set_flag" "automaton_pca_paid" true>>
+    <<music "">>
+    Perfect Cell-ular Automaton: Do you know, I had to ask how one spells it. The engraver was very kind. Your name, and then mine, and then the other word.
+    <<command "wallet.pay" "@initiator" 200>>
+    <<play_sfx "world.coin.large">>
+    Perfect Cell-ular Automaton: There was a prize. It's been gathering interest since 1970, and I'm told the interest is mostly gliders. Here is the part that holds still.
+    Perfect Cell-ular Automaton: Come back, won't you? I've found a cell in my left shoulder that I could do better.
+    <<stop>>
+<<elseif verdict("world.flag_set", "automaton_pca_met") == "satisfied">>
     Perfect Cell-ular Automaton: Oh, excellent. I was beginning to think nobody would interrupt my afternoon.
 <<else>>
     <<command "world.set_flag" "automaton_pca_met" true>>
@@ -103,12 +112,16 @@ title: automaton_pca__ring
     Perfect Cell-ular Automaton: A Gosper glider gun, 1970. One glider every thirty generations, indefinitely. Elegant, isn't it?
     Perfect Cell-ular Automaton: I've always found thirty generations a rather leisurely pace.
     <<jump automaton_pca__ring>>
+-> You have an entry in the log now. <<if verdict("world.flag_set", "automaton_pca_beaten") == "satisfied">>
+    Perfect Cell-ular Automaton: I do! I had it framed. The Imperfect one wept. I believe it was for joy, and I didn't ask.
+    <<jump automaton_pca__ring>>
 -> Who is that on the gallery?
     Perfect Cell-ular Automaton: The Imperfect Cellular Automaton. Charming creature. I offered to show him how to dodge a glider. He dodged the demonstration.
     <<jump automaton_pca__ring>>
 -> Let's fight.
     Perfect Cell-ular Automaton: Splendid! I do hope you have something I haven't seen.
     <<music "glider_gun">>
+    <<command "world.set_flag" "automaton_pca_fights" true>>
     <<challenge>>
 -> ‹go›
     Perfect Cell-ular Automaton: Very well. I shall have to amuse myself.
@@ -163,5 +176,63 @@ title: automaton_cafe_keeper__topics
 -> What do you do when the cafe is empty?
     Tilda: I wind the wall clocks. Then I leave one a little behind. A room where every clock agrees is a dull place to sit.
     <<jump automaton_cafe_keeper__topics>>
+-> ‹go›
+===
+
+title: steady_lo_loaf
+---
+Lo Loaf: Morning! It's a loaf. Before you ask. They're all a loaf.
+-> Do you bake anything else?
+    Lo Loaf: I did a round one, once. The corners died on the tray. I'm not made for surprises.
+-> How do you decide what to do all day?
+    Lo Loaf: I look at who's next door. Three's good. Two's all right. If it gets to four, I go and lie down.
+-> Is it always this quiet here?
+    Lo Loaf: We had a glider through in the spring. Took out a fence, and nobody spoke for a week.
+-> ‹go›
+===
+title: steady_bea_hive
+---
+Bea: Stop there. You have one neighbour, and it's me. That won't do. Come and stand by the bench.
+-> What are the rules here?
+    Bea: Two or three neighbours, and you carry on. Any fewer and you go quiet. Any more and it's a party, and you know how those end.
+-> Who decided that?
+    Bea: Nobody. We've looked. We all just do what next door's doing, and it comes out as a town.
+-> Will the town join a war, if there is one?
+    Bea: We'll see.
+-> When will you know?
+    Bea: When we've done it. I can't tell you any faster than it happens. People come all this way with a form, and I do feel for them.
+-> ‹go›
+===
+title: steady_tubb
+---
+Tubb: You've seen the tree, then. Most people say "oh."
+-> How tall is it?
+    Tubb: It has a top. That's been proved. I've met the person who proved it, and they went up to have a look, and they write.
+-> Who takes the wood?
+    Tubb: The Beaver. One cart a day, and he counts. He says he'll finish it. I said, "When?" He said, "That's the good part."
+-> What's up there?
+    Tubb: Branches. There's a box on the last one I can reach. I left my lunch in it, and then I got older.
+-> ‹go›
+===
+title: steady_perry_odd
+---
+Perry: You've caught me on a good one! I'm on, off, on, off. You should see me tomorrow. Well, don't.
+-> Doesn't that get tiring?
+    Perry: Every second day I'd say yes.
+-> Have you ever tried to stop?
+    Perry: I held my breath once. So did the two next to me. We were a very small rectangle until teatime.
+-> What do you do on the good days?
+    Perry: I go and see the formula picture at the cinema. I know how it goes! That's what's so good! Then somebody's late to the kiss, and we all cheer, because he's always late.
+-> ‹go›
+===
+title: steady_gran_toad
+---
+Gran Gosper: Sit by me, dear. That's it. Now we're two, and the bench makes three.
+-> Do you have a family?
+    Gran Gosper: One every thirty years. They're off as soon as they're dry. Same way, all of them, down past the field and to the right.
+-> Do they write?
+    Gran Gosper: They can't stop long enough to. One hit a block once, and they both came home. That was a nice week.
+-> What's the tree for?
+    Gran Gosper: I used to think it was for something. Now I think we're what it's got for neighbours.
 -> ‹go›
 ===

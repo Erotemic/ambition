@@ -1,0 +1,20 @@
+(
+    characters: {
+        // A goose who keeps the cafe, and is sure that the lack of coffee is the treatment.
+        "npc_study_mavis_trial": (
+            display_name: "Mavis Triall",
+            manifest: "sprites/full/study_mavis_trial_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(160.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "science", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["We don't serve coffee. That's the whole point, I think.", "Cup on the left. Nobody's said why."],
+            ),
+        ),
+    },
+)

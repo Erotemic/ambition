@@ -1,0 +1,20 @@
+(
+    characters: {
+        // An old tortoise who worked the public lift until it learned to work itself, and who comes in all the same.
+        "npc_west_otis_downes": (
+            display_name: "Otis Downes",
+            manifest: "sprites/full/west_otis_downes_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(164.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "frontier", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Going up. Well, it is.", "Second floor, hats and weather."],
+            ),
+        ),
+    },
+)

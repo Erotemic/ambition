@@ -1,0 +1,20 @@
+(
+    characters: {
+        // A very young finch, who is Dot's nephew and knows the size of every footprint in town.
+        "npc_monroeville_pip": (
+            display_name: "Pip",
+            manifest: "sprites/full/monroeville_pip_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(92.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "dinosaur", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["That one's Lou's! You can lie down in it!", "I can nearly see over that."],
+            ),
+        ),
+    },
+)

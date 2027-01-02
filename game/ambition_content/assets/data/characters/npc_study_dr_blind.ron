@@ -1,0 +1,20 @@
+(
+    characters: {
+        // An owl who runs the study, and has had the envelope with the answer in a drawer for thirty years.
+        "npc_study_dr_blind": (
+            display_name: "Dr. Blind",
+            manifest: "sprites/full/study_dr_blind_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(176.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "science", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["I didn't see that. I really didn't.", "Don't tell me which side you slept on."],
+            ),
+        ),
+    },
+)

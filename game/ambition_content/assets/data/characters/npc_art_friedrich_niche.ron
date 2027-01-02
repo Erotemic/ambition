@@ -1,0 +1,20 @@
+(
+    characters: {
+        // A philosopher with a very small readership and a very large moustache.
+        "npc_art_friedrich_niche": (
+            display_name: "Friedrich Niche",
+            manifest: "sprites/full/art_friedrich_niche_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(173.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "art", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Nine copies. One was returned.", "I think best uphill."],
+            ),
+        ),
+    },
+)

@@ -1,0 +1,20 @@
+(
+    characters: {
+        // The charcoal burner at the edge of the forest.
+        "npc_art_char_cole": (
+            display_name: "Char Cole",
+            manifest: "sprites/full/art_char_cole_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(174.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "art", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Willow's done.", "Slow fire, good line."],
+            ),
+        ),
+    },
+)

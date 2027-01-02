@@ -1,0 +1,20 @@
+(
+    characters: {
+        // The oldest automaton in the town, who has sent a child out into the world every thirty years.
+        "npc_steady_gran_toad": (
+            display_name: "Gran Gosper",
+            manifest: "sprites/full/steady_gran_toad_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(152.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "automaton", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Off they went. That way.", "They always go south-east."],
+            ),
+        ),
+    },
+)

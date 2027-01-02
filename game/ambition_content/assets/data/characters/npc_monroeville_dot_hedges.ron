@@ -1,0 +1,20 @@
+(
+    characters: {
+        // A finch three and a half feet tall, who is the chair of the homeowners' association and lives over its office.
+        "npc_monroeville_dot_hedges": (
+            display_name: "Dot Hedges",
+            manifest: "sprites/full/monroeville_dot_hedges_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(112.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "dinosaur", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Two inches! That's a meadow!", "I have a form for that."],
+            ),
+        ),
+    },
+)

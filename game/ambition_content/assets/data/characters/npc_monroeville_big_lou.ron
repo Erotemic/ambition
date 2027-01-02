@@ -1,0 +1,20 @@
+(
+    characters: {
+        // A very large reptile who runs the diner, and washes a cup with one finger.
+        "npc_monroeville_big_lou": (
+            display_name: "Big Lou",
+            manifest: "sprites/full/monroeville_big_lou_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(226.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "dinosaur", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Order up! Mind your head. Not you.", "Small, medium or Jean?"],
+            ),
+        ),
+    },
+)

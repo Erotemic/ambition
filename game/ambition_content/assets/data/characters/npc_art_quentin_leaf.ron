@@ -1,0 +1,20 @@
+(
+    characters: {
+        // The bookseller of Press Row.
+        "npc_art_quentin_leaf": (
+            display_name: "Quentin Leaf",
+            manifest: "sprites/full/art_quentin_leaf_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(172.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "art", "peaceful"],
+            cast: (importance: Background, roles: {"service": ["shopkeeper"]}),
+            barks: (
+                idle: ["No reading on the ladder.", "That one ends with a wedding."],
+            ),
+        ),
+    },
+)

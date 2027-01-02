@@ -1,0 +1,20 @@
+(
+    characters: {
+        // He guides people up it, and has been promoted to each camp in turn until he reached one that he cannot find.
+        "npc_business_pete_rising": (
+            display_name: "Pete Rising",
+            manifest: "sprites/full/business_pete_rising_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(180.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "business", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["That's it! That's the top! Oh.", "Nearly there. I said that on Tuesday."],
+            ),
+        ),
+    },
+)

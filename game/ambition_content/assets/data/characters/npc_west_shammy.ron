@@ -1,0 +1,20 @@
+(
+    characters: {
+        // A chamois who washes the windows of the cliff blocks from the outside and sees everybody's breakfast.
+        "npc_west_shammy": (
+            display_name: "Shammy",
+            manifest: "sprites/full/west_shammy_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(166.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "frontier", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Missed a bit. No, that's a cloud.", "They're having eggs again."],
+            ),
+        ),
+    },
+)

@@ -1,6 +1,6 @@
 # The Automaton dimension: clockwork and cells
 
-**State:** LIVE. Nine rooms: the Works and its field, and the Mind west of them.
+**State:** LIVE. Eleven rooms: the Works, its field and its town, and the Mind west of them.
 
 Jon (2026-11-24) asked for the beginnings of the Automaton dimension, with
 four concept images in the assets submodule, `assets/concept_art/misc/`:
@@ -67,6 +67,18 @@ machine, the busy beaver that writes the most ones before it halts.
   play `glider_gun` and start the fight. The stands have a crowd of lit
   cells. A screen on chains shows Gosper's glider gun and the two gliders
   it has fired by generation 120.
+
+- **Steady State** (`steady_state_street`), east of the arena's ground: the town under
+  the tree. Everything in it is made of cells of one size, and each house is a still
+  life (a tub, a loaf, a beehive, a boat). The tree goes up out of the room, and its
+  branches are a climb to a chest. `steady_state_loaf_house` has the beds. The
+  people do what their neighbours do, so each of them counts neighbours. The
+  generator is `generators/steady_state/make_specs.py`, and the track is
+  `still_life_with_gliders`.
+
+The PCA gives in at a quarter of its health (`automaton_pca_gives_in` in
+`cutscenes/sandbox.ron`). The first time, it pays a prize when you talk to it, and
+the room's track comes back.
 
 ## The Mind
 
@@ -216,13 +228,8 @@ The 2D and 2.5D views use the same texture region for each panel.
 
 ## Open
 
-- **A settlement.** The dimension is two short strips, and the stories call it a
-  country. Build a town: its capital has a landmark tree with a top that no one can
-  see. Small network towns and a comfort zone fit on the Mind's side.
-  - First slice: one street of the town with homes and six residents, joined to the
-    Life field or the Works by a side exit.
-- **A reward** for beating the Perfect Cellular Automaton in its arena. Check that
-  `busy_beaver` comes back after the fight.
+- **More of the country.** The town is one street. Small network towns and a
+  comfort zone fit on the Mind's side.
 
 Ideas:
 

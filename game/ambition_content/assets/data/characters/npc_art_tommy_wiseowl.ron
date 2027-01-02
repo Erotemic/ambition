@@ -1,0 +1,20 @@
+(
+    characters: {
+        // An owl who directs, writes, pays for and stars in The Room, which is about a room.
+        "npc_art_tommy_wiseowl": (
+            display_name: "Tommy Wiseowl",
+            manifest: "sprites/full/art_tommy_wiseowl_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(178.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "art", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Oh, hi.", "Who moved the lamp?"],
+            ),
+        ),
+    },
+)

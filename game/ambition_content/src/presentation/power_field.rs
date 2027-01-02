@@ -8,7 +8,9 @@
 
 mod shape;
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
+
+use ambition_characters::actor::character_catalog::CharacterCatalog;
 
 use ambition_platformer2d_core::{config::world_to_bevy, RoomGeometry};
 use ambition_platformer2d_shared_tangle::{
@@ -46,6 +48,7 @@ const MOST_LEAN: f32 = 0.28;
 
 #[derive(Component, Debug, Default)]
 struct PowerField {
+    target: String,
     level: f32,
     motion: Motion,
     last_at: Option<Vec2>,
@@ -94,6 +97,8 @@ fn attend_fields(
     mut commands: Commands,
     time: ambition_time::PresentationTime,
     tuning: Option<Res<crate::tuning::AmbitionTuning>>,
+    catalog: Option<Res<CharacterCatalog>>,
+    mut inherited: Local<HashMap<String, String>>,
     rooms: LiveRooms,
     mut bodies: Query<
         (Entity, &CharacterAnimator, &Transform, Option<&mut PowerField>, Option<&FieldLayers>,
@@ -102,18 +107,36 @@ fn attend_fields(
     >,
 ) {
     let Some(tuning) = tuning else { return };
+    // A generated colour has its own target. Only the base sheet needs field data.
+    if tuning.is_changed() || catalog.as_ref().is_some_and(|c| c.is_changed()) {
+        inherited.clear();
+        if let Some(catalog) = catalog {
+            for row in catalog.data().characters.values().filter(|row| row.generation.is_some()) {
+                let Some(base) = row.form_of.as_deref().and_then(|id| catalog.get(id)) else { continue };
+                let (Some(target), Some(source)) = (row.manifest_target(), base.manifest_target()) else { continue };
+                if tuning.0.power_fields.contains_key(source) && !tuning.0.power_fields.contains_key(target) {
+                    inherited.insert(target.to_owned(), source.to_owned());
+                }
+            }
+        }
+    }
     let dt = time.scaled_dt().clamp(0.0, 0.1);
     for (body, animator, at, field, layers, session, room) in &mut bodies {
-        let authored = tuning.0.power_fields.contains_key(animator.spec.target());
+        let sheet = animator.spec.target();
+        let target = inherited.get(sheet).map_or(sheet, String::as_str);
+        let authored = tuning.0.power_fields.contains_key(target);
         let Some(mut field) = field else {
             if authored {
-                commands.entity(body).try_insert(PowerField::default());
+                commands.entity(body).try_insert(PowerField { target: target.to_owned(), ..default() });
             }
             continue;
         };
         if !authored {
             commands.entity(body).try_remove::<(PowerField, FieldLayers)>();
             continue;
+        }
+        if field.target != target {
+            target.clone_into(&mut field.target);
         }
         let dying = animator.current == CharacterAnim::Death;
         field.level = if dying { field.level - dt / FALL_SECONDS } else { field.level + dt / RISE_SECONDS }.clamp(0.0, 1.0);
@@ -162,7 +185,7 @@ fn draw_fields(
     features: Option<Res<FeatureViewIndex>>,
     frames: Option<Res<ActorAnimIndex>>,
     bodies: Query<
-        (Entity, &PowerField, &FieldLayers, &CharacterAnimator, BodyFrameGeometry, Option<&Visibility>,
+        (Entity, &PowerField, &FieldLayers, BodyFrameGeometry, Option<&Visibility>,
             Option<&FeatureVisual>, Option<&PassageLookView>),
         Without<FieldLayer>,
     >,
@@ -170,12 +193,12 @@ fn draw_fields(
 ) {
     let Some(tuning) = tuning else { return };
     let detail = Detail::of(quality.as_deref());
-    for (body, field, drawn, animator, geometry, shown, feature, passage) in &bodies {
+    for (body, field, drawn, geometry, shown, feature, passage) in &bodies {
         let room = rooms.of(body);
         let alpha = field.level * passage_alpha(passage, feature, room, frames.as_deref());
         let hidden = shown == Some(&Visibility::Hidden) || alpha <= 0.0;
         let meshes = (!hidden).then(|| {
-            let look = tuning.0.power_fields.get(animator.spec.target())?;
+            let look = tuning.0.power_fields.get(&field.target)?;
             let (middle, height) = geometry.standing_body()?;
             let origin = world_to_bevy(&world.of(body)?.0, Vec2::ZERO, 0.0).truncate();
             let place = *geometry.transform;

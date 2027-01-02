@@ -1,6 +1,6 @@
 # Agent 4: engine, pictures, sound and speed
 
-**In hand:** items 1 to 5, 7 and 13, graphics, railway, weather and art inspection (no map file).
+**In hand:** items 1 to 3, 5, 7 and 13, graphics, railway, weather and art inspection (no map file).
 
 **Result:** the game never stops drawing, each place has its own sky and sound, and
 the build and the tests are quick.
@@ -34,9 +34,6 @@ Sizes: S is hours, M is a day, L is more than a day.
    Build one cue that works without colour, in one room with look-alike props.
    Capture it and let Jon judge. See
    [things are not characters](../engine/things-are-not-characters.md).
-4. **A powered Mallory in another colour loses her energy field** (P2, S).
-   `power_field.rs` finds the field by the sheet's `target`, and a colour sheet has
-   a different target. Find it by the base sheet.
 5. **Depth and edges of scenery** (P2, L; Jon 2026-12-15). First a blur value for each
    far layer (M). Then dressed edges on walls. See
    [silksong notes](../game/silksong-notes.md).

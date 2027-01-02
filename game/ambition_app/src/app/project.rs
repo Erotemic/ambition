@@ -57,6 +57,9 @@ pub struct ProjectManifest {
     pub worlds: Option<String>,
     #[serde(default)]
     pub modules: Vec<String>,
+    /// A domain that differs from its provider must name the provider here.
+    #[serde(default)]
+    pub command_domains: std::collections::BTreeMap<String,String>,
     #[serde(default)]
     pub implementations: Vec<ProjectModuleSelection>,
     #[serde(default)]
@@ -89,6 +92,7 @@ pub struct Project {
     pub content_root: Option<PathBuf>,
     pub worlds_root: Option<PathBuf>,
     pub module_files: Vec<PathBuf>,
+    pub command_domains: std::collections::BTreeMap<String,String>,
     pub module_selections: ambition_platformer2d::extension::ModuleSelections,
     pub entry_room: Option<String>,
     /// Catalog ids and counts; `None` keeps the game's starting bag.
@@ -197,6 +201,7 @@ impl Project {
             content_root,
             worlds_root,
             module_files,
+            command_domains: parsed.command_domains,
             module_selections,
             entry_room: parsed.entry_room,
             starting_items: parsed.starting_items,
@@ -226,6 +231,7 @@ impl Project {
         }
         // Even with no modules: the list is the project's (not the developer
         // variable's), and the host watches it for files added later.
+        app.insert_resource(ambition_platformer2d::runtime::story_script::CommandDomains(self.command_domains.clone()));
         app.insert_resource(ambition_platformer2d::extension::ExtensionModuleFiles(self.module_files.clone()));
         app.insert_resource(self.module_selections.clone());
         app.insert_resource(ProjectWatch {
@@ -347,8 +353,8 @@ fn watch_project(
             return;
         }
     };
-    if next.module_selections != watch.project.module_selections {
-        bevy::log::warn!("project \"{}\": implementation selection changed; restart the project to use it", next.name);
+    if next.module_selections != watch.project.module_selections || next.command_domains != watch.project.command_domains {
+        bevy::log::warn!("project \"{}\": restart to change the implementation or command domains", next.name);
         return;
     }
     if next.content_root != watch.project.content_root || next.worlds_root != watch.project.worlds_root || next.entry_room != watch.project.entry_room {

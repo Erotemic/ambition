@@ -1,6 +1,7 @@
 //! Portable world observations, actions, and authored-object contracts.
 
 pub mod story;
+pub mod commands;
 pub use story::*;
 
 pub mod inventory;

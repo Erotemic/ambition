@@ -1,4 +1,4 @@
-//! Prepare the settings of each observation once per module load.
+//! Prepare the settings of each trigger or observation once per module load.
 use crate::{Admitted, ObservationContext, Refusal};
 use ambition_extension_sdk::{PortKey, script::QueryPort, structure::Field, wire::WireReader};
 use bevy::prelude::*;
@@ -35,15 +35,15 @@ pub(crate) fn prepare(world: &World, admitted: &mut Admitted) -> Result<(), Vec<
             reason,
         };
         for (key, bytes) in &desc.queries {
-            if !desc.reads.contains(key) || entry.queries.iter().any(|(k, _)| k == key) {
+            if (key != &desc.trigger.port && !desc.reads.contains(key)) || entry.queries.iter().any(|(k, _)| k == key) {
                 errors.push(refusal(
                     key,
-                    "the settings must name a read exactly once".into(),
+                    "the settings must name the trigger or one read exactly once".into(),
                 ));
                 continue;
             }
             let Some(decode) = registry.and_then(|r| r.0.get(key)) else {
-                errors.push(refusal(key, "this observation has no settings".into()));
+                errors.push(refusal(key, "this port has no settings".into()));
                 continue;
             };
             match decode(bytes) {
@@ -52,7 +52,7 @@ pub(crate) fn prepare(world: &World, admitted: &mut Admitted) -> Result<(), Vec<
             }
         }
         if let Some(registry) = registry {
-            for key in &desc.reads {
+            for key in desc.reads.iter().chain([&desc.trigger.port]) {
                 if registry.0.contains_key(key) && !desc.queries.iter().any(|(k, _)| k == key) {
                     errors.push(refusal(key, "missing settings".into()));
                 }
@@ -68,8 +68,13 @@ pub(crate) fn prepare(world: &World, admitted: &mut Admitted) -> Result<(), Vec<
 
 impl<'a> ObservationContext<'a> {
     pub fn settings<P: QueryPort>(&self) -> Option<&'a P::Settings> {
-        self.admitted
-            .queries
+        self.admitted.settings::<P>()
+    }
+}
+
+impl crate::AdmittedEntry {
+    pub fn settings<P: QueryPort>(&self) -> Option<&P::Settings> {
+        self.queries
             .iter()
             .find(|(key, _)| key == &P::KEY)?
             .1

@@ -42,10 +42,10 @@ pub fn source_digest(bytes: &[u8]) -> String {
     format!("{hash:016x}")
 }
 
-fn params(specs: &[ParamSpec]) -> Vec<serde_json::Value> {
+fn params(specs: &[ParamSpec<impl AsRef<str>>]) -> Vec<serde_json::Value> {
     specs
         .iter()
-        .map(|spec| serde_json::json!({"name": spec.name, "kind": format!("{:?}", spec.kind), "summary": spec.summary}))
+        .map(|spec| serde_json::json!({"name": spec.name.as_ref(), "kind": format!("{:?}", spec.kind), "summary": spec.summary}))
         .collect()
 }
 
@@ -86,14 +86,14 @@ pub fn render(world: &World, read: impl Fn(&str) -> Option<Vec<u8>>) -> Operatio
             let end = if outcome.terminal { "" } else { ", not terminal" };
             md.push_str(&format!("- `{}` ({:?}{end}): {}\n", outcome.code, outcome.stage, outcome.meaning));
         }
-        for spec in descriptor.params {
+        for spec in descriptor.params.iter() {
             md.push_str(&format!("- `<{}>` ({:?}): {}\n", spec.name, spec.kind, spec.summary));
         }
         md.push('\n');
         rows.push(serde_json::json!({
             "kind": "command",
             "id": descriptor.id.to_string(),
-            "params": params(descriptor.params),
+            "params": params(&descriptor.params),
             "summary": descriptor.summary,
             "published_at": commands.published_at(&descriptor.id),
             "answers": answers,
@@ -107,14 +107,14 @@ pub fn render(world: &World, read: impl Fn(&str) -> Option<Vec<u8>>) -> Operatio
     for descriptor in conditions.describe_all() {
         let signature: Vec<String> = descriptor.params.iter().map(|p| format!("<{}>", p.name)).collect();
         md.push_str(&format!("### `{} {}`\n\n{}\n\n", descriptor.id, signature.join(" "), descriptor.summary));
-        for spec in descriptor.params {
+        for spec in descriptor.params.iter() {
             md.push_str(&format!("- `<{}>` ({:?}): {}\n", spec.name, spec.kind, spec.summary));
         }
         md.push('\n');
         rows.push(serde_json::json!({
             "kind": "condition",
             "id": descriptor.id.to_string(),
-            "params": params(descriptor.params),
+            "params": params(&descriptor.params),
             "summary": descriptor.summary,
             "published_at": conditions.published_at(&descriptor.id),
         }));

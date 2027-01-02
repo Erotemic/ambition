@@ -64,6 +64,19 @@ pub fn adopt_arriving_schemas_with(app: &mut App, adopter: SchemaArrivalAdopter)
     app.world_mut().get_resource_or_init::<SchemaArrivalAdopters>().0.push(adopter);
 }
 
+/// Publish the vocabulary of the generation at initial admission and at each committed reload.
+#[derive(Resource,Default)]
+struct Publications(Vec<fn(&mut World, &Admitted)>);
+
+pub fn on_publication(app:&mut App, publish:fn(&mut World,&Admitted)) {
+    app.world_mut().get_resource_or_init::<Publications>().0.push(publish);
+}
+
+pub(crate) fn publish_vocabulary(world:&mut World, admitted:&Admitted) {
+    let Some(owners)=world.get_resource::<Publications>().map(|rows|rows.0.clone()) else{return;};
+    for publish in owners { publish(world,admitted); }
+}
+
 /// A composition's check that a module candidate still serves what the
 /// running content requires of it (a body's technique binding needs a
 /// selected execution route). `Err` refuses the candidate before it is
@@ -270,6 +283,7 @@ pub fn publish_staged_replacement(world: &mut World) -> bool {
     let generation = crate::ExtensionGeneration::with_selections(&declared, selections);
     world.insert_resource(generation);
     world.resource_mut::<ExtensionComposition>().declared = declared;
+    publish_vocabulary(world,&admitted);
     world.insert_resource(AdmittedExtensions(admitted));
     if !arrived.is_empty() {
         let adopters = world.get_resource::<SchemaArrivalAdopters>().map(|a| a.0.clone()).unwrap_or_default();

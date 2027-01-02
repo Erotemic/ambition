@@ -207,12 +207,35 @@ fn a_script_added_to_a_watched_directory_runs_and_removed_leaves() {
             assert!(frames < 120, "{what} was not published within 120 frames");
         }
     };
+    use ambition_platformer2d::authored_logic::{CommandCatalog, CommandId};
+    let visible = |sim: &Platformer2dSimHarness| {
+        sim.world().resource::<CommandCatalog>().describe(&CommandId::new("probe", "call")).is_some()
+    };
     let file = dir.join("sentry.rhai");
+    let command = dir.join("probe.rhai");
+    std::fs::write(&command, r#"
+        fn declare() { #{ provider: "probe", key: "test", entries: [],
+            commands: [#{name: "probe.call", runs: "call_probe"}] } }
+        fn call_probe() {}
+    "#).unwrap();
     std::fs::write(&file, sentry_script(1.5)).unwrap();
     step_until(&mut sim, 1, "the added script");
     assert!(turret_is_scripted(&sim), "the added script runs the turret");
+    assert!(visible(&sim));
+
+    // A candidate cannot take a different provider's word.
+    let invalid = std::fs::read_to_string(&command).unwrap().replace("probe.call", "foreign.call");
+    std::fs::write(&command, invalid).unwrap();
+    let (backend, modules) = ambition_platformer2d::extension::load_module_file(&command, &[]).unwrap();
+    let problem = ambition_platformer2d::extension::reload::stage_loaded_replacement(
+        sim.world_mut(), &command.display().to_string(), backend, modules, &[],
+    ).unwrap_err();
+    assert!(problem.contains("foreign"), "{problem}");
+    assert!(visible(&sim));
+    std::fs::remove_file(command).unwrap();
     std::fs::remove_file(&file).unwrap();
     step_until(&mut sim, 2, "the removal");
+    assert!(!visible(&sim));
     assert!(!turret_is_scripted(&sim), "the script left: the linked turret runs again");
     let _ = std::fs::remove_dir_all(&dir);
 }

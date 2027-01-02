@@ -377,7 +377,7 @@ impl CommandCatalog {
                 ),
             ));
         };
-        let args = prepare_args(&source, id.as_str(), descriptor.params, args)?;
+        let args = prepare_args(&source, id.as_str(), &descriptor.params, args)?;
         Ok(PreparedCommand { id, args })
     }
 
@@ -434,7 +434,7 @@ fn describe_source(id: &str, args: &[&str]) -> String {
 fn prepare_args(
     source: &str,
     id: &str,
-    params: &[ParamSpec],
+    params: &[ParamSpec<impl AsRef<str> + std::fmt::Display>],
     texts: &[&str],
 ) -> Result<Vec<AuthoredArg>, PreparationError> {
     if texts.len() != params.len() {
@@ -445,7 +445,7 @@ fn prepare_args(
                 params.len(),
                 params
                     .iter()
-                    .map(|param| param.name)
+                    .map(|param| param.name.as_ref())
                     .collect::<Vec<_>>()
                     .join(", "),
                 texts.len()
@@ -477,13 +477,13 @@ fn prepare_args(
 /// function mints the reference for callers that can.
 pub fn prepare_authored_arg(
     id: &str,
-    param: &ParamSpec,
+    param: &ParamSpec<impl std::fmt::Display>,
     text: &str,
 ) -> Result<AuthoredArg, String> {
     prepare_one(id, param, text)
 }
 
-fn prepare_one(id: &str, param: &ParamSpec, text: &str) -> Result<AuthoredArg, String> {
+fn prepare_one(id: &str, param: &ParamSpec<impl std::fmt::Display>, text: &str) -> Result<AuthoredArg, String> {
     match param.kind {
         ParamKind::Name => Ok(AuthoredArg::Name(text.to_string())),
         ParamKind::Number => text.parse::<f64>().map(AuthoredArg::Number).map_err(|_| {
@@ -531,7 +531,7 @@ fn prepare_one(id: &str, param: &ParamSpec, text: &str) -> Result<AuthoredArg, S
 /// strike volume are minted by the running simulation from facts no level
 /// knows — a placement and an encounter are the two an authored world actually
 /// contains.
-fn prepare_reference(id: &str, param: &ParamSpec, text: &str) -> Result<AuthoredArg, String> {
+fn prepare_reference(id: &str, param: &ParamSpec<impl std::fmt::Display>, text: &str) -> Result<AuthoredArg, String> {
     let Some((namespace, body)) = text.split_once(':') else {
         return Err(format!(
             "`{id}` argument `{}` is a prepared reference, and the authored value \

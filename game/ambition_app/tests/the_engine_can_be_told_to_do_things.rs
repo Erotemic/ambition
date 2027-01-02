@@ -47,7 +47,7 @@ fn the_composed_engine_publishes_a_world_fact_command() {
         .describe(&set_flag)
         .expect("the world-fact domain publishes its verb from its own plugin");
     assert_eq!(
-        descriptor.params.iter().map(|p| p.name).collect::<Vec<_>>(),
+        descriptor.params.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(),
         ["flag", "on"],
         "the schema an author reads is the schema the catalog checks against"
     );

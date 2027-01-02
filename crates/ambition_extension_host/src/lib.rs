@@ -323,6 +323,7 @@ pub fn admit_world(world: &mut World) {
         request_codecs: Arc::new(installation.request_codecs),
         refuse_action: installation.refuse_action,
     });
+    reload::publish_vocabulary(world,&admitted);
     world.insert_resource(AdmittedExtensions(Arc::new(admitted)));
 }
 

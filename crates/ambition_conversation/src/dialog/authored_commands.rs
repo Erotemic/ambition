@@ -12,7 +12,7 @@ use bevy::prelude::*;
 use bevy_yarnspinner::prelude::DialogueRunner;
 
 use ambition_authored_logic::{
-    AuthoredArg, CommandCatalog, CommandDescriptor, CommandId, ParamKind, ParamSpec,
+    AuthoredArg, CommandCatalog, commands::PublishedCommand, CommandId, ParamKind, ParamSpec,
     RunAuthoredCommand,
 };
 
@@ -171,7 +171,7 @@ impl DialogueCommands<'_, '_> {
 /// See the module header: Yarn hands a command its parameters untyped, so there
 /// is no value-side type to infer from even if inferring were a good idea.
 fn prepare_arguments(
-    descriptor: &CommandDescriptor,
+    descriptor: &PublishedCommand,
     authored: &[Option<String>; MAX_AUTHORED_ARGS],
 ) -> Result<Vec<AuthoredArg>, String> {
     let given = authored.iter().filter(|slot| slot.is_some()).count();
@@ -191,7 +191,7 @@ fn prepare_arguments(
             descriptor
                 .params
                 .iter()
-                .map(|p| p.name)
+                .map(|p| p.name.as_str())
                 .collect::<Vec<_>>()
                 .join(", "),
         ));
@@ -217,11 +217,11 @@ fn prepare_arguments(
 /// as quoted text and a quoted string is not an identity, so authored dialogue
 /// refuses references in its own words rather than borrowing a message written
 /// for a road that can mint them.
-fn prepare_one(id: &CommandId, param: &ParamSpec, text: &str) -> Result<AuthoredArg, String> {
+fn prepare_one(id: &CommandId, param: &ParamSpec<String>, text: &str) -> Result<AuthoredArg, String> {
     if matches!(param.kind, ParamKind::Reference) {
         return Err(crate::dialog::reference_is_not_authorable_by_dialogue(
             id.as_str(),
-            param.name,
+            &param.name,
         ));
     }
     ambition_authored_logic::prepare_authored_arg(id.as_str(), param, text)

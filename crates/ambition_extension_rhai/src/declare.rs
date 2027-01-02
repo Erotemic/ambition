@@ -74,7 +74,7 @@ const PHASES: &[Phase] = &[
 /// The descriptor a `declare()` table declares. Each entry's code is the
 /// script's (`EntryCode::Loaded`).
 pub fn descriptor(table: &Dynamic, ports: &ScriptPorts) -> Result<ModuleDescriptor, String> {
-    let table = keyed(table, "declare()", &["provider", "key", "schemas", "entries"])?;
+    let table = keyed(table, "declare()", &["provider", "key", "schemas", "entries", "commands"])?;
     let provider = text(&table, "provider", "declare()")?;
     let key = text(&table, "key", "declare()")?;
     let mut schemas = Vec::new();
@@ -109,7 +109,34 @@ pub fn descriptor(table: &Dynamic, ports: &ScriptPorts) -> Result<ModuleDescript
         })
     };
     let mut entries = Vec::new();
-    for (index, entry) in list(&table, "entries")?.iter().enumerate() {
+    let mut declared = list(&table, "entries")?;
+    // A command is an entry with a named trigger. It uses the same limits,
+    // observations, records and request permissions as other entries.
+    for (index, command) in list(&table, "commands")?.iter().enumerate() {
+        let at = format!("commands[{index}]");
+        let mut row = keyed(command, &at, &[
+            "name", "runs", "doc", "args", "reads", "writes", "requests", "after", "replies", "asks", "tables", "limit",
+        ])?;
+        let name = text(&row, "name", &at)?;
+        let runs = text(&row, "runs", &at)?;
+        let mut settings = Map::new();
+        for field in ["doc", "args"] {
+            if let Some(value) = row.remove(field) {
+                settings.insert(field.into(), value);
+            }
+        }
+        row.remove("name");
+        row.remove("runs");
+        let mut trigger = Map::new();
+        trigger.insert("port".into(), "authored_command".into());
+        trigger.insert("selector".into(), name.into());
+        row.insert("key".into(), runs.into());
+        row.insert("phase".into(), "actor_think".into());
+        row.insert("trigger".into(), Dynamic::from_map(trigger));
+        row.insert("authored_command".into(), Dynamic::from_map(settings));
+        declared.push(Dynamic::from_map(row));
+    }
+    for (index, entry) in declared.iter().enumerate() {
         let at = format!("entries[{index}]");
         let mut fields = vec![
             "key", "phase", "trigger", "reads", "writes", "requests", "after", "replies", "asks", "tables", "params", "limit", "idle",
@@ -179,7 +206,7 @@ pub fn descriptor(table: &Dynamic, ports: &ScriptPorts) -> Result<ModuleDescript
             let bytes = encode(&crate::from_dynamic(value.clone())?)
                 .map_err(|reason| format!("{at}.{}: {reason}", port.alias))?;
             queries.push((port.key.clone(), bytes));
-            if !reads.contains(&port.key) {
+            if port.key != trigger.port && !reads.contains(&port.key) {
                 reads.push(port.key.clone());
             }
         }

@@ -160,8 +160,8 @@ impl ParamKind {
 
 /// One argument a condition takes.
 #[derive(Clone, Copy, Debug)]
-pub struct ParamSpec {
-    pub name: &'static str,
+pub struct ParamSpec<N = &'static str> {
+    pub name: N,
     pub kind: ParamKind,
     /// One line, written for an agent reading the catalog rather than for a
     /// compiler. This is the text that makes discovery useful.

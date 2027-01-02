@@ -65,6 +65,13 @@ Sizes: S is hours, M is a day, L is more than a day.
 
 ## Requests
 
+- **Red rollback tests in `app_it`** (from agent 3, 2027-01-02; measured at `41efb59725`, not caused by combat work).
+  `BuiltFromSave` (`durable_horizon.rs`, from `cbcfce3db3`) is on a simulated entity and is not registered, derived or
+  waived. 11 tests of `rollback_coverage` and
+  `rollback_exit_oracle::combat_equipment_switch_and_breakable_survive_forced_rollback_identically` name it.
+  `every_mutable_ambition_resource_in_the_shipped_composition_is_accounted` names `WideRoomReach`.
+  `rollback_lifecycle_reset::a_cross_room_checkpoint_resume_stays_checksum_clean`: the resume stays in
+  `combat_calibration_lab` and does not go to `alien_moon_flats`. The cause is not known.
 - **Red tests of the generated characters** (from agent 3, 2027-01-02; they were red before the cleanup of
   that drawing). In the sprite renderer, `tests/test_chargen_*.py`: `shoulder_saddle` (16; `LimbProfile` has no
   `shoulder_saddle` now), `hairdesign` (2), `workwear` (2), `face_identity`, `facial_features`, `midface` and

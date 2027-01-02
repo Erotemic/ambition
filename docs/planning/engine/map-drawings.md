@@ -15,9 +15,10 @@ spatially oriented and presented."
 
 See [the map](../../systems/input-control-and-ui.md#map).
 
+- Each release area states its `tint` in `area_cards.ron`. The map uses the
+  name to select a colour for an area without a tint.
+
 ## Next
 
-- Give the areas of the other dimensions a `tint` in `area_cards.ron`. An area
-  with none has a colour made from its name. Only the Art dimension has tints now.
 - A new dimension needs an emblem and a land: see
   `tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/icons/map_dimensions.py`.

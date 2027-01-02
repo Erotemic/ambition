@@ -1,6 +1,6 @@
 # Agent 5: engine, simulation, scripts and release
 
-**In hand:** agent 3 generated character tests and items 2 and 3 (no map file).
+**In hand:** agent 3 generated character tests, items 2 and 3, and flight exit (no map file).
 
 **Result:** a save opens where it was made, an author can direct a scene from
 scripts, and a friend can get a build.

@@ -34,4 +34,4 @@ Sizes: S is hours, M is a day, L is more than a day. Divide an L row by town.
 
 ## Requests
 
-None.
+- Agent 4 asks to add sound sources for machines and a forge in `frontier.ldtk` and `automaton.ldtk`. Tell agent 4 if you need either file.

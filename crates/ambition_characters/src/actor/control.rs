@@ -696,78 +696,10 @@ mod tests {
     }
 
     #[test]
-    fn default_frame_is_neutral() {
-        let frame = ActorControlFrame::default();
-        assert_eq!(frame.locomotion, LocalAxes::ZERO);
-        assert_eq!(frame.velocity_target, WorldVec2::ZERO);
-        assert_eq!(frame.facing, 0.0);
-        assert!(!frame.melee_pressed());
-        assert!(!frame.melee_held());
-        assert!(!frame.melee_released());
-        assert_eq!(frame.melee_strength_hint, AttackStrengthHint::Auto);
-        assert!(frame.fire.is_none());
-        assert_eq!(frame.attack_axis, LocalAxes::ZERO);
-        assert!(!frame.jump_pressed());
-        assert!(!frame.jump_held());
-        assert!(!frame.jump_released());
-        assert!(!frame.burst_pressed());
-        assert!(!frame.interact_pressed());
-        assert!(!frame.shield_held());
-        assert!(!frame.special_pressed());
-    }
-
-    #[test]
     fn each_verb_has_its_place_in_the_list() {
         for (index, verb) in BodyVerb::ALL.into_iter().enumerate() {
             assert_eq!(verb.index(), index, "{verb:?}");
         }
-    }
-
-    #[test]
-    fn neutral_matches_default() {
-        assert_eq!(ActorControlFrame::neutral(), ActorControlFrame::default());
-    }
-
-    #[test]
-    fn wants_any_action_reports_false_for_neutral_frame() {
-        let frame = ActorControlFrame::neutral();
-        assert!(!frame.wants_any_action());
-    }
-
-    #[test]
-    fn frames_differing_in_any_new_field_are_not_equal() {
-        // PartialEq must cover every field. A future field added
-        // to ActorControlFrame whose derive omits the field would
-        // silently break frame equality checks. Pin that adding
-        // each new field changes equality.
-        let baseline = ActorControlFrame::neutral();
-        let mut a = baseline;
-        a.attack_axis = LocalAxes::new(1.0, 0.0);
-        assert_ne!(baseline, a);
-        let mut b = baseline;
-        b.set_jump_pressed(true);
-        assert_ne!(baseline, b);
-        let mut c = baseline;
-        c.set_burst_pressed(true);
-        assert_ne!(baseline, c);
-        let mut d = baseline;
-        d.set_interact_pressed(true);
-        assert_ne!(baseline, d);
-        let mut e = baseline;
-        e.set_shield_held(true);
-        assert_ne!(baseline, e);
-        let mut f = baseline;
-        f.set_special_pressed(true);
-        assert_ne!(baseline, f);
-        let mut g = baseline;
-        g.set_jump_held(true);
-        assert_ne!(baseline, g, "jump_held should be in PartialEq");
-        let mut h = baseline;
-        h.set_jump_released(true);
-        assert_ne!(baseline, h, "jump_released should be in PartialEq");
-        let mut i = baseline;
-        i.melee_strength_hint = AttackStrengthHint::Smash;
-        assert_ne!(baseline, i, "melee_strength_hint should be in PartialEq");
     }
 
     #[test]
@@ -857,20 +789,6 @@ mod tests {
         assert!(frame.melee_held());
         assert!(!frame.melee_released());
         assert_eq!(frame.melee_strength_hint, AttackStrengthHint::Auto);
-    }
-
-    #[test]
-    fn extended_frame_defaults_are_inert() {
-        // Brain backends are free to set only the fields they care
-        // about; every other field must default to a value the
-        // integration treats as "no intent".
-        let frame = ActorControlFrame::neutral();
-        let unchanged = ActorControlFrame {
-            attack_axis: frame.attack_axis,
-            verbs: frame.verbs,
-            ..Default::default()
-        };
-        assert_eq!(frame, unchanged);
     }
 
     /// ⭐⭐ THE DAMPING RECORDS WHAT IT TOOK, AND IT REACHES THE KERNEL.

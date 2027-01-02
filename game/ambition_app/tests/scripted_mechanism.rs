@@ -513,3 +513,122 @@ fn a_scripted_mechanism_binds_each_switch_to_its_own_lift() {
     assert_eq!(gates(&mut sim), doors_before + 1, "the clear mechanism made no door");
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// The lift has the same name at all three stops. Arrival releases the
+/// next request, including the return to the first floor.
+#[test]
+fn a_script_drives_a_rider_to_two_floors_and_back() {
+    use ambition_platformer2d::world::platforms::MovingPlatformState;
+    let dir = std::env::temp_dir().join(format!("ambition_tower_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("tower.rhai");
+    std::fs::write(&file, r#"
+fn declare() {
+    #{provider: "lift_probe", key: "tower", schemas: [
+        #{key: "trip", fields: [
+            #{tag: 1, name: "asked", kind: "u32"},
+            #{tag: 2, name: "landed", kind: "u32"},
+        ]},
+    ], entries: [
+        #{key: "tick", phase: "actor_think", trigger: #{port: "story_tick", selector: "intro_wake_room"},
+          writes: ["trip"], requests: ["drive_platform"]},
+        #{key: "came", phase: "actor_think", trigger: #{port: "action_result", selector: "came"}, writes: ["trip"]},
+    ]}
+}
+fn tick() {
+    let n = this.state.trip.landed;
+    if n != this.state.trip.asked || n >= 3 || !this.trigger.flags.contains("tower_run") { return; }
+    for body in this.trigger.bodies {
+        if !body.driven || !body.on_ground { continue; }
+        let y = body.position[1] + body.size[1] * 0.5 + 8.0;
+        let delta = if n == 2 { 96.0 } else { -48.0 };
+        this.state.trip.asked += 1;
+        this.requests.push(request("drive_platform", #{platform: "tower_lift",
+            to: [body.position[0], y + delta], speed: 240.0,
+            reply: #{request: n + 1, selector: "lift_probe::tower/came"}}));
+        return;
+    }
+}
+fn came() { if this.trigger.code == "arrived" { this.state.trip.landed += 1; } }
+"#).unwrap();
+    let mut save = ambition_platformer2d::session::AmbitionGameSaveData::default();
+    save.set_flag("intro_wake_seen", true);
+    let mut sim = Platformer2dSimHarness::new_with_options(
+        crate::common::fixed_60hz_room_options("intro_wake_room").with_save(save)
+            .with_extension_module_files(vec![file]).with_sync_test_rollback_settings(4, 12),
+    ).unwrap();
+    sim.step_n(crate::common::base(), 30);
+    let world = sim.world_mut();
+    let body = crate::common::walk::the_player(world);
+    let kin = world.get::<ae::BodyKinematics>(body).unwrap();
+    let start = Vec2::new(kin.pos.x, kin.aabb().max.y - 24.0);
+    let stand = (kin.pos.x, kin.pos.y - 32.0);
+    let root = world.query_filtered::<Entity, With<RoomInstanceRoot>>().single(world).unwrap();
+    world.entity_mut(root).entry::<MovingPlatformSet>().or_default().into_mut().0.push(
+        MovingPlatformState::lift("tower_lift", "Tower", start, Vec2::new(96.0, 16.0), -160.0, 120.0).sent_by_switch(),
+    );
+    world.resource_mut::<ambition_platformer2d::session::AmbitionGameSave>().data_mut().set_flag("tower_run", true);
+    sim.teleport_player(stand);
+    sim.rebase_rollback_history().unwrap();
+    let mut highest = stand.1;
+    for _ in 0..85 {
+        sim.step(crate::common::base());
+        highest = highest.min(sim.observation().player_pos.1);
+    }
+    let trip = sim.world().get::<BodyRecords>(root).unwrap().get(&SchemaKey::new("lift_probe", "trip", 1)).unwrap();
+    assert_eq!(trip.get(FieldRef(1)).ok(), Some(&Value::U32(3)));
+    assert!((highest - stand.1 + 96.0).abs() < 2.0, "highest {highest}, start {stand:?}");
+    assert!((sim.observation().player_pos.1 - stand.1).abs() < 2.0);
+    ambition_platformer2d::rollback::session_health(sim.world()).unwrap();
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn a_room_carries_a_named_body_around_a_corner_under_rollback() {
+    let dir = std::env::temp_dir().join(format!("ambition_path_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("path.rhai");
+    std::fs::write(&file, r#"
+fn declare() {
+    #{provider: "path_probe", key: "carry", schemas: [
+        #{key: "trip", fields: [#{tag: 1, name: "stage", kind: "u32"}]},
+    ], entries: [
+        #{key: "tick", phase: "actor_think", trigger: #{port: "story_tick", selector: "intro_wake_room"},
+          writes: ["trip"], requests: ["body_path"]},
+        #{key: "came", phase: "actor_think", trigger: #{port: "action_result", selector: "came"}, writes: ["trip"]},
+    ]}
+}
+fn tick() {
+    if this.state.trip.stage != 0 || !this.trigger.flags.contains("path_run") { return; }
+    for body in this.trigger.bodies {
+        if !body.driven { continue; }
+        this.state.trip.stage = 1;
+        this.requests.push(request("body_path", #{who: #{id: body.id}, seconds: 0.5, through_walls: true,
+            points: [#{offset: [0.0, -48.0]}, #{offset: [24.0, -48.0]}, #{offset: [24.0, 0.0]}],
+            reply: #{request: 1, selector: "path_probe::carry/came"}}));
+        return;
+    }
+}
+fn came() { if this.trigger.code == "arrived" { this.state.trip.stage = 2; } }
+"#).unwrap();
+    let mut save = ambition_platformer2d::session::AmbitionGameSaveData::default();
+    save.set_flag("intro_wake_seen", true);
+    let mut sim = Platformer2dSimHarness::new_with_options(
+        crate::common::fixed_60hz_room_options("intro_wake_room").with_save(save)
+            .with_extension_module_files(vec![file]).with_sync_test_rollback_settings(4, 12),
+    ).unwrap();
+    sim.step_n(crate::common::base(), 30);
+    let start = sim.observation().player_pos;
+    let world = sim.world_mut();
+    let root = world.query_filtered::<Entity, With<RoomInstanceRoot>>().single(world).unwrap();
+    world.resource_mut::<ambition_platformer2d::session::AmbitionGameSave>().data_mut().set_flag("path_run", true);
+    sim.rebase_rollback_history().unwrap();
+    sim.step_n(crate::common::base(), 16);
+    assert!((sim.observation().player_pos.1 - start.1 + 48.0).abs() < 2.0);
+    sim.step_n(crate::common::base(), 24);
+    let trip = sim.world().get::<BodyRecords>(root).unwrap().get(&SchemaKey::new("path_probe", "trip", 1)).unwrap();
+    assert_eq!(trip.get(FieldRef(1)).ok(), Some(&Value::U32(2)));
+    assert!((sim.observation().player_pos.0 - start.0 - 24.0).abs() < 2.0);
+    ambition_platformer2d::rollback::session_health(sim.world()).unwrap();
+    std::fs::remove_dir_all(dir).unwrap();
+}

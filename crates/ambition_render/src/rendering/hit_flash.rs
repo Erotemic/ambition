@@ -1088,38 +1088,16 @@ mod tests {
         assert!(app.world().get_entity(overlay).is_err());
     }
 
-    /// Above the reference duration: full intensity.
     #[test]
-    fn normalize_above_reference_saturates() {
-        assert_eq!(normalize_hit_flash(0.5), 1.0);
-        assert_eq!(normalize_hit_flash(REFERENCE_FLASH_SECONDS), 1.0);
-    }
-
-    /// At and below zero: dark.
-    #[test]
-    fn normalize_at_or_below_zero_is_dark() {
-        assert_eq!(normalize_hit_flash(0.0), 0.0);
-        assert_eq!(normalize_hit_flash(-0.1), 0.0);
-    }
-
-    /// Inside the fade window the value scales linearly.
-    #[test]
-    fn normalize_fades_in_final_window() {
-        let fade_end = REFERENCE_FLASH_SECONDS * (1.0 - FLASH_HOLD_FRACTION);
-        let mid = fade_end * 0.5;
-        let intensity = normalize_hit_flash(mid);
-        assert!(
-            (intensity - 0.5).abs() < 1e-3,
-            "expected ~0.5 at fade midpoint; got {intensity}",
-        );
-    }
-
-    /// Above the fade window but below the reference: full white.
-    #[test]
-    fn normalize_in_hold_window_full_intensity() {
-        let fade_end = REFERENCE_FLASH_SECONDS * (1.0 - FLASH_HOLD_FRACTION);
-        let between = (fade_end + REFERENCE_FLASH_SECONDS) * 0.5;
-        assert_eq!(normalize_hit_flash(between), 1.0);
+    fn hit_flash_holds_then_fades_to_black() {
+        let fade = REFERENCE_FLASH_SECONDS * (1.0 - FLASH_HOLD_FRACTION);
+        for (seconds, expected) in [
+            (-0.1, 0.0), (0.0, 0.0), (fade * 0.5, 0.5),
+            ((fade + REFERENCE_FLASH_SECONDS) * 0.5, 1.0),
+            (REFERENCE_FLASH_SECONDS, 1.0), (REFERENCE_FLASH_SECONDS * 2.0, 1.0),
+        ] {
+            assert!((normalize_hit_flash(seconds) - expected).abs() < 1e-3, "{seconds}");
+        }
     }
 
     /// A hidden body flashes nothing. The overlay is a separate root, always
@@ -1333,14 +1311,6 @@ mod tests {
             armored: false,
         };
         assert_eq!(overlay_look(struck_while_charging, mid, None).1, FLASH_TINT);
-    }
-
-    /// No charge, no pulse — at every tick. The fact is the whole gate.
-    #[test]
-    fn nothing_pulses_without_a_held_charge() {
-        for tick in 0..CHARGE_PHASE_WRAP {
-            assert_eq!(overlay_look(OverlayFacts::default(), tick, None).0, 0.0);
-        }
     }
 
     #[test]

@@ -70,7 +70,7 @@ OPTIONS:
     --hour [DAY:]H[@TICK]
                         set the clock to hour H (0 to 24) on DAY [default: 1]
                         at sim tick TICK [default: 2].
-    --weather NAME      show the weather clear, drizzle, rain, storm or after
+    --weather NAME      show the weather clear, drizzle, rain, storm, after or dust
                         in the rooms that are under the sky.
     --switch NAME[@TICK]
                         turn the switch NAME on at sim tick TICK [default: 1],

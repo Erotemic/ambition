@@ -16,7 +16,7 @@ use serde::Deserialize;
 
 pub mod law;
 mod schedule;
-pub use schedule::{Activity, Schedule, Window};
+pub use schedule::{Activity, InRain, Schedule, Window};
 
 /// The authored FILE kind.
 pub const NPC_LIVES_SCHEMA: &str = "npc_lives";
@@ -26,6 +26,9 @@ pub const NPC_LIVES_SCHEMA: &str = "npc_lives";
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LifeRow {
+    /// A resident can have a local shelter even on a shared schedule.
+    #[serde(default)]
+    pub in_rain: Option<InRain>,
     pub domain: String,
     /// Start the routine after this world fact is set.
     #[serde(default)]
@@ -380,7 +383,13 @@ impl NpcLives {
         for (resident, life) in &mut result.lives {
             if let Some(schedule) = self.schedules.get(&life.domain) {
                 let mut schedule = schedule.clone();
-                let mut assigned = false;
+                let mut assigned = life.in_rain.is_some();
+                if let Some(rain) = life.in_rain.take() {
+                    if !(0 <= rain.hours.0 && rain.hours.0 < rain.hours.1 && rain.hours.1 <= 24) {
+                        problems.push(format!("lives.{resident}.in_rain needs hours within one day"));
+                    }
+                    schedule.in_rain = Some(rain);
+                }
                 schedule.bind_places(|destination| {
                     let Some(role) = destination.strip_prefix('$') else { return };
                     assigned = true;

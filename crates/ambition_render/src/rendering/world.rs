@@ -3,6 +3,8 @@
 //! `spawn_room_visuals` is the entry point called once per room
 //! load.
 
+mod crowd;
+
 use ambition_entity_catalog::prop_appearance::PropAppearance;
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_core::AabbExt;
@@ -63,6 +65,9 @@ pub fn present_live_room_visuals(
     catalog: Option<Res<ambition_asset_manager::platformer_assets::Platformer2dAssetCatalog>>,
     prop_sheets: Option<Res<PropSheets>>,
     scenery: Look<SceneryTint>,
+    crowds: Look<ambition_platformer2d_world::game_look::CrowdLook>,
+    drawn: Query<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance, With<crowd::PresentedCrowd>>,
+    mut demand: Option<ResMut<ambition_characters::load_demand::CharacterLoadDemand>>,
     sprites: Option<Res<ambition_sprite_sheet::SpriteContent>>,
     active_session: Option<Res<ActiveSessionScope>>,
 ) {
@@ -72,6 +77,16 @@ pub fn present_live_room_visuals(
         return;
     };
     for (room, definition) in rooms.live_rooms() {
+        if let Some(crowd) = crowds.stated_in(room)
+            .filter(|_| !drawn.iter().any(|stamp| stamp.0 == room))
+        {
+            if let Some(sheet) = assets.as_ref().and_then(|a| a.characters.sheet(&crowd.profile)) {
+                crowd::spawn(&mut commands, session_scope.in_room(Some(room)),
+                    &rooms.rooms().spec(definition).world, crowd, sheet);
+            } else if let Some(demand) = demand.as_deref_mut() {
+                demand.request(&crowd.profile);
+            }
+        }
         if presented.iter().any(|stamp| stamp.0 == room) {
             continue;
         }
@@ -224,13 +239,8 @@ fn responsive_props(
             active[index].active = true;
         }
     }
-    if let Some(sprites) = sprites {
-        let mut contacts = std::collections::BTreeMap::new();
-        for (i, prop) in room.props.iter().enumerate() {
-            active[i].active |= *contacts.entry(prop.kind.as_str())
-                .or_insert_with(|| sheets.has_body_contact(sprites, &prop.kind));
-        }
-    }
+    // A sheet can have contact points even on a copy with no action.
+    // They protect the tint but do not identify a local control.
     // Use a cue where another copy of the same art is scenery. A remote
     // switch can light its target, but the target has no local control.
     if active.iter().any(|response| response.control_x.is_some()) {
@@ -241,6 +251,13 @@ fn responsive_props(
             if !scenery.contains(prop.kind.as_str()) {
                 response.control_x = None;
             }
+        }
+    }
+    if let Some(sprites) = sprites {
+        let mut contacts = std::collections::BTreeMap::new();
+        for (i, prop) in room.props.iter().enumerate() {
+            active[i].active |= *contacts.entry(prop.kind.as_str())
+                .or_insert_with(|| sheets.has_body_contact(sprites, &prop.kind));
         }
     }
     active

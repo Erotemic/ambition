@@ -193,26 +193,3 @@ fn body_effects_keep_stable_identity_order_across_archetype_changes() {
     }).collect();
     assert_eq!(actual, expected);
 }
-
-#[test]
-#[ignore = "measurement: run explicitly with --ignored --nocapture"]
-fn measure_active_crowds() {
-    let _app = crowd(0, Workload::Settled);
-    println!("compute_workers={}", bevy::tasks::ComputeTaskPool::get().thread_num());
-    println!("workload,bodies,sample,ns_per_tick,ns_per_body_phase,state_hash,moved_bodies,distance");
-    for workload in [Workload::Settled, Workload::Roaming, Workload::Converging, Workload::MovingWall] {
-        for count in [32, 128, 512] {
-            for sample in 0..3 {
-                let mut app = crowd(count, workload);
-                for _ in 0..30 { app.update(); }
-                let body_start = app.world().resource::<BodyTiming>().nanos;
-                let start = std::time::Instant::now();
-                for _ in 0..120 { app.update(); }
-                let elapsed = start.elapsed().as_nanos() as f64 / 120.0;
-                let body_elapsed = (app.world().resource::<BodyTiming>().nanos - body_start) as f64 / 120.0;
-                let (hash, moved, distance) = state(&mut app);
-                println!("{workload:?},{count},{sample},{elapsed:.0},{body_elapsed:.0},{hash},{moved},{distance:.3}");
-            }
-        }
-    }
-}

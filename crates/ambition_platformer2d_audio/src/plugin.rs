@@ -145,11 +145,7 @@ impl Plugin for Platformer2dAudioPlugin {
                     .in_set(ambition_sfx::SfxPresentationSet::Playback)
                     .after(audio_play_sfx_messages),
             )
-            // Observe the player's WaterContact and request the matching
-            // audio environment; the smoother ramps `wetness`, then
-            // `apply_audio_environment` publishes the combined user and
-            // environment mix. Order: detect → smooth →
-            // apply so a single frame fully propagates a state change.
+            // Read the subjects after a split or a change of control.
             .add_systems(
                 Update,
                 (
@@ -158,7 +154,7 @@ impl Plugin for Platformer2dAudioPlugin {
                     apply_audio_environment,
                 )
                     .chain()
-                    .after(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::CoreSimulation),
+                    .after(ambition_sim_view::camera_snapshot::CameraObservationSet),
             )
             // Neutral music intent: the content layer resolves Ambition
             // encounter/boss/room/radio gameplay into a content-agnostic

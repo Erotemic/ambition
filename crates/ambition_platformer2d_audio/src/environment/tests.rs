@@ -109,35 +109,16 @@ fn quantize_wetness_collapses_jitter() {
     assert_eq!(quantize_wetness(1.0), 1.0);
 }
 
-/// Bevy-integration: `detect_audio_environment` pulls from the
-/// primary player's `water_contact` and writes the matching
-/// target into `AudioEnvironment`. This is the seam the brief
-/// required: gameplay/water owns `water_contact`, the audio
-/// module only observes it — no parallel "is underwater" flag.
 #[test]
-fn detect_picks_up_player_water_contact_in_app() {
+fn water_follows_the_view_and_a_dry_listener_keeps_the_shared_mix_clear() {
     use ambition_platformer2d_core as ae;
+    use ambition_platformer2d_shared_tangle::markers::ControlledSubject;
+    use ambition_sim_view::{LocalView, ResolvedViewSubject};
     use bevy::prelude::*;
 
     let mut app = App::new();
-    app.init_resource::<AudioEnvironment>();
-    // Spawn a minimal primary player with the env-contact cluster
-    // component the detect system reads.
-    app.world_mut().spawn((
-        ambition_platformer2d_shared_tangle::markers::PlayerEntity,
-        ambition_platformer2d_shared_tangle::markers::PrimaryPlayer,
-        ambition_platformer2d_core::BodyEnvironmentContact::default(),
-    ));
-    app.add_systems(Update, detect_audio_environment);
-
-    // No water contact yet → Normal.
-    app.update();
-    assert_eq!(
-        app.world().resource::<AudioEnvironment>().target,
-        AudioEnvironmentMode::Normal,
-    );
-
-    // Stamp a fully-submerged contact and re-run.
+    app.init_resource::<AudioEnvironment>().add_systems(Update, detect_audio_environment);
+    let dry = app.world_mut().spawn(ae::BodyEnvironmentContact::default()).id();
     let region = ae::aabb_from_min_size(ae::Vec2::new(50.0, 50.0), ae::Vec2::new(100.0, 150.0));
     let contact = ae::WaterContact {
         kind: ae::WaterKind::Clear,
@@ -146,37 +127,22 @@ fn detect_picks_up_player_water_contact_in_app() {
         submersion: 1.0,
         spec: ae::WaterVolumeSpec::default(),
     };
-    {
-        let mut q = app.world_mut().query_filtered::<
-            &mut ambition_platformer2d_core::BodyEnvironmentContact,
-            With<ambition_platformer2d_shared_tangle::markers::PrimaryPlayer>,
-        >();
-        for mut env_contact in q.iter_mut(app.world_mut()) {
-            env_contact.water = Some(contact);
-        }
-    }
+    let wet = app.world_mut().spawn(ae::BodyEnvironmentContact { water: Some(contact), ..default() }).id();
+    let view = app.world_mut().spawn((LocalView, ResolvedViewSubject::default())).id();
+    app.insert_resource(ControlledSubject(Some(wet)));
     app.update();
-    assert_eq!(
-        app.world().resource::<AudioEnvironment>().target,
-        AudioEnvironmentMode::Underwater,
-    );
-
-    // Shallow contact (below threshold) → Normal again.
-    {
-        let mut q = app.world_mut().query_filtered::<
-            &mut ambition_platformer2d_core::BodyEnvironmentContact,
-            With<ambition_platformer2d_shared_tangle::markers::PrimaryPlayer>,
-        >();
-        for mut env_contact in q.iter_mut(app.world_mut()) {
-            env_contact.water = Some(ae::WaterContact {
-                submersion: 0.2,
-                ..contact
-            });
-        }
-    }
+    assert_eq!(app.world().resource::<AudioEnvironment>().target, AudioEnvironmentMode::Underwater);
+    app.world_mut().resource_mut::<ControlledSubject>().0 = Some(dry);
     app.update();
-    assert_eq!(
-        app.world().resource::<AudioEnvironment>().target,
-        AudioEnvironmentMode::Normal,
-    );
+    assert_eq!(app.world().resource::<AudioEnvironment>().target, AudioEnvironmentMode::Normal);
+    app.world_mut().entity_mut(view).insert(ResolvedViewSubject(Some(wet)));
+    let second = app.world_mut().spawn((LocalView, ResolvedViewSubject(Some(dry)))).id();
+    app.update();
+    assert_eq!(app.world().resource::<AudioEnvironment>().target, AudioEnvironmentMode::Normal);
+    app.world_mut().despawn(second);
+    app.update();
+    assert_eq!(app.world().resource::<AudioEnvironment>().target, AudioEnvironmentMode::Underwater);
+    app.world_mut().get_mut::<ae::BodyEnvironmentContact>(wet).unwrap().water.as_mut().unwrap().submersion = 0.2;
+    app.update();
+    assert_eq!(app.world().resource::<AudioEnvironment>().target, AudioEnvironmentMode::Normal);
 }

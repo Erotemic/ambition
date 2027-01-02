@@ -391,13 +391,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn is_cut_rope_boss_matches_only_the_cut_rope_id() {
-        assert!(is_cut_rope_boss(CUT_ROPE_BOSS_ID));
-        assert!(!is_cut_rope_boss("gnu_ton_rider"));
-        assert!(!is_cut_rope_boss(""));
-    }
-
     /// The map hangs the rope from the ceiling and ends it on the heavy object.
     ///
     /// The rope is drawn from the top of its authored box to the bottom

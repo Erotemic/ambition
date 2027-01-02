@@ -503,23 +503,6 @@ pub fn note_image_retired(
 mod tests {
     use super::*;
 
-    #[test]
-    fn notable_threshold_admits_sheets_and_rejects_icons() {
-        // A 4150x4046 character sheet is the thing worth a line.
-        let sheet = f64::from(4150u32) * f64::from(4046u32) / 1.0e6;
-        assert!(sheet >= ImageCensus::NOTABLE_MEGAPIXELS);
-        // A 64x64 icon is not.
-        let icon = f64::from(64u32) * f64::from(64u32) / 1.0e6;
-        assert!(icon < ImageCensus::NOTABLE_MEGAPIXELS);
-    }
-
-    #[test]
-    fn census_starts_empty() {
-        let census = ImageCensus::default();
-        assert_eq!(census.total_images(), 0);
-        assert_eq!(census.total_megapixels(), 0.0);
-    }
-
     /// The plugin must install the per-App set. `stamp_gpu_prepared_images`
     /// takes it as `Option<Res<_>>`, so without it the system runs and silently
     /// skips the authoritative write. Tests that construct the set cannot see

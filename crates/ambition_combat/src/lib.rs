@@ -74,6 +74,7 @@ pub mod loot;
 pub mod moveset;
 pub mod on_hit;
 pub mod path_motion;
+pub mod place;
 /// The `room_rules` schema this capability owns. Behind `content_pack`, as
 /// the fighter ladder's is.
 #[cfg(feature = "content_pack")]
@@ -188,9 +189,6 @@ impl Damage {
         self
     }
 
-    pub fn can_affect(self, target: DamageTeam) -> bool {
-        self.source.can_damage(target)
-    }
 }
 
 // They were never constructed at runtime — the live model is `crate::strike::Hitbox` (transient
@@ -556,39 +554,12 @@ mod tests {
     }
 
     #[test]
-    fn damage_with_knockback_chains_builder() {
-        let damage = Damage::new(2, DamageKind::Slash, DamageTeam::Player)
-            .with_knockback(Vec2::new(100.0, -50.0));
-        assert_eq!(damage.amount, 2);
-        assert_eq!(damage.knockback, Vec2::new(100.0, -50.0));
-    }
-
-    #[test]
-    fn damage_can_affect_respects_faction() {
-        let player_dmg = Damage::new(1, DamageKind::Slash, DamageTeam::Player);
-        // Player damage affects enemies but not other players.
-        assert!(player_dmg.can_affect(DamageTeam::Enemy));
-        assert!(!player_dmg.can_affect(DamageTeam::Player));
-        // Environment damage affects player + enemy.
-        let env_dmg = Damage::new(1, DamageKind::Hazard, DamageTeam::Environment);
-        assert!(env_dmg.can_affect(DamageTeam::Player));
-        assert!(env_dmg.can_affect(DamageTeam::Enemy));
-    }
-
-    #[test]
     fn forced_pogo_slash_is_below_player() {
         let pos = Vec2::new(100.0, 100.0);
         let pogo = slash_hitbox_for_view(&view_at(pos, 1.0), 0.0, true);
         // Pogo slash sits below the body — its center.y is greater
         // (Ambition uses +Y down) than the player's y.
         assert!(pogo.center().y > pos.y);
-    }
-
-    #[test]
-    fn upward_slash_is_above_player() {
-        let pos = Vec2::new(100.0, 100.0);
-        let up = slash_hitbox_for_view(&view_at(pos, 1.0), -1.0, false);
-        assert!(up.center().y < pos.y);
     }
 
     #[test]

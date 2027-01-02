@@ -511,6 +511,12 @@ pub struct Day {
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Weather {
+    /// These rooms get this climate even if the theme has another climate.
+    #[serde(default)]
+    pub rooms: Vec<String>,
+    /// Wind carries dust instead of rain.
+    #[serde(default)]
+    pub dry_wind: bool,
     /// The room themes that are under this sky. Each must be under the light
     /// of the hour too.
     pub themes: Vec<String>,
@@ -818,8 +824,8 @@ impl AmbitionRules {
         }
         for (name, weather) in &day.weather {
             let part = |value: f32| (0.0..=1.0).contains(&value);
-            if weather.themes.is_empty() {
-                problems.push(format!("`day.weather.{name}` is over no theme"));
+            if weather.themes.is_empty() && weather.rooms.is_empty() {
+                problems.push(format!("`day.weather.{name}` has no theme or room"));
             }
             if !(part(weather.chance) && part(weather.storms) && part(weather.strength.0) && part(weather.strength.1) && weather.strength.0 <= weather.strength.1) {
                 problems.push(format!("`day.weather.{name}` has a chance or a strength that is not from 0 to 1"));

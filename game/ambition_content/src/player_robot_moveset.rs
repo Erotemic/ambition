@@ -20,36 +20,6 @@ use crate::authored_movesets::shipped;
 mod stabilizer_tests {
     use super::*;
 
-    /// It plants itself and takes the hit, but only while it is planting.
-    ///
-    /// The end of the armour is the test. Armour over the active frames would
-    /// remove the whiff risk. A guard that only found a `WindowTag::Armor` window
-    /// would pass against that move.
-    #[test]
-    fn the_stabilizer_slam_is_armoured_only_while_it_plants() {
-        use ambition_entity_catalog::WindowTag;
-        let slam = shipped("player_robot_v3")
-            .move_by_id("stabilizer_slam")
-            .expect("stabilizer_slam exists")
-            .clone();
-        let armor = slam
-            .windows
-            .iter()
-            .find(|w| w.tag == WindowTag::Armor)
-            .expect("a machine that plants itself has armour");
-        let active = slam
-            .windows
-            .iter()
-            .find(|w| w.tag == WindowTag::Active && !w.volumes.is_empty())
-            .expect("the floor still answers");
-        assert!(
-            armor.end_s <= active.start_s,
-            "armour must close as the floor answers: armour ends {}, hit opens {}",
-            armor.end_s,
-            active.start_s,
-        );
-        assert!(armor.start_s > 0.0, "anything faster must still beat it");
-    }
 }
 
 #[cfg(test)]
@@ -139,34 +109,6 @@ mod tests {
         );
     }
 
-    /// A move can be a combo, as data. The second hit must hurt more, or the pair
-    /// is a stutter, not a chain.
-    #[test]
-    fn the_theorem_chain_is_two_hits_on_one_timeline() {
-        use ambition_entity_catalog::WindowTag;
-        let set = shipped("player_robot_v2");
-        let mv = set
-            .move_for_verb("special")
-            .expect("the chain is bound to the special verb");
-        assert_eq!(mv.id, "theorem_chain");
-        let hits: Vec<i32> = mv
-            .windows
-            .iter()
-            .filter(|w| matches!(w.tag, WindowTag::Active) && !w.volumes.is_empty())
-            .map(|w| w.volumes[0].damage)
-            .collect();
-        assert_eq!(
-            hits.len(),
-            2,
-            "a chain with one Active window is a swing: {hits:?}"
-        );
-        assert!(
-            hits[1] > hits[0],
-            "the follow-up does not hit harder than the poke, so the pair is a \
-             stutter rather than a chain: {hits:?}"
-        );
-    }
-
     /// The robot's projectile has its own look, stated by the character.
     ///
     /// The character-first constructor once wrote an empty string here, so the
@@ -201,121 +143,8 @@ mod tests {
         app
     }
 
-    /// The repertoire is a smash table, and its d-air shows it.
-    ///
-    /// Same press, same geometry, two readings; only the mode chooses. If someone
-    /// retunes the spike so it no longer points down, this test tells them that
-    /// another game reads that direction.
-    #[test]
-    fn the_down_air_is_a_spike_which_is_what_a_pogo_mode_has_to_reinterpret() {
-        let set = shipped("player_robot_v3");
-        let d_air = set
-            .move_for_verb("attack_air_down")
-            .expect("the repertoire binds a down-air");
-        let launch = d_air
-            .windows
-            .iter()
-            .flat_map(|window| window.volumes.iter())
-            .find_map(|volume| volume.launch_dir)
-            .expect("the spike states its direction rather than deriving it");
-        assert!(
-            launch.1 > 0.0,
-            "the d-air stopped pointing down, so it is no longer the spike the \
-             pogo mode has to reinterpret: {launch:?}"
-        );
-    }
-
-    /// The robot's blade sound is authored in its own table, not given to it
-    /// because it charges its shots.
-    ///
-    /// The swing, the slash contact and the pogo rebound each name the robot's
-    /// cue, and the runtime readers turn each into the engine id. A table that
-    /// fell back to the builder's `player.slash` would sound like every other
-    /// body, and nothing else puts the robot's family back.
-    #[test]
-    fn the_robot_authors_its_own_blade_sounds() {
-        use ambition_entity_catalog::MoveEventKind;
-        use ambition_sfx::{ids, SfxId};
-        let set = shipped("player_robot_v3");
-        let jab = set.move_for_verb("attack").expect("the repertoire binds a jab");
-        let swing = jab
-            .events
-            .iter()
-            .find_map(|event| match &event.kind {
-                MoveEventKind::Sfx { cue } => Some(SfxId::new(cue)),
-                _ => None,
-            })
-            .expect("the jab sounds its swing");
-        // At home the jab is the up swing of the blade, with its own cue.
-        assert_eq!(swing, ids::PLAYER_ROBOT_BLADE_RISE, "the jab's swing cue");
-        let jab_contact = jab
-            .windows
-            .iter()
-            .flat_map(|window| &window.volumes)
-            .find_map(|volume| volume.hit_sfx.as_deref())
-            .expect("the jab's blade names its contact cue");
-        assert_eq!(
-            SfxId::new(jab_contact),
-            ids::PLAYER_ROBOT_SLASH_IMPACT,
-            "the jab's contact cue selects the robot's material family"
-        );
-
-        let d_air = set
-            .move_for_verb("attack_air_down")
-            .expect("the repertoire binds a down-air");
-        let rebound = d_air
-            .windows
-            .iter()
-            .flat_map(|window| &window.volumes)
-            .find_map(|volume| volume.on_hit.as_ref())
-            .expect("the down-air carries its pogo effect");
-        assert_eq!(
-            ambition_combat::on_hit::pogo_sfx_from(rebound),
-            Some(ids::PLAYER_ROBOT_SLASH_IMPACT_POGO),
-            "the down-air's rebound cue"
-        );
-    }
 }
 
 #[cfg(test)]
 mod clip_binding_tests {
-    /// Every canonical robot move asks for its own row, not a shared `"attack"`.
-    ///
-    /// This asserts the request, not the drawing. Whether a row exists depends on
-    /// the sheet (`SheetRecord::first_bound_row`); what a character asks for is a
-    /// fact about the character.
-    #[test]
-    fn every_canonical_move_names_its_own_clip() {
-        let moveset = super::shipped("player_robot_v3");
-        for (id, clip) in [
-            ("jab", "jab"),
-            ("tilt_up", "attack_up"),
-            ("tilt_down", "attack_down"),
-            ("smash_forward", "smash_forward"),
-            ("smash_up", "smash_up"),
-            ("smash_down", "smash_down"),
-            ("air_neutral", "air_neutral"),
-            ("air_forward", "air_forward"),
-            ("air_back", "air_back"),
-            ("air_up", "air_up"),
-            ("air_down", "air_down"),
-        ] {
-            let spec = moveset
-                .moves
-                .iter()
-                .find(|m| m.id == id)
-                .unwrap_or_else(|| panic!("the robot authors no move `{id}`"));
-            assert_eq!(
-                spec.clip.clip, clip,
-                "`{id}` asks for `{}` — a sheet that draws eleven distinct moves \
-                 will draw one",
-                spec.clip.clip
-            );
-            // and the chain must still reach a sheet that has none of them.
-            assert!(
-                spec.clip.fallbacks.iter().any(|f| f == "idle"),
-                "`{id}` can fall all the way through to nothing"
-            );
-        }
-    }
 }

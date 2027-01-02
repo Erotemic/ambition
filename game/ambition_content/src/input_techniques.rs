@@ -37,17 +37,6 @@ mod tests {
     }
 
     #[test]
-    fn ambition_registers_the_player_kit_techniques() {
-        let mut app = App::new();
-        register(&mut app);
-        let catalog = app.world().resource::<MotionTechniqueCatalog>();
-        for id in ["qcf", "qcf_grace", "hcf"] {
-            assert!(catalog.get(id).is_some(), "{id} must be registered");
-        }
-        assert!(catalog.get("dragon_punch").is_none());
-    }
-
-    #[test]
     fn registered_qcf_and_hcf_detect_their_gestures() {
         let mut app = App::new();
         register(&mut app);

@@ -1730,21 +1730,6 @@ mod tests {
         assert_eq!(heart_color(HeartStyle::Digital, true), [1.0; 4]);
     }
 
-    /// The generic hit marker names a row that the art ships.
-    ///
-    /// The id is a one-way hash, so this asks the index instead of comparing
-    /// strings: `authored_effect_for` answers only for a shipped name.
-    #[test]
-    fn the_generic_hit_marker_names_a_shipped_row() {
-    let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
-        let effect = authored_effect_for(&sprite_content, GENERIC_HIT_FX).expect(
-            "`hit_soft` is not a row on any shipped FX sheet, so every impact in \
-             the game draws an untextured rectangle again",
-        );
-        assert_eq!(effect.name, "hit_soft");
-        assert_eq!(effect.sheet, "content://ambition_shared/sprites/full/generic_action_fx");
-    }
-
     /// Every shipped effect row is addressable by its hashed name, and the sound
     /// comes with it.
     ///
@@ -1752,8 +1737,12 @@ mod tests {
     /// both lookups on a sample makes sure the same string finds the clip and the
     /// cue.
     #[test]
-    fn an_effect_id_resolves_to_its_row_and_its_cue() {
-    let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
+    fn engine_effects_resolve_to_rows_and_named_impacts_to_cues() {
+        let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
+        for &(fx, name) in ambition_vfx::fx::ids::NAMED.iter().chain(&[(GENERIC_HIT_FX, "hit_soft")]) {
+            let row = authored_effect_for(&sprite_content, fx).unwrap_or_else(|| panic!("missing {name}"));
+            assert_eq!(row.name, name);
+        }
         for (name, sheet, cue) in [
             (
                 "classic_burst",
@@ -1776,30 +1765,6 @@ mod tests {
             assert_eq!(effect.sheet, format!("content://ambition_shared/sprites/full/{sheet}"));
             assert_eq!(effect_cue(&sprite_content, fx), Some(SfxId::from_static(cue)));
         }
-    }
-
-    /// The five `generic_explosions` rows resolve through the same path as every
-    /// other row.
-    #[test]
-    fn the_five_former_enum_variants_take_the_same_path_as_every_other_row() {
-    let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
-        use ambition_vfx::fx::ids;
-        for (fx, name) in [
-            (ids::CLASSIC_BURST, "classic_burst"),
-            (ids::BURST_ROUND, "burst_round"),
-            (ids::SHOCKWAVE, "shockwave"),
-            (ids::SMOKE_BURST, "smoke_burst"),
-            (ids::STARBURST, "starburst"),
-        ] {
-            let effect = authored_effect_for(&sprite_content, fx).expect("a row of generic_explosions");
-            assert_eq!(effect.name, name);
-            assert_eq!(effect.sheet, "content://ambition_shared/sprites/full/generic_explosions");
-        }
-        // A row from another sheet, resolved by the same call.
-        assert_eq!(
-            authored_effect_for(&sprite_content, ids::SONIC_BOOM).map(|e| e.sheet),
-            Some("content://ambition_shared/sprites/full/generic_exotic_fx"),
-        );
     }
 
     /// An id no sheet carries resolves to nothing, not to row 0 of something.

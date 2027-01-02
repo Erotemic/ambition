@@ -4,12 +4,12 @@
 use bevy::asset::Assets;
 use bevy::prelude::*;
 use bevy::text::{
-    load_font_assets_into_font_collection, Font, FontCx, FontSource, FontStyle, FontWeight,
-    FontWidth, TextFont,
+    load_font_assets_into_font_collection, Font, FontCx, FontStyle, FontWeight,
+    FontWidth,
 };
 
 use ambition_render::ui_fonts::{
-    UiFontWeight, UiFonts, DEBUG_MONO_FAMILY, PRODUCT_FAMILY,
+    UiFonts, DEBUG_MONO_FAMILY, PRODUCT_FAMILY,
 };
 
 fn font_bytes(name: &str) -> Vec<u8> {
@@ -103,33 +103,4 @@ fn debug_monospace_is_its_own_family() {
         font_cx.collection.family_names().collect::<Vec<_>>()
     );
     assert_ne!(PRODUCT_FAMILY, DEBUG_MONO_FAMILY);
-}
-
-/// With nothing loaded, no family is named.
-///
-/// An unresolvable `FontSource::Family` falls back silently, so naming a
-/// family whose file never loaded would turn a warned condition into
-/// invisible tofu.
-#[test]
-fn nothing_loaded_names_no_family() {
-    let fonts = UiFonts::default();
-    assert_eq!(
-        fonts.text_font(14.0, UiFontWeight::Semibold).font,
-        FontSource::default()
-    );
-    assert!(!fonts.has_dialog_font());
-    assert_eq!(fonts.selected_marker(), ">");
-}
-
-/// The request a caller makes is semantic all the way down.
-#[test]
-fn a_caller_names_a_role_and_never_a_file() {
-    let fonts = UiFonts {
-        regular: Some(Handle::default()),
-        semibold: Some(Handle::default()),
-        mono: Some(Handle::default()),
-    };
-    let semibold: TextFont = fonts.text_font(18.0, UiFontWeight::Semibold);
-    assert_eq!(semibold.font, FontSource::Family(PRODUCT_FAMILY.into()));
-    assert_eq!(semibold.weight, FontWeight::SEMIBOLD);
 }

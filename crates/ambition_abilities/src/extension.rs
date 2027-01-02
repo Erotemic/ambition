@@ -163,6 +163,7 @@ pub fn install_for_technique_execution(app: &mut App) {
     );
     crate::ride::install_for_technique_execution(app);
     crate::pending_transit::install_for_technique_execution(app);
+    crate::body_path::install(app);
     crate::observer_slow::install_for_technique_execution(app);
 }
 

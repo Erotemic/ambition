@@ -866,15 +866,11 @@ fn send_lift_from_switch(
     lift: &str,
 ) {
     use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
-    use ambition_platformer2d_world::collision::MovingPlatformSet;
+    use ambition_platformer2d_world::platforms::drive::find_platform;
     let room = room.or_else(|| {
         ambition_platformer2d_shared_tangle::lifecycle::sole_live_room_component::<LiveRoomInstance>(world).copied()
     });
-    let mut rooms = world.query::<(&LiveRoomInstance, &mut MovingPlatformSet)>();
-    let Some(platform) = rooms
-        .iter_mut(world)
-        .find(|(at, _)| Some(**at) == room)
-        .and_then(|(_, set)| set.into_inner().0.iter_mut().find(|platform| platform.id == lift))
+    let Some(platform) = room.and_then(|room| find_platform(world, room, lift))
     else {
         bevy::log::warn!(target: "ambition_platformer2d_interaction::switches", "switch {switch} sends lift {lift:?}, which its room does not have");
         return;

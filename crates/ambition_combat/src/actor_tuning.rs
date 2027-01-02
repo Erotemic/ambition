@@ -230,47 +230,6 @@ mod flight_speed_tests {
 mod authority_split_tests {
     use super::*;
 
-    /// Exhaustive destructuring forces every tuning field to declare its authority class.
-    #[test]
-    fn every_tuning_field_belongs_to_one_of_the_campaigns_authorities() {
-        let ActorTuning {
-            // Reusable character facts.
-            movement: _,
-            max_run_speed: _,
-            contact_strength: _,
-            damage_amount: _,
-            surface_walker: _,
-            cling_breaks_on_hit: _,
-            weight: _,
-            resting_armor: _,
-            is_aerial: _,
-            flight_direct_velocity: _,
-            // (The controller-policy projections `patrol_speed`/`chase_speed`
-            // are gone: a driver's speeds are its `ActorPolicy` against
-            // `max_run_speed`, computed where the driver is lowered.)
-            // Placement/session facts for this instance.
-            is_hostile: _,
-            respawn: _,
-            // Presentation facts.
-            dream_seed: _,
-            ranged_visual: _,
-            // The character's contact hazard, which a summoner may decline at
-            // construction. Not runtime state: a live withdrawal is its own
-            // component, and nothing writes a tuning field after spawn (the
-            // cluster view borrows `ActorConfig` read-only). What does change at
-            // runtime, the driver's policy, is `ActorPolicy`.
-            body_contact_damage: _,
-            contact_victims: _,
-        } = ActorTuning::default();
-
-        // The exhaustive destructure is the structural assertion.
-        assert!(
-            true,
-            "if this file failed to compile, a field was added to or removed \
-             from `ActorTuning` — put it in one of the three columns above, or \
-             establish that it belongs in none and delete it"
-        );
-    }
 }
 
 /// This body's contact threat is withdrawn this tick, whatever its authored

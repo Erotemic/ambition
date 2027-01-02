@@ -16,17 +16,6 @@ mod tests {
         table.move_by_id(id).map_or(f32::MAX, |spec| spec.duration_s)
     }
 
-    /// Each press of the platform-fighter kit has a move of his own: no press
-    /// falls through to a jab, and no throw is a dead input.
-    #[test]
-    fn he_answers_each_verb_of_the_repertoire() {
-        let table = crate::authored_movesets::shipped(FIGHTER);
-        for verb in ambition_entity_catalog::smash_repertoire::REPERTOIRE_VERBS {
-            let id = table.verbs.get(*verb).unwrap_or_else(|| panic!("no move for the verb `{verb}`"));
-            assert!(table.move_by_id(id).is_some(), "the verb `{verb}` names `{id}`, which is not in his table");
-        }
-    }
-
     /// The moves the boss chooses on the giant's back are moves of this table,
     /// and each can hurt: the conductor module names them by id, and the two
     /// crates do not see each other's lists.

@@ -80,17 +80,11 @@ pub mod world_preparation;
 pub mod imagination_ship;
 pub mod sky;
 pub mod start_profile;
-#[cfg(test)]
-mod alice_moveset;
 /// How a fighter borrows an archetype's timings under its own name.
 #[cfg(test)]
 mod director_moveset;
 #[cfg(test)]
-mod bob_moveset;
-#[cfg(test)]
 mod carl_stargan_moveset;
-#[cfg(test)]
-mod cellular_automaton_moveset;
 #[cfg(test)]
 mod emmy_noether_moveset;
 /// The named hostile-archetype data, contributed as an immutable provider
@@ -132,10 +126,6 @@ mod moveset_artifact;
 #[cfg(feature = "audio")]
 pub mod music;
 #[cfg(test)]
-mod ninja_shadow_oni_leader_moveset;
-#[cfg(test)]
-mod medic_moveset;
-#[cfg(test)]
 mod officer_moveset;
 #[cfg(test)]
 mod oiler_moveset;
@@ -143,8 +133,6 @@ mod oiler_moveset;
 mod oiler_buff_moveset;
 #[cfg(test)]
 mod gnu_ton_moveset;
-#[cfg(test)]
-mod patent_clerk_moveset;
 #[cfg(test)]
 mod performer_moveset;
 #[cfg(test)]

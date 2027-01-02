@@ -24,7 +24,7 @@ pub enum AudioEnvironmentMode {
 
 /// ECS resource describing "what should the world sound like right
 /// now". `target` is set by gameplay (typically
-/// [`detect_audio_environment`] reading the player's
+/// [`detect_audio_environment`] reading the listener's
 /// [`ambition_platformer2d_core::BodyEnvironmentContact::water`] cluster field).
 /// `wetness` is smoothed toward `target_wetness()` by
 /// [`smooth_audio_environment`] using wall-clock dt, so the transition
@@ -93,27 +93,20 @@ fn lerp(a: f32, b: f32, t: f32) -> f32 {
     a + (b - a) * t.clamp(0.0, 1.0)
 }
 
-/// Drive [`AudioEnvironment::target`] from the primary player's
-/// `WaterContact`. The gameplay simulator (`movement::simulation`)
-/// is the canonical writer of `water_contact`; this system simply
-/// observes it so audio stays in lockstep with the existing source
-/// of truth and we never invent a parallel "is underwater" flag.
-///
-/// `submersion >= 0.5` is the threshold for "head under" — barely
-/// touching the surface shouldn't flip the mix, but standing mostly
-/// inside the volume should.
+/// The shared mix keeps the clearest listener, as spatial sounds do.
+/// A view without its own subject follows the controlled body.
 pub fn detect_audio_environment(
     mut env: ResMut<AudioEnvironment>,
-    primary: Query<
-        &ambition_platformer2d_core::BodyEnvironmentContact,
-        With<ambition_platformer2d_shared_tangle::markers::PrimaryPlayer>,
-    >,
+    views: Query<&ambition_sim_view::ResolvedViewSubject, With<ambition_sim_view::LocalView>>,
+    controlled: Option<Res<ambition_platformer2d_shared_tangle::markers::ControlledSubject>>,
+    contacts: Query<&ambition_platformer2d_core::BodyEnvironmentContact>,
 ) {
-    let underwater = primary
-        .iter()
-        .next()
-        .and_then(|env_contact| env_contact.water)
-        .is_some_and(|contact| contact.submersion >= 0.5);
+    let default = controlled.and_then(|subject| subject.0);
+    let mut listeners = views.iter().filter_map(|subject| subject.0.or(default)).peekable();
+    let underwater = listeners.peek().is_some() && listeners.all(|body| {
+        contacts.get(body).ok().and_then(|contact| contact.water)
+            .is_some_and(|water| water.submersion >= 0.5)
+    });
     let next = if underwater {
         AudioEnvironmentMode::Underwater
     } else {

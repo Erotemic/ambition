@@ -24,6 +24,7 @@ ambition_boss_encounter = { path = "../ambition_boss_encounter" }
 ambition_conversation = { path = "../ambition_conversation" }
 ambition_characters = { path = "../ambition_characters" }
 ambition_input = { path = "../ambition_input" }
+ambition_sim_view = { path = "../ambition_sim_view", default-features = false }
 ambition_sfx = { path = "../ambition_sfx" }
 # The user's audio settings (volume, radio).
 ambition_persistence = { path = "../ambition_persistence" }

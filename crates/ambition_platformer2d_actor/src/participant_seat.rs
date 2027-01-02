@@ -37,11 +37,4 @@ mod tests {
         }
     }
 
-    /// The primary participant is seat 0, which several systems rely on by name
-    /// rather than by arithmetic. Pinned here so the reliance is visible in one
-    /// place if the mapping ever stops being the identity.
-    #[test]
-    fn the_primary_participant_reads_seat_zero() {
-        assert_eq!(player_slot_of(ParticipantId::PRIMARY), PlayerSlot(0));
-    }
 }

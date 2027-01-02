@@ -2420,7 +2420,7 @@ impl SceneCaptureConfig {
                 "--weather" => {
                     let name = args.get(i + 1).ok_or("--weather requires a name")?;
                     weather = Some(ambition_platformer2d::time::weather::Sky::named(name)
-                        .ok_or_else(|| format!("--weather wants clear, drizzle, rain, storm or after, got '{name}'"))?);
+                        .ok_or_else(|| format!("--weather wants clear, drizzle, rain, storm, after or dust, got '{name}'"))?);
                     2
                 }
                 "--hour" => {

@@ -15,6 +15,7 @@
 //! * **Result** — submitted is not applied. No acknowledgement port yet.
 
 pub mod attachments;
+pub mod body_path;
 mod attack_mark;
 pub mod blast;
 pub mod contact;
@@ -78,7 +79,7 @@ pub use special::{
     ParryWindowPort, RefillResource, RefillResourcePort, SleepArea, SleepAreaPort, SpecialParam,
 };
 pub use intent::{Intent, INTENT_DOMAIN, IntentPort, Verb};
-pub use place::Toward;
+pub use place::{Toward, Where, Who};
 pub use surroundings::{Gap, Side, Surroundings, SurroundingsPort, SURROUNDINGS_REACH};
 pub use lightning::{Lightning, LightningAura, LightningAuraPort, LightningPort};
 pub use launch::LaunchDirection;

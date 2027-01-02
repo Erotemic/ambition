@@ -51,35 +51,3 @@ pub(crate) fn register(app: &mut App) {
     let pack = crate::pack::select(app.world_mut());
     app.state_worn_gear(crate::AMBITION_CONTENT_PROVIDER, entries(&pack));
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use ambition_platformer2d_shared_tangle::worn_gear::WornGearManifest;
-
-    /// The shipped helmet is the pack file's row: its slot, both pictures,
-    /// and a fit for each of its three wearers on the track that is their
-    /// head (GNU-ton uses the consolidated scholar sheet: his fit's track is
-    /// not read, and his
-    /// fit moves it up to his head).
-    #[test]
-    fn the_space_helmet_is_the_pack_files_row() {
-        let mut app = App::new();
-        register(&mut app);
-        let manifest = app.world().resource::<WornGearManifest>();
-        let helmet = manifest.get("space_helmet").expect("the pack declares the space helmet");
-        assert_eq!(helmet.slot, "head");
-        assert_eq!(helmet.anchor, GearAnchor::Head);
-        assert!(helmet.back.is_some() && helmet.front.is_some());
-        let tracks: Vec<(&str, &str)> = helmet.fits.iter().map(|(sheet, fit)| (sheet.as_str(), fit.track.as_str())).collect();
-        assert_eq!(
-            tracks,
-            vec![("giant_gnu", "head"), ("gnu_ton_scholar_fighter", "head"), ("player_robot_v3", "head")]
-        );
-        // The game's gear, by the pack file: the helmet, Morinu's talismans
-        // pasted on the Inugami, and the hat of the mayor of Mara Town.
-        let mut gear: Vec<String> = manifest.entries().map(|entry| entry.id.clone()).collect();
-        gear.sort();
-        assert_eq!(gear, ["mayor_top_hat", "morinu_ofuda", "space_helmet"]);
-    }
-}

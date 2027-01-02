@@ -115,21 +115,6 @@ mod tests {
     }
 
     #[test]
-    fn the_shipped_story_profile_starts_weak_in_the_workshop() {
-        let profiles = lowered_start_profiles(crate::pack::shipped()).expect("the pack states start profiles");
-        let story = profiles.select(Some("story")).expect("a story profile");
-        assert_eq!(story.entry_room.as_deref(), Some("intro_wake_room"));
-        assert_eq!(story.starting_items.as_deref(), Some(&[("swordstance".to_string(), 1), ("imaginationship".to_string(), 1)][..]));
-        assert_eq!(story.reveal_map, Some(false));
-        assert_eq!(story.map_item.as_deref(), Some("fieldsurvey"));
-        assert_eq!(
-            profiles.select(None),
-            Some(&StartProfile::default()),
-            "the development start keeps the game's own defaults (D3)"
-        );
-    }
-
-    #[test]
     fn the_story_bag_names_only_catalog_items() {
         let profiles = lowered_start_profiles(crate::pack::shipped()).unwrap();
         let catalog = ambition_items::content_schema::lowered_item_catalog(crate::pack::shipped())

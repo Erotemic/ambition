@@ -17,7 +17,7 @@ const CALM: f32 = 0.4;
 
 /// The strength of the wind (0 to 1) and the side it blows to (-1 or 1).
 pub(super) fn wind_of(sky: Option<&RoomSky>) -> (f32, f32) {
-    sky.map_or((CALM, 1.0), |sky| ((CALM + 0.2 * sky.sky.rain + 0.4 * sky.sky.storm).min(1.0), sky.wind))
+    sky.map_or((CALM, 1.0), |sky| ((CALM + 0.2 * sky.sky.rain + 0.4 * sky.sky.storm + 0.8 * sky.sky.dust).min(1.0), sky.wind))
 }
 
 /// How much of its lean a plant at `x` (render units) has at `seconds`, for a

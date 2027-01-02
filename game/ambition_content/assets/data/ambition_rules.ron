@@ -222,6 +222,21 @@
                 themes: ["hobford", "hobford_woods"], roofs: ["fantasy_timber_interior"],
                 chance: 0.35, hours: (2, 5), strength: (0.35, 1.0), storms: 0.35, wind: -1.0, dry_days: 1,
             ),
+            "moor": (
+                rooms: ["intro_moor", "intro_fell"], themes: [], roofs: [],
+                chance: 0.55, hours: (2, 5), strength: (0.28, 0.82), storms: 0.25, wind: 1.0, dry_days: 0,
+            ),
+            "coves": (
+                themes: ["cove"], roofs: ["pirate_port"],
+                rooms: ["pirate_port_gate_plaza", "pirate_port_waterfront", "pirate_port_docks",
+                        "pirate_wreckers_reef", "pirate_sky_lookout"],
+                chance: 0.44, hours: (1, 4), strength: (0.35, 1.0), storms: 0.42, wind: -1.0, dry_days: 0,
+            ),
+            "west": (
+                themes: ["frontier", "frontier_siding", "frontier_works", "frontier_refinery", "frontier_salt"],
+                roofs: [], dry_wind: true,
+                chance: 0.4, hours: (2, 5), strength: (0.38, 0.95), storms: 0.0, wind: 1.0, dry_days: 0,
+            ),
             "math_town": (
                 themes: ["math_town"], roofs: ["math_interior"],
                 chance: 0.20, hours: (1, 3), strength: (0.25, 0.75), storms: 0.20, wind: 1.0, dry_days: 1,

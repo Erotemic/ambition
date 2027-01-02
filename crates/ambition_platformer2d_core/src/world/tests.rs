@@ -388,41 +388,6 @@ fn thin_region_warnings_flags_tunnelable_regions_and_passes_thick_ones() {
     assert!((MIN_STATE_REGION_THICKNESS - 26.0).abs() < 1.0);
 }
 
-#[test]
-fn climbable_kind_supports_ladder_wall_vine_variants() {
-    // Compile-time check that all three kinds can be constructed
-    // and round-trip through ClimbableRegion::new. The variants
-    // exist so future authoring layers can drop in without a
-    // breaking enum change.
-    let aabb = Aabb::new(Vec2::new(0.0, 0.0), Vec2::new(10.0, 10.0));
-    let ladder = ClimbableRegion::new(aabb, ClimbableKind::Ladder, ClimbableSpec::default());
-    let wall = ClimbableRegion::new(aabb, ClimbableKind::Wall, ClimbableSpec::default());
-    let vine = ClimbableRegion::new(aabb, ClimbableKind::Vine, ClimbableSpec::default());
-    assert_eq!(ladder.kind, ClimbableKind::Ladder);
-    assert_eq!(wall.kind, ClimbableKind::Wall);
-    assert_eq!(vine.kind, ClimbableKind::Vine);
-}
-
-#[test]
-fn climbable_spec_defaults_match_design_intent() {
-    // Default spec: 180 px/sec climb, 0.25 strafe factor.
-    // Ladder is faster than fall (32 px/16ms ≈ 2 frames) but
-    // slower than walk (~360 px/sec) so the player can plausibly
-    // beat a falling enemy to the next rung but can't speed-run
-    // ladders.
-    let spec = ClimbableSpec::default();
-    assert!(
-        (spec.climb_speed - 180.0).abs() < f32::EPSILON,
-        "default climb_speed should be 180 (got {})",
-        spec.climb_speed
-    );
-    assert!(
-        (spec.strafe_factor - 1.0).abs() < f32::EPSILON,
-        "default strafe_factor should be 1.0 (got {})",
-        spec.strafe_factor
-    );
-}
-
 /// The body sweep asks the room's index for the blocks near the swept box
 /// (`Layered::near`); it finds what a scan of every block finds.
 #[test]

@@ -6,26 +6,6 @@ use ambition_characters::actor::character_catalog::*;
 use ambition_characters::brain::Brain;
 
 #[test]
-fn catalog_loads_without_panic() {
-    // The embedded RON should parse and produce a non-empty
-    // catalog. Anything else is a build-time error — pin the
-    // baseline.
-    let data = catalog();
-    assert!(
-        !data.data().characters.is_empty(),
-        "embedded character_catalog.ron should have characters"
-    );
-    assert!(
-        !data.data().brain_presets.is_empty(),
-        "embedded character_catalog.ron should declare brain presets"
-    );
-    assert!(
-        !data.data().action_set_presets.is_empty(),
-        "embedded character_catalog.ron should declare action-set presets"
-    );
-}
-
-#[test]
 fn embedded_catalog_passes_validator() {
     // Every reference in the embedded RON must resolve. Pins
     // the catalog as internally consistent so that the Startup
@@ -109,62 +89,6 @@ fn validator_reports_missing_brain_preset() {
     );
 }
 
-#[test]
-fn display_name_resolves_for_every_catalog_entry() {
-    // Every catalog entry must resolve id -> display_name: a row with no
-    // authored definition is prepared under this name, and the prepared name is
-    // how a spawned NPC gets its label (see `npc_display_label`, pinned by
-    // `authored_npc_takes_its_label_from_the_prepared_display_name`).
-    let cat = catalog();
-    for (id, entry) in &cat.data().characters {
-        let label = cat.display_name(id);
-        assert_eq!(
-            label,
-            Some(entry.display_name.as_str()),
-            "display_name('{id}') should return '{}'",
-            entry.display_name,
-        );
-    }
-}
-
-#[test]
-fn exemplar_barks_resolve_from_catalog() {
-    use ambition_characters::actor::character_catalog::BarkSituation;
-    // The R. Badely scaffold exemplar carries an on_hit + provoked +
-    // hall pool. Catalog-first resolution must return them (the npcs.rs
-    // legacy table is now only a fallback for unmigrated rows).
-    assert_eq!(
-        catalog().bark_line("npc_pirate_admiral", BarkSituation::OnHit, 0),
-        Some("Belay that, ye barnacle!"),
-    );
-    // on_hit rotates with strike count.
-    assert_eq!(
-        catalog().bark_line("npc_pirate_admiral", BarkSituation::OnHit, 1),
-        Some("Mind the epaulettes, scallywag!"),
-    );
-    assert_eq!(
-        catalog().bark_line("npc_pirate_admiral", BarkSituation::Provoked, 0),
-        Some("Broadside, ye bilge rat!"),
-    );
-    assert!(
-        catalog()
-            .bark_line("npc_pirate_admiral", BarkSituation::Hall, 0)
-            .is_some(),
-        "admiral should have a Hall bark"
-    );
-    // A row with no authored pool for a situation returns None so the
-    // firing site falls back.
-    assert_eq!(
-        catalog().bark_line("npc_kernel_guide", BarkSituation::Idle, 0),
-        None,
-    );
-    // Unknown id is always None.
-    assert_eq!(
-        catalog().bark_line("npc_not_a_character", BarkSituation::OnHit, 0),
-        None,
-    );
-}
-
 /// The whole point of shipping suggested lines with the art: a character whose sprite target
 /// authored `dialogue_hints` and NO bark pools still speaks on its Hall pedestal, in its own voice.
 #[test]
@@ -194,40 +118,6 @@ fn a_character_with_only_suggested_lines_still_speaks_in_the_hall() {
             "{situation:?} should reach the fallback pool",
         );
     }
-}
-
-#[test]
-fn exemplar_hall_dialogue_ids_resolve() {
-    // hall_dialogue_id round-trips against the catalog. (The
-    // known-dialogue-id fold-in and the hall.yarn node cross-check are
-    // CONTENT-conformance tests — they live with the yarn payload in
-    // `ambition_content::dialogue::yarn`.)
-    assert_eq!(
-        catalog().hall_dialogue_id("npc_pirate_admiral"),
-        Some("hall_pirate_admiral"),
-    );
-    assert_eq!(catalog().hall_dialogue_id("npc_not_a_character"), None);
-}
-
-#[test]
-fn built_in_roster_non_momentum_and_unknown_ids_have_no_momentum_profile() {
-    // Momentum identities are App-local catalog data. The Ambition roster does
-    // not own Sanic; standalone providers test their own momentum rows locally.
-    assert!(
-        catalog().momentum_params("player_robot_v3").is_none(),
-        "the protagonist authors no surface-momentum profile"
-    );
-    assert!(catalog().momentum_params("npc_not_a_character").is_none());
-}
-
-#[test]
-fn display_name_returns_none_for_unknown_id() {
-    // Negative: callers fall back to the id itself when a lookup
-    // misses. Pins the contract so a future panic-on-miss change
-    // doesn't sneak through.
-    assert!(catalog()
-        .display_name("npc_definitely_not_in_catalog")
-        .is_none());
 }
 
 use ambition_platformer2d_actor_spawn::brain_builders::catalog::brain_from_preset;

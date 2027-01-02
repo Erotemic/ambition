@@ -11,10 +11,7 @@ and its line here. First look for citations of the page in source comments and p
 editor takes that one.
 
 - **P1** [Save all rooms can overwrite a newer field value](shelved-room-revision.md)
-- **P2** [Room rewind can restore a fine without its expiry time](law-room-rewind.md)
 - **P2** [Two seats can buy the last item when rooms rewind independently](panel-stock-settlement.md)
-- **P2** [Two panel exits can leave two last results in the save](activity-result-order.md)
-- **P3** [Two equal charges in one tick can become one after a save](law-identical-charges.md)
 
 ## Designs without a queue
 

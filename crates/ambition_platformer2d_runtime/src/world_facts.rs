@@ -504,14 +504,14 @@ const CLIMATE: ParamSpec = ParamSpec {
     kind: ParamKind::Name,
     summary: "the climate, as the game's `weather` table names it, such as `hobford`",
 };
-const WEATHER_NOW: ParamSpec = ParamSpec { name: "state", kind: ParamKind::Name, summary: "the weather: dry, rain (a storm is rain too) or storm" };
+const WEATHER_NOW: ParamSpec = ParamSpec { name: "state", kind: ParamKind::Name, summary: "the weather: dry, rain, storm or dust (a storm also gives rain)" };
 
 /// `world.weather(climate, state)`: is this the weather there now? A line
 /// about the rain reads it.
 pub fn weather_descriptor() -> ConditionDescriptor {
     ConditionDescriptor {
         id: ConditionId::new(DOMAIN, "weather"),
-        summary: "true while the climate has the named weather. Use `world.set_region weather_<climate> <clear|drizzle|rain|storm|after|drizzle_in|storm_in|storm_intro>` to hold it. Use `free` to release it",
+        summary: "true while the climate has the named weather. Use `world.set_region weather_<climate> <clear|drizzle|rain|storm|dust|after|drizzle_in|storm_in|storm_intro>` to hold it. Use `free` to release it",
         params: &[CLIMATE, WEATHER_NOW],
     }
 }
@@ -533,9 +533,10 @@ pub fn weather(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
     let (sky, _) = climates.sample(climate, clock, cycle, world.get_resource(), flags);
     let now = match state {
         "dry" => sky.rain < 0.05,
+        "dust" => sky.dust >= 0.05,
         "rain" => sky.rain >= 0.05,
         "storm" => sky.rain >= 0.05 && sky.storm > 0.0,
-        _ => return ConditionOutcome::unanswerable("`state` must be dry, rain or storm"),
+        _ => return ConditionOutcome::unanswerable("`state` must be dry, rain, storm or dust"),
     };
     ConditionOutcome::from_bool(now, || ambition_authored_logic::WhyNot::new("world.weather", climate, "the climate has other weather"))
 }

@@ -99,6 +99,7 @@ fn any_moving_platforms(rooms: Query<&MovingPlatformSet, With<RoomInstanceRoot>>
 /// schedule.
 #[allow(clippy::type_complexity)]
 fn advance_moving_platforms(
+    mut commands: Commands,
     time: Res<ambition_time::WorldTime>,
     mut rooms: Query<
         (
@@ -155,11 +156,15 @@ fn advance_moving_platforms(
             let step = dt * freeze.scale_in(room);
             let Some(allowance) = platform.stall_allowance(policy) else {
                 platform.update(step);
+                platform.answer_if_arrived(&mut commands);
                 continue;
             };
             let before = platform.clone();
             let delta = platform.update(step);
-            if delta == ae::Vec2::ZERO { continue; }
+            if delta == ae::Vec2::ZERO {
+                platform.answer_if_arrived(&mut commands);
+                continue;
+            }
             let own = before.as_collision_block().id;
             let carried_here = carried.as_deref().map_or_else(Vec::new, |carried| carried.of(&own));
             // A one-way support stops a body that is pushed onto it along that
@@ -186,6 +191,7 @@ fn advance_moving_platforms(
                 *platform = before;
                 platform.update(step * accepted);
             }
+            platform.answer_if_arrived(&mut commands);
         }
         if let Some(mut overlay) = overlay.filter(|overlay| !overlay.body_barriers.is_empty()) {
             crate::cabins::move_barriers(&platforms, &mut overlay);

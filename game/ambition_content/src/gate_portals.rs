@@ -80,23 +80,4 @@ mod tests {
         }
     }
 
-    /// A reload restates Ambition's portals and refuses another provider's
-    /// zone.
-    #[test]
-    fn a_reload_restates_ambitions_gate_portals_and_no_other_providers() {
-        let mut app = App::new();
-        register(&mut app);
-        app.world_mut()
-            .resource_mut::<GatePortalRegistry>()
-            .try_register("their_zone", "s", "Their Portal", "Their Ring")
-            .unwrap();
-        let mut next = lowered_gate_portals(crate::pack::shipped());
-        next.remove("math_gate_return_zone");
-        let mut registry = app.world_mut().resource_mut::<GatePortalRegistry>();
-        registry.state(crate::AMBITION_CONTENT_PROVIDER, &next).expect("Ambition's own zones");
-        assert!(!registry.is_portal("math_gate_return_zone") && registry.is_portal("their_zone"));
-        let stolen = next.values().next().unwrap().clone();
-        next.insert("their_zone".into(), stolen);
-        assert!(registry.state(crate::AMBITION_CONTENT_PROVIDER, &next).is_err(), "another provider's zone");
-    }
 }

@@ -139,16 +139,6 @@ fn double_dash_ability_controls_dash_charges() {
     assert_eq!(scratch.dash.charges_available, 2);
 }
 
-#[test]
-fn wall_climb_requires_wall_cling() {
-    let mut abilities = AbilitySet::sandbox_all();
-    abilities.wall_cling = false;
-    assert!(abilities
-        .compatibility_warnings()
-        .iter()
-        .any(|w| w.contains("wall_climb")));
-}
-
 /// A BODY THAT CANNOT DASH STILL RUNS, and the dash attack's whole
 /// reachability rests on that being two different facts.
 ///

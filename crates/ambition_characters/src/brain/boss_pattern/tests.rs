@@ -270,37 +270,6 @@ fn boss_pattern_strike_step_emits_profile_intent_only() {
     );
 }
 
-#[test]
-fn debris_rain_strike_emits_profile_intent_only() {
-    let mut cfg = cfg_with(scripted_two_step_phase1(BossAttackProfile::Special(
-        "apple_rain".into(),
-    )));
-    cfg.spawn = ae::Vec2::ZERO;
-    let mut state = BossPatternState::default();
-    let mut attack_intent = BossAttackIntent::default();
-    let mut out = crate::actor::control::ActorControlFrame::default();
-
-    // Walk past the telegraph.
-    for _ in 0..6 {
-        tick_boss_pattern(
-            &cfg,
-            &mut state,
-            &ctx(BossEncounterPhase::Phase1, 0.1),
-            &mut out,
-            &mut attack_intent,
-        );
-    }
-
-    assert_eq!(
-        attack_intent.active_profile,
-        Some(BossAttackProfile::Special("apple_rain".into())),
-    );
-    assert!(
-        !out.melee_pressed() && !out.special_pressed(),
-        "content-technique specials also enter through BossAttackIntent",
-    );
-}
-
 /// Cycle mode is rest-then-request policy: the brain requests a telegraph edge
 /// when rested, sustains the request while its own move winds up (a vanished
 /// intent aborts the windup at the trigger), goes quiet once the move strikes

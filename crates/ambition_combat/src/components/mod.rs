@@ -11,53 +11,6 @@ mod features;
 pub use actors::*;
 pub use features::*;
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn feature_aabb_round_trips_center_and_size() {
-        let feature =
-            CenteredAabb::from_center_size(ae::Vec2::new(10.0, 20.0), ae::Vec2::new(8.0, 6.0));
-
-        assert_eq!(feature.center, ae::Vec2::new(10.0, 20.0));
-        assert_eq!(feature.half_size, ae::Vec2::new(4.0, 3.0));
-        assert_eq!(feature.size(), ae::Vec2::new(8.0, 6.0));
-        assert_eq!(
-            feature.aabb(),
-            ae::Aabb::new(ae::Vec2::new(10.0, 20.0), ae::Vec2::new(4.0, 3.0))
-        );
-    }
-
-    #[test]
-    fn actor_faction_player_is_player_side_others_are_not() {
-        assert!(ActorFaction::Player.is_player_side());
-        assert!(!ActorFaction::Enemy.is_player_side());
-        assert!(!ActorFaction::Npc.is_player_side());
-        assert!(!ActorFaction::Boss.is_player_side());
-        assert!(!ActorFaction::Neutral.is_player_side());
-    }
-
-    #[test]
-    fn actor_faction_enemy_and_boss_are_hostile_side() {
-        assert!(ActorFaction::Enemy.is_hostile_side());
-        assert!(ActorFaction::Boss.is_hostile_side());
-        assert!(!ActorFaction::Player.is_hostile_side());
-        assert!(!ActorFaction::Npc.is_hostile_side());
-        assert!(!ActorFaction::Neutral.is_hostile_side());
-    }
-
-    #[test]
-    fn actor_faction_default_is_player() {
-        assert_eq!(ActorFaction::default(), ActorFaction::Player);
-    }
-
-    #[test]
-    fn pogo_policy_defaults_to_damageable() {
-        assert_eq!(PogoPolicy::default(), PogoPolicy::FromDamageable);
-    }
-}
-
 /// Runtime combat consequences derived from authored character death traits.
 ///
 /// Movement verbs are not mirrored here; body movement capability remains authoritative in

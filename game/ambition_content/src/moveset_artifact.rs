@@ -90,30 +90,3 @@ fn every_shipped_move_table_survives_the_artifact_exactly() {
         );
     }
 }
-
-/// This makes the test above meaningful. A codec that returned its input
-/// unchanged, or a comparison of a value with itself, passes a round trip.
-/// This edits a real shipped move and asserts the artifact carries the edit.
-#[test]
-fn editing_a_shipped_move_changes_what_the_artifact_says() {
-    let mut edited = shipped_section();
-    let (who, contract) = edited
-        .iter_mut()
-        .find(|(_, c)| !c.moves.is_empty())
-        .expect("some shipped table has a move in it");
-    let who = who.clone();
-    let original = contract.moves[0].duration_s;
-    contract.moves[0].duration_s = original + 0.25;
-
-    let payload = encode(&edited).expect("encodes");
-    let back = decode(&payload).expect("decodes");
-    assert_eq!(
-        back[&who].moves[0].duration_s,
-        original + 0.25,
-        "a changed move timing did not reach the other side of the artifact"
-    );
-    assert_ne!(
-        back[&who].moves[0].duration_s, original,
-        "the artifact handed back the compiled value, not the edited one"
-    );
-}

@@ -56,6 +56,8 @@ pub enum PoseHold {
     /// A captor holds the body (a grab, a seize): from the accepted capture
     /// to its one release.
     Capture = 1 << 4,
+    /// A script carries the body along a path.
+    ScriptPath = 1 << 5,
 }
 
 impl PoseOwnedExternally {

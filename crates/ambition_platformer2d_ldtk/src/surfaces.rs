@@ -35,6 +35,8 @@ pub enum SurfaceCollision {
 pub enum SurfaceBreakability {
     #[default]
     Indestructible,
+    /// Receive strikes without loss of health.
+    StrikeOnly,
     BreakOnHit,
     BreakOnStand,
     BreakOnHitOrStand,
@@ -262,6 +264,7 @@ pub(super) fn parse_surface_spec(
                 .as_deref()
                 .unwrap_or("OnHit")
             {
+                "Never" => SurfaceBreakability::StrikeOnly,
                 "OnHit" => SurfaceBreakability::BreakOnHit,
                 "OnStand" => SurfaceBreakability::BreakOnStand,
                 "Either" => SurfaceBreakability::BreakOnHitOrStand,
@@ -543,8 +546,9 @@ pub fn compile_surface(spec: &LdtkSurfaceSpec) -> Result<SurfaceCompiled, String
             let max_hp = spec.max_hp.max(1);
             let mut breakable = ambition_platformer2d_world::rooms::BreakableSpec::new(max_hp);
             breakable.collision = collision;
+            breakable.unbreakable = breakable_kind == SurfaceBreakability::StrikeOnly;
             breakable.trigger = match breakable_kind {
-                SurfaceBreakability::BreakOnHit => {
+                SurfaceBreakability::StrikeOnly | SurfaceBreakability::BreakOnHit => {
                     ambition_platformer2d_world::rooms::BreakableTriggerSpec::OnHit
                 }
                 SurfaceBreakability::BreakOnStand => {

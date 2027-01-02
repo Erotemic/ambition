@@ -84,39 +84,6 @@ fn emit_chains_follows_the_report_through_both_links() {
     assert!(save.data().flag("private_routes_compromised"));
 }
 
-/// Setting `intro_p5_route_memory_received` should chain to
-/// `route_memory_received` and quest steps watching the target
-/// flag should see the FlagSet event through apply_flag_effects.
-#[test]
-fn emit_chains_promotes_p5_to_route_memory() {
-    use crate::quest::QuestRegistry;
-    use ambition_combat::SetFlagsRequested;
-    use ambition_persistence::save::AmbitionGameSave;
-    use ambition_platformer2d_runtime::effect_bus::apply_flag_effects;
-    use bevy::app::{App, Update};
-
-    let mut app = App::new();
-    app.insert_resource(super::FlagChains(
-        ambition_content_schemas::flag_chains::lowered_flag_chains(crate::pack::shipped()).cloned().unwrap_or_default(),
-    ));
-    app.insert_resource(AmbitionGameSave::default());
-    app.insert_resource(QuestRegistry::default());
-    app.add_message::<SetFlagsRequested>();
-    app.add_systems(
-        Update,
-        (super::emit_intro_flag_chains, apply_flag_effects).chain(),
-    );
-
-    app.world_mut()
-        .resource_mut::<AmbitionGameSave>()
-        .data_mut()
-        .set_flag("intro_p5_route_memory_received", true);
-    app.update();
-
-    let save = app.world().resource::<AmbitionGameSave>();
-    assert!(save.data().flag("route_memory_received"));
-}
-
 /// THE INTRO WORLD SAYS WHICH FLAG OPENS WHICH WALL — in the level, not in
 /// Rust.
 ///

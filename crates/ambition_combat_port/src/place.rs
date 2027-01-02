@@ -97,3 +97,146 @@ mod tests {
         assert!(Toward::from_script(&ScriptValue::Text("up".into())).is_err());
     }
 }
+
+use ambition_extension_sdk::structure::{put, read, record_fields};
+use crate::PartSpot;
+
+/// A position at the time the engine applies a request.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub enum Where {
+    #[default]
+    Body,
+    World([f32; 2]),
+    Offset([f32; 2]),
+    Ahead([f32; 2]),
+    Point(String),
+    Part(PartSpot),
+}
+
+impl Field<Where> for Where {
+    fn shape() -> Shape {
+        Shape::Choice(vec![
+            CaseShape { name: "body", payload: None, script: "()" },
+            CaseShape { name: "world", payload: Some(Shape::Vec2), script: "[x, y]" },
+            CaseShape { name: "offset", payload: Some(Shape::Vec2), script: "#{offset: [x, y]} on world axes" },
+            CaseShape { name: "ahead", payload: Some(Shape::Vec2), script: "#{ahead: [x, y]} toward the face and feet" },
+            CaseShape { name: "point", payload: Some(String::shape()), script: "#{point: name} on the rig" },
+            CaseShape { name: "part", payload: Some(PartSpot::shape()), script: "#{part: spec} on an animation row" },
+        ])
+    }
+
+    fn put(v: &Self, out: &mut Vec<u8>) {
+        match v {
+            Self::Body => out.push(0),
+            Self::World(at) => { out.push(1); put(at, out); }
+            Self::Offset(at) => { out.push(2); put(at, out); }
+            Self::Ahead(at) => { out.push(3); put(at, out); }
+            Self::Point(name) => { out.push(4); put(name, out); }
+            Self::Part(part) => { out.push(5); put(part, out); }
+        }
+    }
+
+    fn read(r: &mut WireReader<'_>) -> Result<Self, WireError> {
+        Ok(match r.u8()? {
+            0 => Self::Body,
+            1 => Self::World(read(r)?),
+            2 => Self::Offset(read(r)?),
+            3 => Self::Ahead(read(r)?),
+            4 => Self::Point(read(r)?),
+            5 => Self::Part(read(r)?),
+            tag => return Err(WireError::BadTag(tag)),
+        })
+    }
+
+    fn to_script(v: &Self) -> ScriptValue {
+        match v {
+            Self::Body => ScriptValue::Unit,
+            Self::World(at) => ScriptValue::vec2(*at),
+            Self::Offset(at) => ScriptValue::map([("offset", ScriptValue::vec2(*at))]),
+            Self::Ahead(at) => ScriptValue::map([("ahead", ScriptValue::vec2(*at))]),
+            Self::Point(name) => ScriptValue::map([("point", ScriptValue::Text(name.clone()))]),
+            Self::Part(part) => ScriptValue::map([("part", PartSpot::to_script(part))]),
+        }
+    }
+
+    fn from_script(v: &ScriptValue) -> Result<Self, String> {
+        match v {
+            ScriptValue::Unit => Ok(Self::Body),
+            ScriptValue::List(_) => <[f32; 2]>::from_script(v).map(Self::World),
+            _ => {
+                let [(name, value)] = record_fields(v, &["offset", "ahead", "point", "part"])? else {
+                    return Err("give one offset, ahead, point or part".into());
+                };
+                match name.as_str() {
+                    "offset" => <[f32; 2]>::from_script(value).map(Self::Offset),
+                    "ahead" => <[f32; 2]>::from_script(value).map(Self::Ahead),
+                    "point" => String::from_script(value).map(Self::Point),
+                    "part" => PartSpot::from_script(value).map(Self::Part),
+                    _ => unreachable!(),
+                }
+            }
+        }
+    }
+}
+
+/// A body in the same live room as the caller.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub enum Who {
+    #[default]
+    Own,
+    Target,
+    Mount,
+    Id(String),
+}
+
+impl Field<Who> for Who {
+    fn shape() -> Shape {
+        Shape::Choice(vec![
+            CaseShape { name: "self", payload: None, script: "\"self\"" },
+            CaseShape { name: "target", payload: None, script: "\"target\"" },
+            CaseShape { name: "mount", payload: None, script: "\"mount\"" },
+            CaseShape { name: "id", payload: Some(String::shape()), script: "#{id: name}" },
+        ])
+    }
+
+    fn put(v: &Self, out: &mut Vec<u8>) {
+        match v {
+            Self::Own => out.push(0),
+            Self::Target => out.push(1),
+            Self::Mount => out.push(2),
+            Self::Id(id) => { out.push(3); put(id, out); }
+        }
+    }
+
+    fn read(r: &mut WireReader<'_>) -> Result<Self, WireError> {
+        Ok(match r.u8()? {
+            0 => Self::Own,
+            1 => Self::Target,
+            2 => Self::Mount,
+            3 => Self::Id(read(r)?),
+            tag => return Err(WireError::BadTag(tag)),
+        })
+    }
+
+    fn to_script(v: &Self) -> ScriptValue {
+        match v {
+            Self::Own => ScriptValue::Text("self".into()),
+            Self::Target => ScriptValue::Text("target".into()),
+            Self::Mount => ScriptValue::Text("mount".into()),
+            Self::Id(id) => ScriptValue::map([("id", ScriptValue::Text(id.clone()))]),
+        }
+    }
+
+    fn from_script(v: &ScriptValue) -> Result<Self, String> {
+        if let ScriptValue::Text(name) = v {
+            return match name.as_str() {
+                "self" => Ok(Self::Own),
+                "target" => Ok(Self::Target),
+                "mount" => Ok(Self::Mount),
+                _ => Err("use self, target, mount or #{id: name}".into()),
+            };
+        }
+        let [(_, id)] = record_fields(v, &["id"])? else { return Err("missing body id".into()) };
+        String::from_script(id).map(Self::Id)
+    }
+}

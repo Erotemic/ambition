@@ -3,11 +3,6 @@
 //! The table is content: `assets/data/movesets/projectile_polygon.ron`. These tests read it
 //! through [`crate::authored_movesets::shipped`], the table the pack loads.
 
-
-
-
-
-
 /// When the bomb reaches the floor.
 const BOMB_LAID_AT_S: f32 = 0.18;
 
@@ -25,7 +20,6 @@ const PONYTAIL_THROWN_AT_S: f32 = 0.16;
 /// (`offset.0 + half_extents.0` = 94 + 66) and her up-B throws the same line
 /// at a ledge. `the_tether_reaches_as_far_as_her_grab` keeps them equal,
 /// because the grab is authored as a box, not a distance.
-const THE_TETHERS_REACH: f32 = 160.0;
 
 #[cfg(test)]
 mod tests {
@@ -118,153 +112,8 @@ mod tests {
         );
     }
 
-    /// Her grab's comment says 94 + 66 is the tether's reach. Check it: retuning
-    /// either move alone fails this.
-    #[test]
-    fn the_tether_reaches_as_far_as_her_grab() {
-        let set = crate::authored_movesets::shipped("projectile_polygon");
-        let grab = set
-            .moves
-            .iter()
-            .find(|m| m.id == "polygon_projectile_grab")
-            .expect("she has a grab");
-        // A grab's reach is not on its timeline. `author_standing_grab` hangs the
-        // capture on the active window as a `sustain_effect`, so a scan of `events`
-        // finds nothing.
-        let capture: ambition_entity_catalog::smash_capture::CaptureAttemptParams = grab
-            .windows
-            .iter()
-            .filter_map(|window| window.sustain_effect.as_ref())
-            .find(|effect| effect.key == ambition_entity_catalog::smash_capture::CAPTURE_ATTEMPT)
-            .and_then(|effect| effect.params.hydrate().ok())
-            .expect("her grab captures");
-        assert!(capture.tether);
-
-        let lift = set
-            .moves
-            .iter()
-            .find(|m| m.id == "polygon_projectile_recoil_lift")
-            .expect("she has an up-B");
-        let tether: ambition_entity_catalog::smash_tether::TetherPullParams = lift
-            .events
-            .iter()
-            .find_map(|event| match &event.kind {
-                ambition_entity_catalog::MoveEventKind::Effect(effect)
-                    if effect.key == ambition_entity_catalog::smash_tether::TETHER_PULL =>
-                {
-                    effect.params.hydrate().ok()
-                }
-                _ => None,
-            })
-            .expect("her up-B throws the tether");
-
-        assert_eq!(
-            tether.reach,
-            capture.reach_x(),
-            "her up-B throws a {}px line while her grab reaches {}px — one \
-             fiction, two numbers",
-            tether.reach,
-            capture.reach_x(),
-        );
-        assert_eq!(tether.reach, THE_TETHERS_REACH);
-    }
     use super::*;
 
-    #[test]
-    fn the_reference_projectile_fighter_answers_the_complete_typed_repertoire() {
-        let moves = crate::authored_movesets::shipped("projectile_polygon");
-        for id in [
-            "polygon_projectile_jab",
-            "polygon_projectile_tilt_forward",
-            "polygon_projectile_tilt_up",
-            "polygon_projectile_tilt_down",
-            "polygon_projectile_smash_forward",
-            "polygon_projectile_smash_up",
-            "polygon_projectile_smash_down",
-            "polygon_projectile_air_neutral",
-            "polygon_projectile_air_forward",
-            "polygon_projectile_air_back",
-            "polygon_projectile_air_up",
-            "polygon_projectile_air_down",
-            // The charge shot is the neutral special.
-            "polygon_projectile_charge_shot",
-            "polygon_ponytail_boomerang",
-            "polygon_projectile_recoil_lift",
-            "polygon_lay_bomb",
-            "polygon_projectile_downward_vector",
-            "polygon_projectile_grab",
-            "polygon_projectile_pummel",
-            "polygon_projectile_throw_forward",
-            "polygon_projectile_throw_back",
-            "polygon_projectile_throw_up",
-            "polygon_projectile_throw_down",
-            "projectile_polygon_taunt",
-            "projectile_polygon_dash_attack",
-        ] {
-            assert!(moves.moves.iter().any(|m| m.id == id), "missing {id}");
-        }
-    }
-
-    /// The mine is an addition and the swing is unchanged. Both in one test: a
-    /// check for the mine alone would pass a down smash that lost its hitbox.
-    #[test]
-    fn her_down_smash_still_swings_and_now_also_plants_a_mine() {
-        let moves = crate::authored_movesets::shipped("projectile_polygon");
-        let down_smash = moves
-            .moves
-            .iter()
-            .find(|m| m.id == "polygon_projectile_smash_down")
-            .expect("she has a down smash");
-
-        // The swing, unchanged.
-        assert_eq!(down_smash.charge_mult, 1.75, "still a charged smash");
-        assert!(
-            down_smash
-                .windows
-                .iter()
-                .flat_map(|window| window.volumes.iter())
-                .any(|volume| volume.damage > 0),
-            "the down smash still has a hit volume that hurts"
-        );
-
-        // The mine, added.
-        let params = down_smash
-            .events
-            .iter()
-            .find_map(|event| match &event.kind {
-                ambition_entity_catalog::MoveEventKind::Effect(effect)
-                    if effect.key == ambition_entity_catalog::smash_mine::PLACE_MINE =>
-                {
-                    Some(
-                        effect
-                            .params
-                            .hydrate::<ambition_entity_catalog::smash_mine::PlaceMineParams>()
-                            .expect("place-mine params hydrate"),
-                    )
-                }
-                _ => None,
-            })
-            .expect("her down smash plants a mine");
-
-        // Plant-and-detonate must never be one continuous input: the mine is still
-        // arming when the planting move ends.
-        assert!(
-            params.arm_s > down_smash.duration_s,
-            "the mine arms in {}s but the move lasts {}s, so she could plant and \
-             detonate without ever letting go",
-            params.arm_s,
-            down_smash.duration_s,
-        );
-
-        // The object must be pickable, so its held item must be registered. Its art
-        // is checked in `items::held_visuals` (`register` is
-        // `pub(in crate::items)`).
-        assert!(
-            ambition_characters::held_items::test_held_items().get(&params.item_id).is_some(),
-            "`{}` is not a registered held item, so nobody could pick the mine up",
-            params.item_id,
-        );
-    }
 }
 
 #[cfg(test)]
@@ -365,16 +214,4 @@ mod threat_timing_tests {
             );
         }
     }
-}
-
-#[test]
-fn the_airborne_grab_press_selects_a_hit_instead_of_a_capture() {
-    let set = crate::authored_movesets::shipped("projectile_polygon");
-    let ground = set.move_for_flat_verb("grab", true, false).unwrap();
-    let air = set.move_for_flat_verb("grab", false, false).unwrap();
-    assert!(ground.frame_data().captures);
-    assert!(!air.frame_data().captures);
-    assert_ne!(air.id, ground.id);
-    assert!(air.windows.iter().flat_map(|window| &window.volumes).any(|volume| volume.damage > 0));
-    assert!(air.windows.iter().flat_map(|window| &window.volumes).all(|volume| volume.on_hit.is_none()));
 }

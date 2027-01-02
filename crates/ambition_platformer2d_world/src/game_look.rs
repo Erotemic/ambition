@@ -88,6 +88,21 @@ pub struct RoomLook {
     pub scenery_tint: Option<SceneryTint>,
     #[serde(deserialize_with = "stated")]
     pub backdrop_blur: Option<BackdropBlur>,
+    #[serde(deserialize_with = "stated")]
+    pub crowd: Option<CrowdLook>,
+}
+
+/// Each row gives the first pair of feet, the count and the horizontal step.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CrowdLook {
+    pub profile: String,
+    pub seed: u32,
+    pub height: f32,
+    pub rows: Vec<(f32, f32, u16, f32)>,
+    pub dye_tracks: Vec<String>,
+    pub colors: Vec<[u8; 3]>,
+    pub optional: Vec<Vec<String>>,
 }
 
 /// Radius in output pixels. A layer can override the room radius with zero.
@@ -171,6 +186,15 @@ pub struct Daylight {
     /// falls there. 1 is the colours as they are. Less keeps dark art
     /// readable at night.
     pub under_the_sky: BTreeMap<String, f32>,
+    /// An outdoor room can share its theme with rooms that have a roof.
+    #[serde(default)]
+    pub outdoor_rooms: BTreeMap<String, f32>,
+}
+
+impl Daylight {
+    pub fn depth(&self, room: &str, theme: &str) -> Option<f32> {
+        self.outdoor_rooms.get(room).or_else(|| self.under_the_sky.get(theme)).copied()
+    }
 }
 
 fn daylight_problems(daylight: &Daylight) -> Vec<String> {
@@ -185,7 +209,7 @@ fn daylight_problems(daylight: &Daylight) -> Vec<String> {
         }
         before = *hour;
     }
-    for (theme, depth) in &daylight.under_the_sky {
+    for (theme, depth) in daylight.under_the_sky.iter().chain(&daylight.outdoor_rooms) {
         if !(depth.is_finite() && *depth >= 0.0) {
             problems.push(format!("`daylight.under_the_sky` has {depth} for {theme:?}; it is finite and not negative"));
         }
@@ -379,6 +403,12 @@ pub fn game_look_problems(look: &GameLook) -> Vec<String> {
     let mut problems = problems_of(look);
     problems.extend(look.daylight.iter().flat_map(daylight_problems));
     for (room, look) in &look.rooms {
+        if look.crowd.as_ref().is_some_and(|crowd| {
+            crowd.colors.is_empty() || crowd.optional.len() > u32::BITS as usize || !(crowd.height > 0.0)
+        })
+        {
+            problems.push(format!("room {room:?}: a crowd needs a color, a positive height and at most 32 optional groups"));
+        }
         let RoomLook { camera, transition, ground_shadows, scenery_tint, .. } = look.clone();
         let look = GameLook { camera, transition, ground_shadows, scenery_tint, ..GameLook::default() };
         problems.extend(problems_of(&look).into_iter().map(|problem| format!("the room {room:?}: {problem}")));
@@ -514,6 +544,7 @@ pub fn state_game_look(world: &mut World, scope: RulesScope, look: Option<&GameL
     by_room(world, scope, &rooms, |room| room.ground_shadows);
     by_room(world, scope, &rooms, |room| room.scenery_tint);
     by_room(world, scope, &rooms, |room| room.backdrop_blur);
+    by_room(world, scope, &rooms, |room| room.crowd.clone());
     state(world, scope, (!rooms.is_empty()).then(|| RoomsWithALook(rooms.keys().cloned().collect())));
     state(world, scope, ease);
     state(world, scope, shake);

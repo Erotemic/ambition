@@ -536,6 +536,7 @@ const PRESENTATION_DEADLINE: std::time::Duration = std::time::Duration::from_sec
 /// gameplay opened, and nothing of the room is still coming in.
 #[cfg(feature = "render")]
 fn reveal_direct_startup_room(
+    resume: ambition_platformer2d::world_flow::OpeningResume,
     mut commands: Commands,
     mut state: ResMut<DirectStartupLoadingState>,
     settling: Option<Res<ambition_platformer2d::render::rendering::presentation_settling::PresentationSettling>>,
@@ -553,7 +554,7 @@ fn reveal_direct_startup_room(
     let ticked = tick.is_none_or(|tick| tick.get() > opened_tick);
     let settled = settling.as_deref().is_none_or(|settling| settling.is_empty());
     let update = state.update_serial;
-    let presented = state.presented.observe(update, ticked && settled);
+    let presented = state.presented.observe(update, ticked && settled && !resume.pending());
     let waited = time.elapsed().saturating_sub(opened_at);
     if !presented {
         if waited < PRESENTATION_DEADLINE {

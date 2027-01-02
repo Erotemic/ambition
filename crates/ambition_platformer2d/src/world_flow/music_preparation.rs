@@ -236,7 +236,7 @@ pub(super) fn room_music_sources(
 #[derive(Resource, Default)]
 pub(super) struct RoomMusicPreparation {
     title: BTreeSet<String>,
-    incoming: BTreeMap<crate::load::LoadId, RoomMusicSources>,
+    incoming: BTreeMap<crate::load::LoadId, (String, RoomMusicSources)>,
     rooms: BTreeMap<String, RoomMusicSources>,
     phase: Option<String>,
     sources: BTreeMap<String, Handle<KiraAudioSource>>,
@@ -299,14 +299,18 @@ pub(super) fn prepare_room_music(
         for (transaction, prepared) in sessions.published() {
             let load = transaction.barrier.load_id.clone();
             pending.insert(load.clone());
-            let sources = preparation.incoming.entry(load).or_insert_with(|| {
-                room_music_sources(
+            let room = prepared.opening().room_set().activation_spec();
+            if preparation.incoming.get(&load).is_some_and(|(id, _)| id != &room.id) {
+                preparation.incoming.remove(&load);
+            }
+            let (_, sources) = preparation.incoming.entry(load).or_insert_with(|| {
+                (room.id.clone(), room_music_sources(
                     &prepared.music,
-                    prepared.content.source().room_set().activation_spec(),
+                    room,
                     prepared.bosses.as_ref().map(|bosses| &bosses.0),
                     waves.as_deref(),
                     crate::platformer_audio::music::room_phase(cycle.as_deref(), None),
-                )
+                ))
             });
             wanted.extend(sources.paths().map(str::to_owned));
         }

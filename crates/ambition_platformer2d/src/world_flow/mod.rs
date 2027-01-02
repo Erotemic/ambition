@@ -2,6 +2,7 @@
 
 mod first_room_art;
 mod first_room_cover;
+pub use first_room_cover::OpeningResume;
 mod parallax_residency;
 #[cfg(feature = "audio")]
 mod music_preparation;

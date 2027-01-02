@@ -89,17 +89,18 @@ pub(crate) fn prepare_first_room_art_system(sprite_content: bevy::prelude::Res<c
     // A job whose images were demanded under another quality is demanded again,
     // answered or not, until the session's activation is authorized: a settled
     // answer proves only the images it named.
-    let reselected: Vec<LoadId> = match context.quality.as_deref() {
+    let reselected: Vec<(LoadId, bool)> = match context.quality.as_deref() {
         Some(quality) => sessions
             .published()
-            .filter_map(|(transaction, _)| {
+            .filter_map(|(transaction, prepared)| {
                 let load_id = &transaction.barrier.load_id;
                 let job = jobs.by_load.get(load_id)?;
                 let authorized = loads.as_deref().is_some_and(|loads| {
                     loads.commit_authorized(load_id, &transaction.barrier.barrier_id)
                 });
-                (!job.failed && !authorized && !selects_the_same_images(&job.selected_under, quality))
-                    .then(|| load_id.clone())
+                let room_changed = job.room.id != prepared.opening().active_room_id();
+                (!job.failed && !authorized && (room_changed || !selects_the_same_images(&job.selected_under, quality)))
+                    .then(|| (load_id.clone(), room_changed))
             })
             .collect(),
         None => Vec::new(),
@@ -108,10 +109,12 @@ pub(crate) fn prepare_first_room_art_system(sprite_content: bevy::prelude::Res<c
     // to the rebuilt job instead of being dropped and loaded again.
     #[cfg(feature = "audio")]
     let mut carried_music = BTreeMap::new();
-    for load_id in reselected {
+    for (load_id, _room_changed) in reselected {
         if let Some(_job) = jobs.by_load.remove(&load_id) {
             #[cfg(feature = "audio")]
-            carried_music.insert(load_id.clone(), _job.music);
+            if !_room_changed {
+                carried_music.insert(load_id.clone(), _job.music);
+            }
         }
         jobs.answered.remove(&load_id);
     }
@@ -139,7 +142,7 @@ pub(crate) fn prepare_first_room_art_system(sprite_content: bevy::prelude::Res<c
         }
         let was_answered = jobs.answered.contains(&load_id);
         let work_id = LoadWorkId::new(PREPARE_FIRST_ROOM_ART_WORK_ID);
-        let source = prepared.content.source();
+        let source = prepared.opening();
         let job = match jobs.by_load.get_mut(&load_id) {
             Some(job) if job.failed => continue,
             Some(job) => job,

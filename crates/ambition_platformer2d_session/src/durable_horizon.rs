@@ -2,8 +2,8 @@
 //!
 //! The on-disk representation stores domain descriptions, not ECS component snapshots:
 //! authored occurrence whereabouts, custody links, and dynamic-mint identity/provenance/spec ids.
-//! Loading installs those baselines and triggers the ordinary checkpoint-reset path, so the
-//! checkpoint restore remains the single reconstruction authority.
+//! A candidate uses the saved baselines during room construction. A session
+//! built without them uses a checkpoint reset after the domains load.
 //!
 //! Placed runtime mints can be recreated from their saved description. In-flight mints that were
 //! never admitted to the occurrence ledger are outside this horizon. `OwnedItems` remains a
@@ -101,13 +101,10 @@ pub struct CandidateSave<'w> {
 }
 
 impl CandidateSave<'_> {
-    /// The durable horizon of a candidate session of `experience`, and the
-    /// save value it was read from.
-    pub fn horizon_of(&mut self, experience: &str) -> (CandidateDurableHorizon, PreparedFromSave) {
-        let Some(live) = self.live.as_deref() else {
-            return (CandidateDurableHorizon::default(), PreparedFromSave(None));
-        };
-        let save = match self.ownership.as_deref_mut() {
+    /// Read the save of this experience before the first room loads.
+    pub fn data_for(&mut self, experience: &str) -> Option<&ambition_persistence::save_data::AmbitionGameSaveData> {
+        let live = self.live.as_deref()?;
+        Some(match self.ownership.as_deref_mut() {
             None => live.data(),
             Some(ownership) => ambition_persistence::save::prepare_the_save_of(
                 experience,
@@ -115,6 +112,14 @@ impl CandidateSave<'_> {
                 live,
                 self.root.as_deref().map(|root| root.0.as_path()),
             ),
+        })
+    }
+
+    /// The durable horizon of a candidate session of `experience`, and the
+    /// save value it was read from.
+    pub fn horizon_of(&mut self, experience: &str) -> (CandidateDurableHorizon, PreparedFromSave) {
+        let Some(save) = self.data_for(experience) else {
+            return (CandidateDurableHorizon::default(), PreparedFromSave(None));
         };
         (CandidateDurableHorizon::from_save(save), PreparedFromSave(Some(save.clone())))
     }
@@ -253,6 +258,10 @@ pub struct CandidateCheckpointBaselines {
     minted: ambition_platformer2d_shared_tangle::lifecycle::MintedItemBaseline,
 }
 
+/// The first publication used the saved occurrences, custody and mint recipes.
+#[derive(bevy::prelude::Component)]
+pub struct BuiltFromSave;
+
 impl CandidateCheckpointBaselines {
     /// Write the half onto `root`, which must be a promoted `SessionRoot`.
     ///
@@ -261,6 +270,7 @@ impl CandidateCheckpointBaselines {
     /// leaves an offer out has no baseline to write, and the restore pins
     /// nothing for that domain: absent is not empty.
     pub fn adopt_onto(self, world: &mut bevy::prelude::World, root: Entity) {
+        world.entity_mut(root).insert(BuiltFromSave);
         use ambition_platformer2d_shared_tangle::lifecycle::session_world_component_mut_at;
         let Self {
             occurrences,
@@ -435,13 +445,14 @@ fn adopt_the_ledger(
     }
 }
 
-/// Mark durable adoption complete and request the ordinary checkpoint resume.
+/// Complete adoption. Reset only if construction did not use the saved baselines.
 ///
 /// This is the only global completion point. Domain adopters run before it and
 /// touch only their own state; this system states that every adopter in the
 /// chain has had its turn. Keeping the request here prevents an item or lifecycle
 /// domain from becoming the coordinator for its siblings.
 pub fn complete_durable_restore(
+    built: Query<(), bevy::prelude::With<BuiltFromSave>>,
     mut restored: ResMut<SaveRestored>,
     save: Res<AmbitionGameSave>,
     ready_body: Query<
@@ -454,6 +465,9 @@ pub fn complete_durable_restore(
         return;
     }
     restored.0 = true;
+    if !built.is_empty() {
+        return;
+    }
     let data = save.data();
     if !data.occurrences().is_empty()
         || !data.custody().is_empty()

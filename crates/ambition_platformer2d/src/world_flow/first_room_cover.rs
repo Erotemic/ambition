@@ -43,7 +43,30 @@ pub(crate) struct FirstRoomCover {
     covered_at: Duration,
 }
 
+/// Both startup covers wait for the checkpoint operation of this session.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct OpeningResume<'w, 's> {
+    save: Option<Res<'w, ambition_persistence::save::AmbitionGameSave>>,
+    scope: Option<Res<'w, crate::platformer::lifecycle::ActiveSessionScope>>,
+    progress: Option<crate::platformer::lifecycle::SessionWorldRef<'w, 's,
+        ambition_platformer2d_session::checkpoint::SessionStartupResume>>,
+}
+
+impl OpeningResume<'_, '_> {
+    pub fn pending(&self) -> bool {
+        use ambition_platformer2d_session::checkpoint::StartupResume;
+        let Some(progress) = &self.progress else { return false };
+        let generation = self.scope.as_ref().and_then(|scope| scope.current()).map(|id| id.0);
+        match progress.state_for(generation) {
+            Some(StartupResume::Satisfied) => false,
+            Some(StartupResume::Routed(_)) => true,
+            None => self.save.as_ref().is_some_and(|save| save.data().checkpoint().is_some()),
+        }
+    }
+}
+
 pub(crate) fn cover_first_room(
+    resume: OpeningResume,
     mut commands: Commands,
     mut cover: ResMut<FirstRoomCover>,
     sessions: Option<Res<PreparedPlatformerSessions>>,
@@ -132,6 +155,7 @@ pub(crate) fn cover_first_room(
             let settled = settling
                 .as_deref()
                 .is_none_or(PresentationSettling::is_empty);
+            let settled = settled && !resume.pending();
             let update = cover.update;
             let presented = cover.presented.observe(update, ticked && settled);
             let waited = time.elapsed().saturating_sub(since);

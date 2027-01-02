@@ -320,6 +320,7 @@ pub(crate) struct PlatformerPreparation<'w> {
     sessions: (
         ResMut<'w, PreparedPlatformerSessions>,
         Option<Res<'w, FirstRoomArtContributor>>,
+        ambition_platformer2d_session::durable_horizon::CandidateSave<'w>,
     ),
     streaming: ResMut<'w, PlatformerStreamingReadiness>,
     commands: MessageWriter<'w, ambition_load::LoadCommand>,
@@ -738,9 +739,16 @@ impl PlatformerPreparation<'_> {
                 .filter(|_| !report.deliberate_silence).cloned(),
             cues: prepared_cues,
         };
+        // The save selects an instance after the content identity is fixed.
+        let opening = checkpoint_source(
+            content.source(),
+            self.sessions.2.data_for(transaction.experience_id.as_str())
+                .and_then(|save| save.checkpoint()).map(|checkpoint| checkpoint.room_id.as_str()),
+        );
         let identity = self.sessions.0.publish(
             transaction,
             PreparedPlatformerSession {
+                opening,
                 content,
                 report,
                 character_catalog: frozen_catalog,
@@ -1715,10 +1723,34 @@ struct PreparedPlatformerRecord {
     prepared: PreparedPlatformerSession,
 }
 
+/// Keep the save out of the content fingerprint. A session that has no
+/// home body gets its opening from its provider.
+fn checkpoint_source(
+    source: &PreparedPlatformerSource,
+    saved_room: Option<&str>,
+) -> Option<PreparedPlatformerSource> {
+    let room = saved_room?;
+    if source.room_set().has_explicit_opening()
+        || matches!(source.initial_body(), ambition_platformer2d_session::initial_body::InitialBodyPolicy::NoInitialBody)
+        || room == source.active_room_id()
+    {
+        return None;
+    }
+    // The resume system reports an invalid address once, after activation.
+    source.with_definition_active_room(room)
+}
+
+impl PreparedPlatformerSession {
+    pub fn opening(&self) -> &PreparedPlatformerSource {
+        self.opening.as_ref().unwrap_or_else(|| self.content.source())
+    }
+}
+
 /// One coherent publication: immutable content and the report produced by the
 /// same successful validation/assembly transaction.
 #[derive(Clone)]
 pub struct PreparedPlatformerSession {
+    opening: Option<PreparedPlatformerSource>,
     /// Music definitions for this generation, retained through room preparation.
     pub music: ambition_audio::catalog::PreparedMusicCatalog,
     pub content: PreparedContent,
@@ -1991,7 +2023,7 @@ fn prepare_candidate_platformer_session(
     router: Res<ambition_game_shell::ShellRouter>,
     routes: Res<ambition_game_shell::ShellRouteCatalog>,
     authored_catalogs: Res<PlatformerAuthoredCatalogRegistry>,
-    sessions: Res<PreparedPlatformerSessions>,
+    mut sessions: ResMut<PreparedPlatformerSessions>,
     prepared_registry: Res<PreparedSessionRegistry>,
     mut active_scope: ResMut<ambition_platformer2d_shared_tangle::lifecycle::ActiveSessionScope>,
     mut reserved: ResMut<ambition_game_shell::ReservedGameplayScopes>,
@@ -2050,6 +2082,21 @@ fn prepare_candidate_platformer_session(
     let Some(prepared) = sessions.peek(&identity) else {
         return;
     };
+    // A save can change between preparation and adoption. A replacement
+    // candidate and the media jobs must use the same opening.
+    let saved = builder.save.data_for(experience_id.as_str())
+        .and_then(|save| save.checkpoint()).map(|checkpoint| checkpoint.room_id.as_str());
+    let source = prepared.content.source();
+    let expected = saved.filter(|_| !source.room_set().has_explicit_opening())
+        .unwrap_or_else(|| source.active_room_id());
+    let prepared = if prepared.opening().active_room_id() != expected {
+        let record = sessions.records.get_mut(&identity.transaction.barrier.load_id)
+            .expect("the prepared session was just read");
+        record.prepared.opening = checkpoint_source(record.prepared.content.source(), saved);
+        &record.prepared
+    } else {
+        prepared
+    };
     let Some(evaluator) = evaluator.map(|evaluator| evaluator.0) else {
         return;
     };
@@ -2057,17 +2104,11 @@ fn prepare_candidate_platformer_session(
     // the live session until it is adopted. See `ActiveSessionScope::reserve`.
     let scope = active_scope.reserve();
     reserved.reserve(activation_id, scope);
-    let default_character = prepared.report.starting_character.clone();
     let candidate = builder.build_candidate(
         activation_id,
         &experience_id,
         scope,
-        prepared.content.clone(),
-        &prepared.mechanical,
-        &prepared.cast,
-        prepared.bosses.as_ref(),
-        prepared.character_catalog.as_ref(),
-        default_character.as_str(),
+        prepared,
         pending.route_id.clone(),
     );
     builder.commands.entity(candidate.root).insert(prepared.music.clone());
@@ -2388,21 +2429,7 @@ impl PlatformerSessionBuilder<'_, '_> {
         activation_id: ambition_game_shell::ShellActivationId,
         experience_id: &ambition_game_shell::ShellExperienceId,
         scope: SessionScopeId,
-        prepared_content: PreparedContent,
-        // ⛔⛤ **THE FROZEN MECHANICAL STATE, NOT THIS App's CURRENT REGISTRIES.**
-        // The three `Res` handles that used to serve these reads are GONE from
-        // the `SystemParam`, so building from whatever the world contains now is
-        // not something this function can express. See `SessionMechanics`.
-        mechanical: &SessionMechanics,
-        // The cast frozen with it.
-        cast: &ambition_characters::prepared::ActiveSessionCast,
-        // The boss catalog frozen with it, if the composition has bosses.
-        bosses: Option<&ambition_boss_encounter::ActiveSessionBosses>,
-        // ⛔ THE CATALOG THE CAST IS FOLDED FROM, for the transaction that
-        // publishes one; `None` when it publishes none, so the App's is this
-        // generation's. See `PreparedPlatformerSession::character_catalog`.
-        candidate_catalog: Option<&ambition_characters::prepared::CandidateCatalog>,
-        default_character_id: &str,
+        prepared: &PreparedPlatformerSession,
         // The route this candidate holds, carried on the candidate so any exit
         // can release that hold. See `PreparedCandidateSession::route`.
         route: ambition_game_shell::ShellRouteId,
@@ -2430,7 +2457,14 @@ impl PlatformerSessionBuilder<'_, '_> {
                 experience_id.as_str()
             );
         }
-        let live_world: PlatformerSessionWorld = prepared_content.source().instantiate_live();
+        let prepared_content = prepared.content.clone();
+        let source = prepared.opening();
+        let mechanical = &prepared.mechanical;
+        let cast = &prepared.cast;
+        let bosses = prepared.bosses.as_ref();
+        let candidate_catalog = prepared.character_catalog.as_ref();
+        let default_character_id = prepared.report.starting_character.as_str();
+        let live_world: PlatformerSessionWorld = source.instantiate_live();
         let participant_rule = prepared_content.source().participant_friendly_fire();
         let recovery_rule = prepared_content.source().participant_recovery();
         // The authoring format's own session state, installed beside the
@@ -2463,7 +2497,7 @@ impl PlatformerSessionBuilder<'_, '_> {
         // ⚠ The values the room build reads are cloned off the world BUNDLE
         // rather than read back from the root, because the root is a queued
         // spawn: nothing can query it until this frame's commands apply.
-        let live_room = prepared_content.source().instantiate_live_room();
+        let live_room = source.instantiate_live_room();
         let geometry = live_room.geometry.clone();
         let room_set = live_world.room_set.clone();
         let initial_body = live_world.initial_body.clone();

@@ -764,7 +764,11 @@ pub(crate) fn timeline_contract(world: &World) -> RollbackTimelineContract {
         .map(RollbackRegistry::schema_fingerprint)
         .unwrap_or_else(|| RollbackRegistry::default().schema_fingerprint());
     let owner = ambition_platformer2d_shared_tangle::lifecycle::live_session_scope(world);
-    RollbackTimelineContract { content: content_identity_of(world, owner), schema }
+    let opening_room = owner
+        .and_then(|owner| ambition_platformer2d_shared_tangle::lifecycle::session_root_owned_by(world, owner))
+        .and_then(|root| world.get::<ambition_platformer2d_world::rooms::RoomSet>(root))
+        .map(|rooms| std::sync::Arc::from(rooms.activation_spec().id.as_str()));
+    RollbackTimelineContract { opening_room, content: content_identity_of(world, owner), schema }
 }
 
 /// Remove every resource whose presence means a rollback session is active.

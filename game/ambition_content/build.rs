@@ -18,7 +18,10 @@ fn main() {
     println!("cargo:rerun-if-env-changed=AMBITION_SLICE");
     println!("cargo:rerun-if-env-changed=AMBITION_SLICE_INPUTS");
     println!("cargo:rustc-check-cfg=cfg(ambition_slice)");
-    if let Ok(name) = std::env::var("AMBITION_SLICE") {
+    let selected = std::env::var("AMBITION_SLICE").ok().or_else(|| {
+        (std::env::var("PROFILE").as_deref() == Ok("release")).then(|| "story".to_owned())
+    });
+    if let Some(name) = selected.filter(|name| name != "development") {
         let path = slice::named(Path::new("slices"), &name).unwrap();
         let watch = |p: &Path| println!("cargo:rerun-if-changed={}", p.display());
         let spec = slice::Slice::read(&path, watch).unwrap();

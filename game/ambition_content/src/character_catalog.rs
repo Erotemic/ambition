@@ -39,7 +39,7 @@ pub fn register(app: &mut bevy::prelude::App) {
     use ambition_characters::prepared::CharacterCatalogAppExt;
 
     let pack = crate::pack::select(app.world_mut());
-    if crate::worlds::distribution().is_some() {
+    if crate::worlds::demo().is_some() {
         app.add_systems(bevy::prelude::PostUpdate, report_missing_slice_art);
     }
     let catalog = catalog_of(&pack).data().clone();
@@ -197,7 +197,7 @@ pub fn buildable_definitions(sprite_content: &ambition_platformer2d::sprite_shee
         let mut definition =
             CharacterDefinition::new(id, row.display_name.clone(), crate::AMBITION_CONTENT_PROVIDER);
         // Keep the body and its catalog row. Report an omitted look only if a body wears it.
-        if crate::worlds::distribution().is_none()
+        if crate::worlds::demo().is_none()
             || sheet.ends_with(".png")
             || ambition_platformer2d::sprite_sheet::shared_baked_sheet_registry(sprite_content).get(sheet).is_some()
         {

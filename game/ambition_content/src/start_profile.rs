@@ -42,14 +42,18 @@ pub fn apply(app: &mut App, requested: Option<&str>) -> Result<(), String> {
             None => Ok(()),
         };
     };
-    let name = requested.unwrap_or(&profiles.default).to_owned();
+    let selection = crate::worlds::distribution();
+    let release = selection.and_then(|s| s.spec.start_profile.as_deref());
+    let name = requested.or(release).unwrap_or(&profiles.default).to_owned();
     let Some(mut profile) = profiles.select(Some(&name)).cloned() else {
         let known: Vec<&String> = profiles.profiles.keys().collect();
         return Err(format!("the pack states no start profile `{name}`; it states {known:?}"));
     };
-    if let Some(selection) = crate::worlds::distribution() {
+    if let Some(selection) = selection {
         profile.entry_room = Some(selection.spec.entry_room.clone());
-        profile.starting_items.clone_from(&selection.spec.starting_items);
+        if release.is_none() {
+            profile.starting_items.clone_from(&selection.spec.starting_items);
+        }
         app.insert_resource(StartRoomMustResolve);
     }
     // The profile supplies the default when there is no checkpoint.

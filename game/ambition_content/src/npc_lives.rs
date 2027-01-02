@@ -70,7 +70,7 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
             row.dormant_brain.as_ref().map(|brain| (character.clone(), brain.clone()))
         }).collect(),
         expeditions: lives.expeditions.iter().filter(|(id, _)| {
-            crate::worlds::distribution().is_none_or(|d| d.spec.also.expeditions.contains(id))
+            crate::worlds::demo().is_none_or(|d| d.spec.also.expeditions.contains(id))
         }).map(|(name, trip)| (name.clone(), Expedition {
             helps_blocked_to: trip.helps_blocked_to.clone(),
             departure: match trip.departure {

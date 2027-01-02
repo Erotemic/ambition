@@ -48,7 +48,7 @@ pub fn register(app: &mut bevy::prelude::App) {
 /// check reports a track whose file was never rendered.
 pub fn music_registry_of(pack: &ambition_content_pack::PreparedContentPack) -> Option<MusicRegistry> {
     let mut music = ambition_audio::content_schema::lowered_music_registry(pack)?.clone();
-    if crate::worlds::distribution().is_some() {
+    if crate::worlds::demo().is_some() {
         let files = &pack.selected_libraries.as_ref()?.files;
         music.tracks.retain_mut(|track| {
             let Some(file) = files.get(&track.resolved_asset_path()) else { return false };

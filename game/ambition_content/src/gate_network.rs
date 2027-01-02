@@ -37,6 +37,13 @@ pub fn lowered_directory(pack: &ambition_content_pack::PreparedContentPack) -> G
         if let Some(network) = ambition_content_schemas::gate_network::lowered_gate_network(pack) {
             let rings: Vec<_> = network.rings.iter().filter(|ring| selection.zones.contains(&ring.zone)).collect();
             directory.posted.retain(|zone, _| selection.zones.contains(zone));
+            if selection.spec.start_profile.is_some() {
+                // Preserve discovery. A demo advertises all its destinations.
+                for destinations in directory.posted.values_mut() {
+                    destinations.retain(|address| rings.iter().any(|ring| ring.address.as_ref() == Some(address)));
+                }
+                return directory;
+            }
             for source in &rings {
                 let destinations = rings.iter()
                     .filter(|other| other.facility != source.facility && !other.hidden)
@@ -87,6 +94,7 @@ pub(crate) fn lowered_gate_network_and_words(
         let mut local = network.clone();
         local.rings.retain(|ring| selection.zones.contains(&ring.zone));
         local.facilities.retain(|facility| local.rings.iter().any(|ring| ring.facility == facility.id));
+        local.dimensions.retain(|d| local.facilities.iter().any(|f| f.dimension == d.id));
         return local.lower();
     }
     network.lower()

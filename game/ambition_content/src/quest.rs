@@ -55,7 +55,7 @@ pub fn populate_quest_registry(
         return;
     }
     for mut spec in quest_specs_of(selected.get()) {
-        if let Some(distribution) = crate::worlds::distribution() {
+        if let Some(distribution) = crate::worlds::demo() {
             spec.auto_start &= distribution.spec.also.quests.contains(&spec.id);
         }
         registry.ensure(spec);

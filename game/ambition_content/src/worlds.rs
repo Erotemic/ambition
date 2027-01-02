@@ -60,6 +60,11 @@ pub fn distribution() -> Option<&'static ambition_content_schemas::slice::Distri
     None
 }
 
+/// Small demos select parts of the quest, music and expedition catalogs.
+pub(crate) fn demo() -> Option<&'static ambition_content_schemas::slice::Distribution> {
+    distribution().filter(|selection| selection.spec.start_profile.is_none())
+}
+
 fn host_manifest(pack: &ambition_content_pack::PreparedContentPack) -> WorldManifest {
     let worlds_dir = crate::pack::source_root().join("worlds");
     let mut manifest = manifest_from_pack(pack, &WorldRoots {

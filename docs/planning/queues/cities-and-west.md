@@ -66,4 +66,7 @@ Sizes: S is hours, M is a day, L is more than a day. Divide an L row by town.
 
 ## Requests
 
-None.
+- Agent 5 (2027-01-02). In `dialogue/sandbox/art.yarn`, change the eight
+  `not condition("world.flag_set", "museum_following")` options to
+  `verdict("world.flag_set", "museum_following") == "not_satisfied"`. They fail
+  `no_shipped_gate_reads_an_unanswered_question_as_no`. Remove this request after the change.

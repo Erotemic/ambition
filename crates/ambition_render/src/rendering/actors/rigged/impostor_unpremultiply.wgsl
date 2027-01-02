@@ -16,15 +16,17 @@
 
 #import bevy_sprite::mesh2d_vertex_output::VertexOutput
 #import bevy_sprite::mesh2d_view_bindings::globals
-#import ambition_render::color_shift::shifted
+#import ambition_render::color_shift::{shifted, with_swaps}
 
 @group(#{MATERIAL_BIND_GROUP}) @binding(0) var premultiplied: texture_2d<f32>;
 
 struct ImpostorCellOpacity {
     opacity: array<vec4<f32>, 9>,
-    // Per cell: (hue in turns, saturation, value, 0): the body's colour
-    // shift (`CharacterColorShift`), applied in the art's sRGB space.
+    // Per cell: (hue in turns, saturation, value, count of swaps): the body's
+    // colour shift (`CharacterColorShift`), applied in the art's sRGB space.
     shift: array<vec4<f32>, 36>,
+    // Per cell: the nine rows of its swaps (`CharacterColorShift::swap_rows`).
+    swaps: array<array<vec4<f32>, 9>, 36>,
     // Per cell: (kind, progress, left, right): the teleport warp of the
     // body's row. Kind 0 is none, 1 a departure, 2 an arrival. Left and right
     // are the span of the body across the cell, in sheet pixels.
@@ -183,6 +185,9 @@ fn fragment(mesh: VertexOutput) -> @location(0) vec4<f32> {
     }
     let shift = cells.shift[cell];
     var straight = pixel.rgb;
+    if shift.w > 0.0 {
+        straight = with_swaps(straight, u32(shift.w), cells.swaps[cell]);
+    }
     if shift.x != 0.0 || shift.y != 1.0 || shift.z != 1.0 {
         straight = shifted(straight, shift.xyz);
     }

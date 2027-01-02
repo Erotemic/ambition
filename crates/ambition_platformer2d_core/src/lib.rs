@@ -11,6 +11,7 @@ pub mod body_clusters;
 pub mod carried_component;
 pub mod cast;
 pub mod collision_semantics;
+pub mod color_shift;
 pub mod config;
 pub mod crush;
 pub mod developer_powers;

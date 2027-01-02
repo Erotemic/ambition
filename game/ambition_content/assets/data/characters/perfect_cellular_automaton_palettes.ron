@@ -1,0 +1,59 @@
+(
+    characters: {
+        // Perfect Cellular Automaton in other colours, for Smash. The game changes the colours of the same
+        // sheet and portrait (`color_shift`), so these looks have no art. A range keeps
+        // the other colours of the art out of a swap.
+        "perfect_cellular_automaton_crimson": (
+            display_name: "Perfect Cellular Automaton (Crimson)",
+            manifest: "sprites/full/perfect_cellular_automaton_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#84b424", to: "#cc3434", reach: 54.0, saturation: (0.4, 1.0), value: (0.2, 1.0)),
+                (from: "#543078", to: "#3c3c54", reach: 26.0, saturation: (0.35, 1.0), value: (0.2, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Floating,
+            form_of: Some("perfect_cellular_automaton"),
+            generation: Some((lineage: "perfect_cellular_automaton", era: "palette_crimson")),
+            tags: ["smash_skin"],
+        ),
+        "perfect_cellular_automaton_azure": (
+            display_name: "Perfect Cellular Automaton (Azure)",
+            manifest: "sprites/full/perfect_cellular_automaton_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#84b424", to: "#3494dc", reach: 54.0, saturation: (0.4, 1.0), value: (0.2, 1.0)),
+                (from: "#543078", to: "#2c3c84", reach: 26.0, saturation: (0.35, 1.0), value: (0.2, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Floating,
+            form_of: Some("perfect_cellular_automaton"),
+            generation: Some((lineage: "perfect_cellular_automaton", era: "palette_azure")),
+            tags: ["smash_skin"],
+        ),
+        "perfect_cellular_automaton_violet": (
+            display_name: "Perfect Cellular Automaton (Violet)",
+            manifest: "sprites/full/perfect_cellular_automaton_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#84b424", to: "#a050d8", reach: 54.0, saturation: (0.4, 1.0), value: (0.2, 1.0)),
+                (from: "#543078", to: "#2c6460", reach: 26.0, saturation: (0.35, 1.0), value: (0.2, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Floating,
+            form_of: Some("perfect_cellular_automaton"),
+            generation: Some((lineage: "perfect_cellular_automaton", era: "palette_violet")),
+            tags: ["smash_skin"],
+        ),
+        "perfect_cellular_automaton_amber": (
+            display_name: "Perfect Cellular Automaton (Amber)",
+            manifest: "sprites/full/perfect_cellular_automaton_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#84b424", to: "#e4a428", reach: 54.0, saturation: (0.4, 1.0), value: (0.2, 1.0)),
+                (from: "#543078", to: "#803038", reach: 26.0, saturation: (0.35, 1.0), value: (0.2, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Floating,
+            form_of: Some("perfect_cellular_automaton"),
+            generation: Some((lineage: "perfect_cellular_automaton", era: "palette_amber")),
+            tags: ["smash_skin"],
+        ),
+    },
+)

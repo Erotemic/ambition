@@ -1,0 +1,55 @@
+(
+    characters: {
+        // The Director in other colours, for Smash. The game changes the colours of the same
+        // sheet and portrait (`color_shift`), so these looks have no art. A range keeps
+        // the other colours of the art out of a swap.
+        "director_crimson": (
+            display_name: "The Director (Crimson)",
+            manifest: "sprites/full/director_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#244860", to: "#782c38", reach: 24.0, saturation: (0.4, 1.0), value: (0.14, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("director"),
+            generation: Some((lineage: "director", era: "palette_crimson")),
+            tags: ["smash_skin"],
+        ),
+        "director_jade": (
+            display_name: "The Director (Jade)",
+            manifest: "sprites/full/director_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#244860", to: "#2c6048", reach: 24.0, saturation: (0.4, 1.0), value: (0.14, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("director"),
+            generation: Some((lineage: "director", era: "palette_jade")),
+            tags: ["smash_skin"],
+        ),
+        "director_violet": (
+            display_name: "The Director (Violet)",
+            manifest: "sprites/full/director_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#244860", to: "#54407c", reach: 24.0, saturation: (0.4, 1.0), value: (0.14, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("director"),
+            generation: Some((lineage: "director", era: "palette_violet")),
+            tags: ["smash_skin"],
+        ),
+        "director_umber": (
+            display_name: "The Director (Umber)",
+            manifest: "sprites/full/director_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#244860", to: "#6c5038", reach: 24.0, saturation: (0.4, 1.0), value: (0.14, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("director"),
+            generation: Some((lineage: "director", era: "palette_umber")),
+            tags: ["smash_skin"],
+        ),
+    },
+)

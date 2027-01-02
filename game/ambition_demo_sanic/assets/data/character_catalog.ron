@@ -145,6 +145,57 @@
             max_health: Some(1),
             wallet_shield: true,
         ),
+        // Avecicicic in other colours, for Smash. The game changes the colours of the same
+        // sheet and portrait (`color_shift`), so these looks have no art. A range keeps
+        // the other colours of the art out of a swap.
+        "avecicicic_runner_crimson": (
+            display_name: "Avecicicic (Crimson)",
+            manifest: "sprites/full/avecicicic_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#2478cc", to: "#d83c3c", reach: 34.0, saturation: (0.35, 1.0), value: (0.14, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("avecicicic_runner"),
+            generation: Some((lineage: "avecicicic_runner", era: "palette_crimson")),
+            tags: ["smash_skin"],
+        ),
+        "avecicicic_runner_jade": (
+            display_name: "Avecicicic (Jade)",
+            manifest: "sprites/full/avecicicic_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#2478cc", to: "#34a860", reach: 34.0, saturation: (0.35, 1.0), value: (0.14, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("avecicicic_runner"),
+            generation: Some((lineage: "avecicicic_runner", era: "palette_jade")),
+            tags: ["smash_skin"],
+        ),
+        "avecicicic_runner_violet": (
+            display_name: "Avecicicic (Violet)",
+            manifest: "sprites/full/avecicicic_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#2478cc", to: "#8c50d0", reach: 34.0, saturation: (0.35, 1.0), value: (0.14, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("avecicicic_runner"),
+            generation: Some((lineage: "avecicicic_runner", era: "palette_violet")),
+            tags: ["smash_skin"],
+        ),
+        "avecicicic_runner_amber": (
+            display_name: "Avecicicic (Amber)",
+            manifest: "sprites/full/avecicicic_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#2478cc", to: "#e4a428", reach: 34.0, saturation: (0.35, 1.0), value: (0.14, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("avecicicic_runner"),
+            generation: Some((lineage: "avecicicic_runner", era: "palette_amber")),
+            tags: ["smash_skin"],
+        ),
         "charged_avecicicic_runner": (
             sprite_tuning: Some((collision_scale: 1.6, frame_sample_inset: 1)),
             display_name: "Charged Avecicicic",

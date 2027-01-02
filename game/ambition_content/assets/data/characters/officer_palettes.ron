@@ -1,0 +1,59 @@
+(
+    characters: {
+        // The Officer in other colours, for Smash. The game changes the colours of the same
+        // sheet and portrait (`color_shift`), so these looks have no art. A range keeps
+        // the other colours of the art out of a swap.
+        "officer_crimson": (
+            display_name: "The Officer (Crimson)",
+            manifest: "sprites/full/officer_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#18243c", to: "#58202c", reach: 28.0, saturation: (0.3, 1.0), value: (0.12, 1.0)),
+                (from: "#84786c", to: "#a89478", reach: 180.0, saturation: (0.0, 0.28), value: (0.36, 0.7)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("officer"),
+            generation: Some((lineage: "officer", era: "palette_crimson")),
+            tags: ["smash_skin"],
+        ),
+        "officer_jade": (
+            display_name: "The Officer (Jade)",
+            manifest: "sprites/full/officer_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#18243c", to: "#1f4a38", reach: 28.0, saturation: (0.3, 1.0), value: (0.12, 1.0)),
+                (from: "#84786c", to: "#b0a078", reach: 180.0, saturation: (0.0, 0.28), value: (0.36, 0.7)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("officer"),
+            generation: Some((lineage: "officer", era: "palette_jade")),
+            tags: ["smash_skin"],
+        ),
+        "officer_umber": (
+            display_name: "The Officer (Umber)",
+            manifest: "sprites/full/officer_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#18243c", to: "#54402c", reach: 28.0, saturation: (0.3, 1.0), value: (0.12, 1.0)),
+                (from: "#84786c", to: "#c8b088", reach: 180.0, saturation: (0.0, 0.28), value: (0.36, 0.7)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("officer"),
+            generation: Some((lineage: "officer", era: "palette_umber")),
+            tags: ["smash_skin"],
+        ),
+        "officer_violet": (
+            display_name: "The Officer (Violet)",
+            manifest: "sprites/full/officer_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#18243c", to: "#40305c", reach: 28.0, saturation: (0.3, 1.0), value: (0.12, 1.0)),
+                (from: "#84786c", to: "#8c8c9c", reach: 180.0, saturation: (0.0, 0.28), value: (0.36, 0.7)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("officer"),
+            generation: Some((lineage: "officer", era: "palette_violet")),
+            tags: ["smash_skin"],
+        ),
+    },
+)

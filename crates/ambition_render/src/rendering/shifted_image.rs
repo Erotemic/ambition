@@ -5,7 +5,7 @@
 //! layout: take the shift off and it draws as before. So one picture serves
 //! each look, and a look's catalog row (`color_shift`) is all that it needs.
 
-use ambition_sprite_sheet::character::CharacterColorShift;
+use ambition_sprite_sheet::character::{color_shift::ColorSwapRows, CharacterColorShift};
 use bevy::prelude::*;
 use bevy::render::render_resource::AsBindGroup;
 use bevy::shader::ShaderRef;
@@ -21,6 +21,8 @@ pub struct ShiftedImage {
     #[texture(2)]
     #[sampler(3)]
     picture: Handle<Image>,
+    #[uniform(4)]
+    swaps: ColorSwapRows,
 }
 
 impl UiMaterial for ShiftedImage {
@@ -67,6 +69,7 @@ fn shift_ui_images(
         let rect = image.rect.unwrap_or_default();
         let wanted = ShiftedImage {
             shift: shift.as_uniform(),
+            swaps: shift.swap_rows(),
             rect: Vec4::new(rect.min.x, rect.min.y, rect.max.x, rect.max.y),
             picture: image.image.clone(),
         };

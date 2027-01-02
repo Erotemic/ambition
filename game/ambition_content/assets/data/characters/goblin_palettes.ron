@@ -1,0 +1,59 @@
+(
+    characters: {
+        // Goblin in other colours, for Smash. The game changes the colours of the same
+        // sheet and portrait (`color_shift`), so these looks have no art. A range keeps
+        // the other colours of the art out of a swap.
+        "goblin_crimson": (
+            display_name: "Goblin (Crimson)",
+            manifest: "sprites/full/goblin_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#6cae4a", to: "#c85040", reach: 34.0, saturation: (0.3, 1.0), value: (0.14, 1.0)),
+                (from: "#6c249c", to: "#2f4a8c", reach: 20.0, saturation: (0.45, 1.0), value: (0.14, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("goblin"),
+            generation: Some((lineage: "goblin", era: "palette_crimson")),
+            tags: ["smash_skin"],
+        ),
+        "goblin_azure": (
+            display_name: "Goblin (Azure)",
+            manifest: "sprites/full/goblin_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#6cae4a", to: "#4a90c8", reach: 34.0, saturation: (0.3, 1.0), value: (0.14, 1.0)),
+                (from: "#6c249c", to: "#c8822c", reach: 20.0, saturation: (0.45, 1.0), value: (0.14, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("goblin"),
+            generation: Some((lineage: "goblin", era: "palette_azure")),
+            tags: ["smash_skin"],
+        ),
+        "goblin_violet": (
+            display_name: "Goblin (Violet)",
+            manifest: "sprites/full/goblin_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#6cae4a", to: "#9a68c0", reach: 34.0, saturation: (0.3, 1.0), value: (0.14, 1.0)),
+                (from: "#6c249c", to: "#3c8a4a", reach: 20.0, saturation: (0.45, 1.0), value: (0.14, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("goblin"),
+            generation: Some((lineage: "goblin", era: "palette_violet")),
+            tags: ["smash_skin"],
+        ),
+        "goblin_amber": (
+            display_name: "Goblin (Amber)",
+            manifest: "sprites/full/goblin_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#6cae4a", to: "#d0a03c", reach: 34.0, saturation: (0.3, 1.0), value: (0.14, 1.0)),
+                (from: "#6c249c", to: "#9c2c34", reach: 20.0, saturation: (0.45, 1.0), value: (0.14, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("goblin"),
+            generation: Some((lineage: "goblin", era: "palette_amber")),
+            tags: ["smash_skin"],
+        ),
+    },
+)

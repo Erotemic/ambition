@@ -1,0 +1,59 @@
+(
+    characters: {
+        // Geppetto in other colours, for Smash. The game changes the colours of the same
+        // sheet and portrait (`color_shift`), so these looks have no art. A range keeps
+        // the other colours of the art out of a swap.
+        "npc_geppetto_crimson": (
+            display_name: "Geppetto (Crimson)",
+            manifest: "sprites/full/geppetto_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#fc3c9c", to: "#f0a838", reach: 24.0, saturation: (0.5, 1.0), value: (0.25, 1.0)),
+                (from: "#302448", to: "#5c1c2c", reach: 30.0, saturation: (0.3, 1.0), value: (0.2, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_geppetto"),
+            generation: Some((lineage: "npc_geppetto", era: "palette_crimson")),
+            tags: ["smash_skin"],
+        ),
+        "npc_geppetto_azure": (
+            display_name: "Geppetto (Azure)",
+            manifest: "sprites/full/geppetto_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#fc3c9c", to: "#48b0f8", reach: 24.0, saturation: (0.5, 1.0), value: (0.25, 1.0)),
+                (from: "#302448", to: "#1f2f58", reach: 30.0, saturation: (0.3, 1.0), value: (0.2, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_geppetto"),
+            generation: Some((lineage: "npc_geppetto", era: "palette_azure")),
+            tags: ["smash_skin"],
+        ),
+        "npc_geppetto_jade": (
+            display_name: "Geppetto (Jade)",
+            manifest: "sprites/full/geppetto_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#fc3c9c", to: "#68e08c", reach: 24.0, saturation: (0.5, 1.0), value: (0.25, 1.0)),
+                (from: "#302448", to: "#1c4438", reach: 30.0, saturation: (0.3, 1.0), value: (0.2, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_geppetto"),
+            generation: Some((lineage: "npc_geppetto", era: "palette_jade")),
+            tags: ["smash_skin"],
+        ),
+        "npc_geppetto_ivory": (
+            display_name: "Geppetto (Ivory)",
+            manifest: "sprites/full/geppetto_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#fc3c9c", to: "#d83c50", reach: 24.0, saturation: (0.5, 1.0), value: (0.25, 1.0)),
+                (from: "#302448", to: "#b8b0a8", reach: 30.0, saturation: (0.3, 1.0), value: (0.2, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_geppetto"),
+            generation: Some((lineage: "npc_geppetto", era: "palette_ivory")),
+            tags: ["smash_skin"],
+        ),
+    },
+)

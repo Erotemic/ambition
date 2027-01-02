@@ -685,8 +685,7 @@ fn hud_face(
         frame,
         colors: catalog
             .get(character_id)
-            .and_then(|row| row.color_shift)
-            .map(|shift| bevy::prelude::Vec3::new(shift.hue_degrees, shift.saturation, shift.value)),
+            .and_then(|row| row.color_shift.clone()),
     })
 }
 
@@ -813,7 +812,7 @@ pub fn publish_smash_hud(
                 ambition_platformer2d_shared_tangle::gameplay_presentation::HudStanding {
                     portrait: face.as_ref().map(|face| face.image.clone()),
                     portrait_frame: face.as_ref().and_then(|face| face.frame),
-                    portrait_colors: face.as_ref().and_then(|face| face.colors),
+                    portrait_colors: face.as_ref().and_then(|face| face.colors.clone()),
                     stock_icon: Some(STOCK_ICON_ASSET.to_string()),
                     remaining,
                     started,
@@ -843,7 +842,7 @@ pub fn publish_smash_hud(
                     ambition_platformer2d_shared_tangle::gameplay_presentation::HudStanding {
                         portrait: face.as_ref().map(|face| face.image.clone()),
                         portrait_frame: face.as_ref().and_then(|face| face.frame),
-                        portrait_colors: face.as_ref().and_then(|face| face.colors),
+                        portrait_colors: face.as_ref().and_then(|face| face.colors.clone()),
                         stock_icon: Some(STOCK_ICON_ASSET.to_string()),
                         remaining: 0,
                         started: fell,

@@ -1,0 +1,55 @@
+(
+    characters: {
+        // Projectile Polygon in other colours, for Smash. The game changes the colours of the same
+        // sheet and portrait (`color_shift`), so these looks have no art. A range keeps
+        // the other colours of the art out of a swap.
+        "projectile_polygon_crimson": (
+            display_name: "Projectile Polygon (Crimson)",
+            manifest: "sprites/full/projectile_polygon_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#60c0b4", to: "#d8585c", reach: 60.0, saturation: (0.2, 1.0), value: (0.05, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("projectile_polygon"),
+            generation: Some((lineage: "projectile_polygon", era: "palette_crimson")),
+            tags: ["smash_skin"],
+        ),
+        "projectile_polygon_azure": (
+            display_name: "Projectile Polygon (Azure)",
+            manifest: "sprites/full/projectile_polygon_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#60c0b4", to: "#5890e0", reach: 60.0, saturation: (0.2, 1.0), value: (0.05, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("projectile_polygon"),
+            generation: Some((lineage: "projectile_polygon", era: "palette_azure")),
+            tags: ["smash_skin"],
+        ),
+        "projectile_polygon_violet": (
+            display_name: "Projectile Polygon (Violet)",
+            manifest: "sprites/full/projectile_polygon_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#60c0b4", to: "#a070d8", reach: 60.0, saturation: (0.2, 1.0), value: (0.05, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("projectile_polygon"),
+            generation: Some((lineage: "projectile_polygon", era: "palette_violet")),
+            tags: ["smash_skin"],
+        ),
+        "projectile_polygon_amber": (
+            display_name: "Projectile Polygon (Amber)",
+            manifest: "sprites/full/projectile_polygon_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#60c0b4", to: "#e0a848", reach: 60.0, saturation: (0.2, 1.0), value: (0.05, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("projectile_polygon"),
+            generation: Some((lineage: "projectile_polygon", era: "palette_amber")),
+            tags: ["smash_skin"],
+        ),
+    },
+)

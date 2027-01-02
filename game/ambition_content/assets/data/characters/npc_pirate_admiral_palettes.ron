@@ -1,0 +1,59 @@
+(
+    characters: {
+        // R. Badely in other colours, for Smash. The game changes the colours of the same
+        // sheet and portrait (`color_shift`), so these looks have no art. A range keeps
+        // the other colours of the art out of a swap.
+        "npc_pirate_admiral_crimson": (
+            display_name: "R. Badely (Crimson)",
+            manifest: "sprites/full/pirate_admiral_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#26326e", to: "#8a1f2c", reach: 28.0, saturation: (0.42, 1.0), value: (0.13, 1.0)),
+                (from: "#c83232", to: "#2c2c34", reach: 14.0, saturation: (0.55, 1.0), value: (0.3, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_pirate_admiral"),
+            generation: Some((lineage: "npc_pirate_admiral", era: "palette_crimson")),
+            tags: ["smash_skin"],
+        ),
+        "npc_pirate_admiral_jade": (
+            display_name: "R. Badely (Jade)",
+            manifest: "sprites/full/pirate_admiral_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#26326e", to: "#1f5c46", reach: 28.0, saturation: (0.42, 1.0), value: (0.13, 1.0)),
+                (from: "#c83232", to: "#d8d0b8", reach: 14.0, saturation: (0.55, 1.0), value: (0.3, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_pirate_admiral"),
+            generation: Some((lineage: "npc_pirate_admiral", era: "palette_jade")),
+            tags: ["smash_skin"],
+        ),
+        "npc_pirate_admiral_ivory": (
+            display_name: "R. Badely (Ivory)",
+            manifest: "sprites/full/pirate_admiral_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#26326e", to: "#d4cdbb", reach: 28.0, saturation: (0.42, 1.0), value: (0.13, 1.0)),
+                (from: "#c83232", to: "#2f5fa8", reach: 14.0, saturation: (0.55, 1.0), value: (0.3, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_pirate_admiral"),
+            generation: Some((lineage: "npc_pirate_admiral", era: "palette_ivory")),
+            tags: ["smash_skin"],
+        ),
+        "npc_pirate_admiral_onyx": (
+            display_name: "R. Badely (Onyx)",
+            manifest: "sprites/full/pirate_admiral_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#26326e", to: "#34343e", reach: 28.0, saturation: (0.42, 1.0), value: (0.13, 1.0)),
+                (from: "#c83232", to: "#d23a3a", reach: 14.0, saturation: (0.55, 1.0), value: (0.3, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_pirate_admiral"),
+            generation: Some((lineage: "npc_pirate_admiral", era: "palette_onyx")),
+            tags: ["smash_skin"],
+        ),
+    },
+)

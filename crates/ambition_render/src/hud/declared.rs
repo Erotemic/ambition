@@ -1002,11 +1002,7 @@ pub fn update_declared_hud_panels(sprite_content: bevy::prelude::Res<ambition_sp
                 if image.color != color {
                     image.color = color;
                 }
-                let shift = standing.and_then(|standing| standing.portrait_colors).map(|colors| CharacterColorShift {
-                    hue_degrees: colors.x,
-                    saturation: colors.y,
-                    value: colors.z,
-                });
+                let shift = standing.and_then(|standing| standing.portrait_colors.as_ref()).map(CharacterColorShift::from);
                 if shift.as_ref() != worn_shift {
                     match shift {
                         Some(shift) => commands.entity(node).insert(shift),

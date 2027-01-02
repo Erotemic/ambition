@@ -89,8 +89,8 @@ pub(super) fn draw_results_card(
             },
             Node { width: px(size), height: px(size), flex_shrink: 0.0, ..default() },
         ));
-        if let Some(colors) = face.colors {
-            node.insert(CharacterColorShift { hue_degrees: colors.x, saturation: colors.y, value: colors.z });
+        if let Some(colors) = &face.colors {
+            node.insert(CharacterColorShift::from(colors));
         }
     };
 

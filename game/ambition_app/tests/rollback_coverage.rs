@@ -152,6 +152,10 @@ const WAIVED: &[(&str, &str)] = &[
     // never written again — rewinding it could only change which session the sim
     // thinks it is in.
     (
+        "ambition_platformer2d_session::durable_horizon::BuiltFromSave",
+        "Immutable session origin. Construction sets it before the first frame. It stays on the same root through a rewind.",
+    ),
+    (
         "ambition_platformer2d_shared_tangle::lifecycle::session::SessionRoot",
         "session activation identity; assigned at activation, never mutated",
     ),
@@ -2588,6 +2592,10 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
     (
         "ambition_platformer2d_shared_tangle::world_item_art::WorldItemArtManifest",
         "the same, for world items: an id → sprite table filled at composition          time by the provider. A pickup's POSITION and payload are rollback state          and are registered; what it LOOKS like is not",
+    ),
+    (
+        "ambition_platformer2d_shared_tangle::camera_layers::WideRoomReach",
+        "Presentation only. Live views select the art to keep. Simulation uses the full room.",
     ),
     (
         "ambition_platformer2d_shared_tangle::camera_layers::MainCameraEntity",

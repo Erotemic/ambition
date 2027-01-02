@@ -1211,7 +1211,7 @@ pub(crate) fn refresh_prop_sprites_on_game_assets_change(
     // decode asynchronously, so the frame `GameAssets` changes is not the frame
     // the texture is ready: `waits` asks again until it is.
     for (entity, prop, bound_quality, bound_animator, tile) in &props {
-        let Some(asset) = assets.characters.prop_asset_for_kind(&prop.kind) else {
+        let Some(asset) = assets.characters.props.get(&prop.kind) else {
             continue;
         };
         if bound_quality.is_some_and(|q| *q == BoundSpriteQuality::of(asset)) {

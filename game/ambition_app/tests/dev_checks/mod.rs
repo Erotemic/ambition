@@ -75,8 +75,10 @@ pub(crate) mod the_tar_pits;
 /// Run when you change the rooms of the Voyage of the Beagle.
 pub(crate) mod the_voyage_rooms;
 
-/// Run when you change the rooms or people of the Wreckers' Reef.
+/// Run when you change the check at Springtime or its people.
 pub(crate) mod the_check_at_springtime;
+
+/// Run when you change the rooms or people of the Wreckers' Reef.
 pub(crate) mod the_wreckers_reef;
 
 /// Run when you change the rooms or people of the Zeno Aqueduct.

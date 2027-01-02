@@ -173,7 +173,7 @@ pub(super) fn realize_spatial_scenery(
             let assets = assets.as_deref()?;
             let mut drawn = Vec::new();
             for member in &members {
-                let asset = assets.characters.prop_asset_for_kind(&member.spec.kind)?;
+                let asset = assets.characters.props.get(&member.spec.kind)?;
                 // Only the parts of the frame with art: the clear part of a
                 // large card is never rasterized. A shape is of one frame, so
                 // a looping card draws whole.
@@ -260,7 +260,7 @@ pub(super) fn realize_spatial_scenery(
             assets.as_deref().map(|assets| {
                 members.iter().flat_map(|member| {
                     let pieces = shape_of(member).filter(|shape| !shape.core.is_empty()).and_then(|shape| {
-                        let asset = assets.characters.prop_asset_for_kind(&member.spec.kind)?;
+                        let asset = assets.characters.props.get(&member.spec.kind)?;
                         drawn_pieces(&member.spec, asset, layouts, images, elapsed, &shape.core)
                     });
                     pieces.into_iter().flatten().map(|piece| (*member, piece))

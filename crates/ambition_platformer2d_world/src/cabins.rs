@@ -334,20 +334,15 @@ pub(crate) fn cabin_contacts(
 }
 
 /// The brain sees the start of the step. The sweep needs the end and the delta.
-pub(crate) fn move_barriers(mut rooms: Query<(&MovingPlatformSet, &mut FeatureEcsWorldOverlay)>) {
-    for (platforms, mut overlay) in &mut rooms {
-        if overlay.body_barriers.is_empty() {
+pub(crate) fn move_barriers(platforms: &MovingPlatformSet, overlay: &mut FeatureEcsWorldOverlay) {
+    for wall in &mut overlay.body_barriers {
+        let ae::GeoSource::Placement(id) = &wall.block.id.source else {
             continue;
-        }
-        for wall in &mut overlay.body_barriers {
-            let ae::GeoSource::Placement(id) = &wall.block.id.source else {
-                continue;
-            };
-            if let Some(p) = platforms.0.iter().find(|p| p.id == id.as_str()) {
-                use ae::AabbExt as _;
-                wall.block.aabb = wall.block.aabb.translated(p.last_delta());
-                wall.block.velocity = p.last_delta();
-            }
+        };
+        if let Some(p) = platforms.0.iter().find(|p| p.id == id.as_str()) {
+            use ae::AabbExt as _;
+            wall.block.aabb = wall.block.aabb.translated(p.last_delta());
+            wall.block.velocity = p.last_delta();
         }
     }
 }

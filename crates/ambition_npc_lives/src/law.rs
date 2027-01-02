@@ -100,7 +100,7 @@ struct Pursuit {
 
 #[derive(Resource, Clone, Debug, Default, PartialEq)]
 pub struct LawLedger {
-    rows: Bills,
+    rows: Bills<Option<i64>>,
     sentences: BTreeMap<SimId, RoomWrite>,
     pardons: BTreeSet<(String, String)>,
     pursuits: BTreeMap<Case, Pursuit>,
@@ -109,6 +109,23 @@ pub struct LawLedger {
 }
 
 impl LawLedger {
+    fn last_minute(&self, key: &(String, String)) -> Option<i64> {
+        self.rows.recent.iter().rev().find(|(_, row, _)| row.owner == key.0 && row.source == key.1)
+            .map_or_else(|| self.last.get(key).copied(), |(_, _, minute)| *minute)
+    }
+
+    fn pardoned(&self, key: &(String, String)) -> bool {
+        self.pardons.contains(key) || self.rows.recent.iter().any(|(_, row, _)| {
+            row.owner == key.0 && row.source == key.1 && row.thing == "let_off"
+        })
+    }
+
+    fn settle(&mut self, now: u64) {
+        self.rows.settle_with(now, |row, minute| {
+            apply_case_change(&mut self.last, &mut self.pardons, row, minute);
+        });
+    }
+
     pub fn serving(&self, who: &SimId) -> bool {
         self.sentences.contains_key(who)
     }
@@ -165,7 +182,7 @@ impl LawLedger {
         {
             return;
         }
-        self.rows.write(
+        self.rows.recent.push((
             at,
             BillRow {
                 owner: law.clone(),
@@ -174,8 +191,8 @@ impl LawLedger {
                 tick: at.tick,
                 worth,
             },
-        );
-        self.last.insert((law.clone(), source.into()), minute);
+            Some(minute),
+        ));
         let chase = self.pursuits.entry(case).or_insert(Pursuit {
             phase: Phase::Told,
             since: at.tick,
@@ -194,7 +211,7 @@ impl LawLedger {
 pub(crate) struct Record {
     #[serde(default)]
     in_cell: BTreeSet<(String, String)>,
-    rows: BTreeSet<BillRow>,
+    rows: Vec<BillRow>,
     pardons: BTreeSet<(String, String)>,
     last: BTreeMap<(String, String), i64>,
 }
@@ -211,11 +228,30 @@ impl DurableSection for Offences {
     type Value = Record;
 }
 
+/// The save includes the same changes as the live balance. The settled
+/// state stays intact until those room writes leave the rewind window.
+fn apply_case_change(
+    last: &mut BTreeMap<(String, String), i64>,
+    pardons: &mut BTreeSet<(String, String)>,
+    row: &BillRow,
+    minute: Option<i64>,
+) {
+    let key = (row.owner.clone(), row.source.clone());
+    if let Some(minute) = minute {
+        last.insert(key, minute);
+    } else {
+        last.remove(&key);
+        if row.thing == "let_off" {
+            pardons.insert(key);
+        }
+    }
+}
+
 pub(crate) fn mirror(In(saved): In<Option<Record>>, ledger: Res<LawLedger>) -> Option<Record> {
     if !ledger.is_changed() {
         return None;
     }
-    let rows = Record {
+    let mut rows = Record {
         in_cell: ledger
             .pursuits
             .iter()
@@ -226,6 +262,9 @@ pub(crate) fn mirror(In(saved): In<Option<Record>>, ledger: Res<LawLedger>) -> O
         pardons: ledger.pardons.clone(),
         last: ledger.last.clone(),
     };
+    for (_, row, minute) in &ledger.rows.recent {
+        apply_case_change(&mut rows.last, &mut rows.pardons, row, *minute);
+    }
     (saved
         .as_ref()
         .map_or_else(|| rows != Record::default(), |record| record != &rows))
@@ -276,7 +315,7 @@ pub(crate) fn retract(world: &mut World, room: LiveRoomInstance, saved_at: u64) 
             .rows
             .recent
             .iter()
-            .any(|(write, row)| row.worth < 0 && write.retracted_by(room, saved_at));
+            .any(|(write, row, _)| row.worth < 0 && write.retracted_by(room, saved_at));
         ledger.rows.retract(room, saved_at);
         if reopened {
             resume_open_cases(&mut ledger, &BTreeSet::new());
@@ -287,11 +326,9 @@ pub(crate) fn retract(world: &mut World, room: LiveRoomInstance, saved_at: u64) 
         let LawLedger {
             rows,
             pursuits,
-            last,
             ..
         } = &mut *ledger;
         pursuits.retain(|(law, who), _| rows.owed(law, who.as_str()) > 0);
-        last.retain(|(law, who), _| rows.owed(law, who) > 0);
     }
 }
 

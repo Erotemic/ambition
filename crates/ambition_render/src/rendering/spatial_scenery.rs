@@ -41,7 +41,7 @@ impl SpatialSceneryCard {
         layouts: &Assets<TextureAtlasLayout>,
         images: &Assets<Image>,
     ) -> Option<Vec<(Vec3, Sprite)>> {
-        let asset = assets.characters.prop_asset_for_kind(&self.spec.kind)?;
+        let asset = assets.characters.props.get(&self.spec.kind)?;
         let pieces = drawn_pieces(&self.spec, asset, layouts, images, 0.0, &WHOLE_FRAME)?;
         let size = Vec2::new(self.spec.size.x, self.spec.size.y);
         let color = card_color(&self.spec);
@@ -289,7 +289,7 @@ impl CardShown {
     ) -> Self {
         let frame = if visible && card.animated {
             assets
-                .and_then(|assets| assets.characters.prop_asset_for_kind(&card.kind))
+                .and_then(|assets| assets.characters.props.get(&card.kind))
                 .map_or(usize::MAX, |asset| {
                     let spec = &asset.spec;
                     shown_frame(card, spec, spec.slot_for_anim(ambition_sprite_sheet::character::CharacterAnim::Idle), elapsed)
@@ -493,7 +493,7 @@ pub(super) fn realize_plane_scenery(
             continue;
         }
         let drawn = shown.visible.then(|| {
-            let asset = assets.as_deref()?.characters.prop_asset_for_kind(&card.spec.kind)?;
+            let asset = assets.as_deref()?.characters.props.get(&card.spec.kind)?;
             drawn_pieces(&card.spec, asset, &layouts, &images, elapsed, &WHOLE_FRAME)
         }).flatten();
         // Until its page loads, a card is drawn again each frame.

@@ -260,6 +260,7 @@ pub struct CandidateCheckpointBaselines {
 
 /// The first publication used the saved occurrences, custody and mint recipes.
 #[derive(bevy::prelude::Component)]
+#[component(immutable)]
 pub struct BuiltFromSave;
 
 impl CandidateCheckpointBaselines {

@@ -45,9 +45,7 @@ fn holds(world: &World, case: &Case, question: &str) -> bool {
     match question {
         "wanted" => amount >= law.arrest_at,
         "can_pay" => crate::property::purse(world, who) >= amount,
-        "can_let_off" => !ledger
-            .pardons
-            .contains(&(name.clone(), who.as_str().into())),
+        "can_let_off" => !ledger.pardoned(&(name.clone(), who.as_str().into())),
         "in_cell" => ledger
             .pursuits
             .get(case)
@@ -94,7 +92,7 @@ pub(super) fn close(world: &mut World, case: &Case, at: RoomWrite, reason: &str)
         return;
     }
     let key = (name.clone(), who.as_str().to_owned());
-    ledger.rows.write(
+    ledger.rows.recent.push((
         at,
         BillRow {
             owner: key.0.clone(),
@@ -103,11 +101,8 @@ pub(super) fn close(world: &mut World, case: &Case, at: RoomWrite, reason: &str)
             worth: -amount,
             thing: reason.into(),
         },
-    );
-    ledger.last.remove(&key);
-    if reason == "let_off" {
-        ledger.pardons.insert(key);
-    }
+        None,
+    ));
     if let Some(guard) = ledger.pursuits.remove(case).and_then(|p| p.guard) {
         direct(
             world,
@@ -314,4 +309,69 @@ pub(super) fn arrest(world: &mut World, case: &Case, body: Entity, at: RoomWrite
         return;
     }
     transfer(world, &case.1, at.room, cell, None);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bevy::ecs::system::RunSystemOnce;
+
+    fn law() -> Law {
+        Law {
+            rooms: Default::default(), guards: Default::default(), goods: Default::default(),
+            assault: 8, resisting: 4, escape: 6, arrest_at: 20, word_seconds: 30,
+            forget_hours: 2, talk: String::new(), cell: None, until_boss: None, excused: vec![],
+        }
+    }
+
+    #[test]
+    fn a_room_rewind_restores_the_deadline_and_the_unused_pardon() {
+        let mut world = World::new();
+        let case = ("town".to_owned(), SimId::from_snapshot("slot:0".into()));
+        let key = (case.0.clone(), case.1.as_str().to_owned());
+        world.insert_resource(LawBook(BTreeMap::from([(case.0.clone(), law())])));
+        world.init_resource::<LawLedger>();
+        let at = |room, tick| RoomWrite { room: LiveRoomInstance::from_ordinal(room), tick };
+        let report = |world: &mut World, at, minute| {
+            world.resource_mut::<LawLedger>().report(at, case.clone(), &law(), "assault", None, minute).unwrap();
+        };
+        report(&mut world, at(1, 1), 10);
+        world.resource_mut::<LawLedger>().settle(700);
+        report(&mut world, at(2, 701), 25);
+        report(&mut world, at(1, 702), 40);
+        for reason in ["paid", "let_off"] {
+            close(&mut world, &case, at(1, 703), reason);
+            assert_eq!(world.resource::<LawLedger>().owed(&case.0, &case.1), 0);
+            retract(&mut world, at(1, 703).room, 701);
+            let ledger = world.resource::<LawLedger>();
+            assert_eq!(ledger.owed(&case.0, &case.1), 16);
+            assert_eq!(ledger.last_minute(&key), Some(25));
+            assert!(holds(&world, &case, "can_let_off"));
+        }
+        retract(&mut world, at(2, 701).room, 700);
+        assert_eq!(world.resource::<LawLedger>().last_minute(&key), Some(10));
+    }
+
+    #[test]
+    fn equal_reports_survive_a_save_and_settlement() {
+        let mut world = World::new();
+        let case = ("town".to_owned(), SimId::from_snapshot("slot:0".into()));
+        let at = RoomWrite { room: LiveRoomInstance::from_ordinal(1), tick: 10 };
+        let mut ledger = LawLedger::default();
+        for _ in 0..2 {
+            ledger.report(at, case.clone(), &law(), "assault", None, 20).unwrap();
+        }
+        assert_eq!(ledger.owed(&case.0, &case.1), 16);
+        world.insert_resource(ledger);
+        let saved = world.run_system_once_with(mirror, None).unwrap().unwrap();
+        world.resource_mut::<LawLedger>().settle(1000);
+        assert_eq!(world.resource::<LawLedger>().owed(&case.0, &case.1), 16);
+        world.run_system_once_with(restore, SectionRead::Read(saved)).unwrap();
+        assert_eq!(world.resource::<LawLedger>().owed(&case.0, &case.1), 16);
+        close(&mut world, &case, at, "paid");
+        let mut ledger = world.resource_mut::<LawLedger>();
+        ledger.report(at, case.clone(), &law(), "assault", None, 30).unwrap();
+        ledger.settle(1000);
+        assert_eq!(ledger.owed(&case.0, &case.1), 8);
+    }
 }

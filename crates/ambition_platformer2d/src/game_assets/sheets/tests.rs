@@ -355,12 +355,16 @@ fn prop_sheets_follow_room_and_live_feature_demand() {
         });
     }
     let room = |id| RoomSpec::new(id, ae::World::new(id, ae::Vec2::new(640.0, 480.0), ae::Vec2::ZERO, vec![]));
-    let here = room("here");
+    let mut here = room("here");
+    here.world.size.x = 24000.0;
     let mut far = room("far");
     for kind in ["requested", "other_scenery"] {
         far.props.push(PropSpec {id: kind.into(), name: kind.into(), kind: kind.into(),
             pos: ae::Vec2::ZERO, size: ae::Vec2::new(32.0, 16.0), rotation_radians: 0.0, flip_x: false, flip_y: false, draw: Default::default(), draw_order: None, scenery_depth: None, present_when: None});
     }
+    let mut distant = far.props[1].clone();
+    distant.pos.x = 20000.0;
+    here.props.push(distant);
     let session = insert_room_set(app.world_mut(), RoomSet::from_parts_or_panic("here", vec![here, far], vec![]));
     app.world_mut().entity_mut(session).insert(
         crate::runtime::PlatformerSessionCatalogs::provider("fixture"),
@@ -396,7 +400,7 @@ fn prop_sheets_follow_room_and_live_feature_demand() {
               mut assets: ResMut<GameAssets>,
               mut layouts: ResMut<Assets<TextureAtlasLayout>>| {
             props.prepare(
-                &incoming, &sprites, &mut assets, &catalog, &server, &mut layouts,
+                &incoming, &[], &sprites, &mut assets, &catalog, &server, &mut layouts,
                 &Default::default(),
             );
             crate::world_flow::build_loaded_room_asset_manifest(&incoming, &[], &assets, None)
@@ -425,6 +429,14 @@ fn prop_sheets_follow_room_and_live_feature_demand() {
     assert!(app.world().resource::<GameAssets>().characters.prop_asset_for_kind("unplaced_art").is_none());
     app.update();
     assert!(loaded(&app, "unplaced_art"), "a reader asked for it");
+    assert!(!loaded(&app, "other_scenery"));
+    use ambition_platformer2d_shared_tangle::{camera_layers::Reach, lifecycle::LiveRoomInstance};
+    app.insert_resource(WideRoomReach {
+        views: vec![Reach { room: LiveRoomInstance::ACTIVATION, x: 8000.0, half: 3500.0 }],
+        portal: false,
+    });
+    app.update();
+    assert!(loaded(&app, "other_scenery"), "the camera reached the far end");
 }
 
 /// In a wide room, the art of the room behind a door waits until a player goes

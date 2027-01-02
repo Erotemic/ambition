@@ -53,41 +53,54 @@ ambition_persistence::canonical_encoding!(BillRow { owner, source, thing, tick, 
 
 /// What is owed to whom. A row stays `recent` until no rewind can reach it.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct Bills {
-    pub settled: BTreeSet<BillRow>,
-    pub recent: Vec<(RoomWrite, BillRow)>,
+pub struct Bills<T = ()> {
+    // Two accepted charges can have the same value and tick.
+    pub settled: Vec<BillRow>,
+    pub recent: Vec<(RoomWrite, BillRow, T)>,
 }
 
 impl Bills {
+    pub fn write(&mut self, written: RoomWrite, row: BillRow) {
+        self.recent.push((written, row, ()));
+    }
+
+    pub fn settle(&mut self, now: u64) {
+        self.settle_with(now, |_, _| {});
+    }
+}
+
+impl<T> Bills<T> {
     pub fn rows(&self) -> impl Iterator<Item = &BillRow> {
-        self.settled.iter().chain(self.recent.iter().map(|(_, row)| row))
+        self.settled.iter().chain(self.recent.iter().map(|(_, row, _)| row))
     }
 
     pub fn owed(&self, owner: &str, source: &str) -> i32 {
         self.rows().filter(|row| row.owner == owner && row.source == source).map(|row| row.worth).sum::<i32>().max(0)
     }
 
-    pub fn write(&mut self, written: RoomWrite, row: BillRow) {
-        self.recent.push((written, row));
-    }
-
-    /// Rows past the rewind horizon settle, and a paid bill goes away.
-    pub fn settle(&mut self, now: u64) {
-        if !self.recent.iter().any(|(write, _)| write.beyond_the_horizon(now)) {
+    /// Commit each row and its effects together before we remove paid bills.
+    pub fn settle_with(&mut self, now: u64, mut commit: impl FnMut(&BillRow, T)) {
+        let before = self.settled.len();
+        for (_, row, effect) in self.recent.extract_if(.., |(write, ..)| write.beyond_the_horizon(now)) {
+            commit(&row, effect);
+            self.settled.push(row);
+        }
+        if self.settled.len() == before {
             return;
         }
-        let (old, recent): (Vec<_>, Vec<_>) = self.recent.drain(..).partition(|(write, _)| write.beyond_the_horizon(now));
-        self.recent = recent;
-        self.settled.extend(old.into_iter().map(|(_, row)| row));
-        let mut sums = BTreeMap::<(String, String), i32>::new();
+        let mut sums = BTreeMap::<(&str, &str), i32>::new();
         for row in &self.settled {
-            *sums.entry((row.owner.clone(), row.source.clone())).or_default() += row.worth;
+            *sums.entry((&row.owner, &row.source)).or_default() += row.worth;
         }
-        self.settled.retain(|row| sums[&(row.owner.clone(), row.source.clone())] != 0);
+        let paid: BTreeSet<_> = sums.into_iter().filter(|(_, sum)| *sum == 0)
+            .map(|((owner, source), _)| (owner.to_owned(), source.to_owned())).collect();
+        if !paid.is_empty() {
+            self.settled.retain(|row| !paid.contains(&(row.owner.clone(), row.source.clone())));
+        }
     }
 
     pub fn retract(&mut self, room: LiveRoomInstance, saved_at: u64) {
-        self.recent.retain(|(written, _)| !written.retracted_by(room, saved_at));
+        self.recent.retain(|(written, ..)| !written.retracted_by(room, saved_at));
     }
 }
 

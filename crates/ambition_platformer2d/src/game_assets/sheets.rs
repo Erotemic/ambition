@@ -47,6 +47,8 @@ fn load_prop_sheet(sprite_content: &ambition_sprite_sheet::SpriteContent,
 pub struct PropSheetDemandSet;
 
 pub(crate) use ambition_platformer2d_world::rooms::room_prop_kinds;
+use ambition_platformer2d_world::rooms::room_prop_kinds_in;
+use ambition_platformer2d_shared_tangle::camera_layers::{WideRoomReach, near_entry_span};
 
 /// These kinds, and the outside of each that has one: it is seen first.
 fn with_covers<'a>(sheets: &'a PropSheets, kinds: impl Iterator<Item = &'a str>) -> impl Iterator<Item = &'a str> {
@@ -65,6 +67,7 @@ impl RoomPropSheets<'_> {
     pub(crate) fn prepare(
         &self,
         room: &ambition_platformer2d_world::rooms::RoomSpec,
+        entries: &[f32],
         sprite_content: &ambition_sprite_sheet::SpriteContent,
         assets: &mut GameAssets,
         catalog: &ambition_asset_manager::platformer_assets::Platformer2dAssetCatalog,
@@ -76,7 +79,11 @@ impl RoomPropSheets<'_> {
         if config.no_assets {
             return;
         }
-        let required: std::collections::BTreeSet<_> = with_covers(sheets, room_prop_kinds(room)).collect();
+        let entries = if entries.is_empty() { std::slice::from_ref(&room.world.spawn.x) } else { entries };
+        let kinds = room_prop_kinds_in(room, |left, right, behind| {
+            entries.iter().any(|&x| near_entry_span(room.world.size.x, x, left, right, behind))
+        });
+        let required: std::collections::BTreeSet<_> = with_covers(sheets, kinds).collect();
         load_prop_sheets(
             sprite_content,
             sheets.iter().filter(|(kind, _)| required.contains(kind)),
@@ -135,10 +142,11 @@ pub fn load_the_prop_sheets_in_reach(sprite_content: bevy::prelude::Res<ambition
     catalog: Res<ambition_asset_manager::platformer_assets::Platformer2dAssetCatalog>,
     asset_server: Res<AssetServer>,
     (render_world, prepared): (Option<Res<RenderWorldPresent>>, Option<Res<AppGpuPreparedImages>>),
-    (quality, settings, drivers): (
+    (quality, settings, drivers, views): (
         Option<Res<ambition_persistence::settings::ResolvedVisualQuality>>,
         Option<Res<ambition_persistence::settings::UserSettings>>,
         crate::doors_in_reach::Goers,
+        Option<Res<WideRoomReach>>,
     ),
     mut layouts: ResMut<Assets<TextureAtlasLayout>>,
     mut assets: ResMut<GameAssets>,
@@ -151,7 +159,8 @@ pub fn load_the_prop_sheets_in_reach(sprite_content: bevy::prelude::Res<ambition
     }
     let provider = provider.as_ref().map(|catalogs| catalogs.world_provider.as_str());
     let set = rooms.rooms();
-    let mut reach: Vec<String> = rooms.live_specs().into_iter().map(|(_, spec)| spec.id.clone()).collect();
+    let instances = rooms.live_specs();
+    let mut reach: Vec<String> = instances.iter().map(|(_, spec)| spec.id.clone()).collect();
     reach.sort_unstable();
     reach.dedup();
     let passed = doors_only_passed(&rooms, &drivers);
@@ -165,6 +174,7 @@ pub fn load_the_prop_sheets_in_reach(sprite_content: bevy::prelude::Res<ambition
         .filter_map(|row| row.sheet.as_ref().map(ambition_sim_view::FeatureSheet::look)).collect();
     let signature = ((reach, passed), far, requested.iter().map(|kind| (*kind).to_owned()).collect(), provider.map(str::to_owned), assets.characters.asked_props());
     if seen.as_ref() == Some(&signature)
+        && !views.as_ref().is_some_and(|views| views.is_changed())
         && pending.is_empty()
         && !assets.is_changed()
         && !sprite_content.is_changed()
@@ -191,7 +201,27 @@ pub fn load_the_prop_sheets_in_reach(sprite_content: bevy::prelude::Res<ambition
     near.extend(neighbours);
     near.extend(far.iter().filter_map(|room| set.resolve(room).ok()));
     let in_reach: std::collections::BTreeSet<String> =
-        near.iter().flat_map(|room| with_covers(&sheets, room_prop_kinds(room.spec()))).map(str::to_owned).collect();
+        near.iter().flat_map(|room| {
+            let spec = room.spec();
+            let width = spec.world.size.x;
+            let instances = &instances;
+            let views = views.as_deref();
+            let kinds = room_prop_kinds_in(spec, move |left, right, behind| {
+                if let Some(views) = views {
+                    if views.portal {
+                        return true;
+                    }
+                    let mut active = views.views.iter().filter(|v| instances.iter().any(|(id, live)| {
+                        *id == v.room && live.id == spec.id
+                    })).peekable();
+                    if active.peek().is_some() {
+                        return active.any(|v| v.holds(left - width * 0.5, right - width * 0.5, behind));
+                    }
+                }
+                near_entry_span(width, spec.world.spawn.x, left, right, behind)
+            });
+            with_covers(&sheets, kinds)
+        }).map(str::to_owned).collect();
     let quality = ambition_persistence::settings::ResolvedVisualQuality::current(quality.as_deref(), settings.as_deref())
         .budget
         .clone();

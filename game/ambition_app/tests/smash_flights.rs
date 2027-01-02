@@ -52,9 +52,41 @@ fn the_automaton_rides_one_cell_at_a_time_up_and_ahead() {
     assert!((205.0..250.0).contains(&top), "he rose {top}");
     let ahead = way.iter().map(|at| at.x).fold(0.0, f32::max);
     assert!((110.0..175.0).contains(&ahead), "he went {ahead} ahead");
+    let cell = Vec2::new(126.0, -218.0) / 21.0;
+    let cells = way.windows(2).filter(|pair| (pair[1] - pair[0]).distance(cell) < 0.1).count();
+    assert_eq!(cells, 21, "the final cell must move before exit speed applies: {way:?}");
     // On every second tick he waits on his cell.
     let waits = way.windows(2).filter(|pair| (pair[1] - pair[0]).length() < 0.5).count();
     assert!(waits > 14, "he glided and did not step: {waits} waits");
+}
+
+#[test]
+fn a_single_step_flight_moves_before_it_stops() {
+    use ambition_platformer2d::entity_catalog::{MoveEventKind, ParamValue};
+    let (mut app, body, _) = alone_on_the_stage(PCA);
+    let mut spec = app.world().get::<ActorMoveset>(body).unwrap().0.move_for_verb("special_up").unwrap().clone();
+    spec.events.retain_mut(|event| {
+        let MoveEventKind::Effect(effect) = &mut event.kind else { return false };
+        if effect.key != "smash.flight" {
+            return false;
+        }
+        effect.params = ParamValue::parse(r#"{"legs": [{"way": [(0.0, -8.0)], "seconds": 0.016666668}]}"#).unwrap();
+        true
+    });
+    app.world_mut().entity_mut(body).insert(MovePlayback::new(std::sync::Arc::new(spec), 1.0));
+    for _ in 0..20 {
+        app.update();
+        let kin = app.world().get::<ae::BodyKinematics>(body).unwrap();
+        if kin.vel.y < -400.0 {
+            let start = kin.pos;
+            app.update();
+            let end = app.world().get::<ae::BodyKinematics>(body).unwrap();
+            assert!((start.y - end.pos.y - 8.0).abs() < 0.01, "{start:?} to {:?}", end.pos);
+            assert_eq!(end.vel, Vec2::ZERO);
+            return;
+        }
+    }
+    panic!("the flight did not take its step");
 }
 
 /// Where Mallory ends, with the stick held one way until the crossing and

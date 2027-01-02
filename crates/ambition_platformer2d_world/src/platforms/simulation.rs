@@ -26,7 +26,6 @@ pub fn install_moving_platform_simulation(app: &mut App, schedule: impl Schedule
             advance_moving_platforms
                 .run_if(any_moving_platforms)
                 .in_set(MovingPlatformsAdvanced),
-            crate::cabins::move_barriers,
             retire_stale_composed_solids,
         )
             .chain()
@@ -102,7 +101,11 @@ fn any_moving_platforms(rooms: Query<&MovingPlatformSet, With<RoomInstanceRoot>>
 fn advance_moving_platforms(
     time: Res<ambition_time::WorldTime>,
     mut rooms: Query<
-        (&LiveRoomInstance, &mut MovingPlatformSet, Option<&ae::RoomGeometry>, Option<&ExternalLiftRiders>),
+        (
+            &LiveRoomInstance, &mut MovingPlatformSet, Option<&ae::RoomGeometry>,
+            Option<&ExternalLiftRiders>,
+            Option<&mut ambition_platformer2d_shared_tangle::feature_overlay::FeatureEcsWorldOverlay>,
+        ),
         With<RoomInstanceRoot>,
     >,
     riders: Query<
@@ -124,7 +127,7 @@ fn advance_moving_platforms(
     let dt = time.sim_dt();
     let default_policy = ae::crush::CrushPolicy::default();
     let policy = policy.as_deref().unwrap_or(&default_policy);
-    for (instance, mut platforms, geometry, external) in &mut rooms {
+    for (instance, mut platforms, geometry, external, overlay) in &mut rooms {
         // Empty sets must not receive a change tick: composed walls use it.
         if platforms.0.is_empty() {
             continue;
@@ -183,6 +186,9 @@ fn advance_moving_platforms(
                 *platform = before;
                 platform.update(step * accepted);
             }
+        }
+        if let Some(mut overlay) = overlay.filter(|overlay| !overlay.body_barriers.is_empty()) {
+            crate::cabins::move_barriers(&platforms, &mut overlay);
         }
     }
 }

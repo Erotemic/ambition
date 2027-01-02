@@ -1,6 +1,6 @@
 # Agent 4: engine, pictures, sound and speed
 
-**In hand:** items 1 and 2, graphics memory and the railway (no map file).
+**In hand:** items 1 to 5 and 13, graphics, railway and art inspection (no map file).
 
 **Result:** the game never stops drawing, each place has its own sky and sound, and
 the build and the tests are quick.
@@ -40,10 +40,6 @@ Sizes: S is hours, M is a day, L is more than a day.
 5. **Depth and edges of scenery** (P2, L; Jon 2026-12-15). First a blur value for each
    far layer (M). Then dressed edges on walls. See
    [silksong notes](../game/silksong-notes.md).
-6. **Colours for the areas on the other maps** (P2, S; Jon 2027-01-01). Only Art has
-   `tint` rows in `area_cards.ron`. Choose colours for the areas of each released
-   dimension. Put no icons of places on a map. See
-   [map drawings](../engine/map-drawings.md).
 7. **Weather for more places** (P2, M): the moor, the coves, and dry wind with dust in
    the West. Add the `in_rain` rows of the residents.
 8. **Background people from a seed** (P2, L), for one town first. See

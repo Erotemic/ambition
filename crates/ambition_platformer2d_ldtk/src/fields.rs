@@ -103,33 +103,30 @@ pub fn field_entity_ref(entity: &LdtkEntityInstance, name: &str) -> Option<Strin
     }
 }
 
-pub(super) fn parse_points(value: &str) -> Vec<ae::Vec2> {
-    value
-        .split(';')
-        .filter_map(|pair| {
-            let mut parts = pair.split(',').map(str::trim);
-            let x = parts.next()?.parse::<f32>().ok()?;
-            let y = parts.next()?.parse::<f32>().ok()?;
-            Some(ae::Vec2::new(x, y))
-        })
-        .collect()
-}
-
-/// The waits of a `points` value: `x,y,seconds` makes a mover stand at that
-/// point. An index counts the points that [`parse_points`] keeps.
-pub(super) fn parse_path_stops(value: &str) -> Result<Vec<ambition_platformer2d_core::PathStop>, String> {
+/// Read each point and its optional wait together. A missing point changes the route.
+pub(super) fn parse_points(
+    value: &str,
+    allow_wait: bool,
+) -> Result<(Vec<ae::Vec2>, Vec<ambition_platformer2d_core::PathStop>), String> {
+    let mut points = Vec::new();
     let mut stops = Vec::new();
-    let mut point = 0;
-    for pair in value.split(';').filter(|pair| !parse_points(pair).is_empty()) {
-        if let Some(wait) = pair.split(',').nth(2).map(str::trim) {
-            let seconds = wait
-                .parse::<f32>()
-                .map_err(|_| format!("the wait of the point `{}` must be a number of seconds", pair.trim()))?;
-            stops.push(ambition_platformer2d_core::PathStop { point, seconds });
+    if !value.trim().is_empty() {
+        for (point, pair) in value.split(';').enumerate() {
+            let mut parts = pair.split(',').map(str::trim);
+            let bad = || format!("invalid point {} `{}`", point + 1, pair.trim());
+            let mut number = || parts.next()?.parse::<f32>().ok().filter(|v| v.is_finite());
+            points.push(ae::Vec2::new(number().ok_or_else(bad)?, number().ok_or_else(bad)?));
+            if let Some(wait) = parts.next() {
+                if !allow_wait || parts.next().is_some() {
+                    return Err(bad());
+                }
+                let seconds = wait.parse::<f32>().ok().filter(|v| v.is_finite())
+                    .ok_or_else(|| format!("the wait of the point `{}` must be a number of seconds", pair.trim()))?;
+                stops.push(ambition_platformer2d_core::PathStop { point, seconds });
+            }
         }
-        point += 1;
     }
-    Ok(stops)
+    Ok((points, stops))
 }
 
 pub(super) fn parse_path_mode(value: &str) -> ambition_platformer2d_core::KinematicPathMode {
@@ -142,19 +139,20 @@ pub(super) fn parse_path_mode(value: &str) -> ambition_platformer2d_core::Kinema
 
 pub(super) fn parse_optional_path(
     entity: &LdtkEntityInstance,
-) -> Option<ambition_platformer2d_core::KinematicPath> {
-    let points = parse_points(&field_string(entity, "path_points").unwrap_or_default());
+) -> Result<Option<ambition_platformer2d_core::KinematicPath>, String> {
+    let (points, stops) = parse_points(&field_string(entity, "path_points").unwrap_or_default(), true)
+        .map_err(|fault| format!("field `path_points`: {fault}"))?;
     if points.len() < 2 {
-        return None;
+        return Ok(None);
     }
-    Some(ambition_platformer2d_core::KinematicPath {
+    Ok(Some(ambition_platformer2d_core::KinematicPath {
         points,
         speed: field_f32(entity, "path_speed").unwrap_or(100.0),
         mode: parse_path_mode(
             &field_string(entity, "path_mode").unwrap_or_else(|| "PingPong".to_string()),
         ),
-        start_offset_seconds: 0.0, stops: Vec::new(),
-    })
+        start_offset_seconds: 0.0, stops,
+    }))
 }
 
 pub(super) fn parse_pickup_kind(value: &str) -> ambition_platformer2d_world::rooms::PickupKind {

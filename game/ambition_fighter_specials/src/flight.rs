@@ -539,7 +539,34 @@ pub(crate) fn fly(
         return;
     }
     for (entity, mut flight, mut kin, facts, control, room, playback, (combat, mut motion, mut effects)) in &mut bodies {
-        let Some(mut playback) = playback.filter(|playback| playback.instance == flight.instance && !facts.tumbling) else {
+        // Combat runs after movement. One tick past the last leg, the shared
+        // motion system has resolved the last step against the room.
+        if flight.leg as usize == flight.params.legs.len() && !facts.tumbling && !combat.is_in_hitstun() {
+            if combat.hitstop_timer > 0.0 {
+                continue;
+            }
+            let params = &flight.params;
+            if playback.as_ref().is_none_or(|move_| move_.instance == flight.instance) {
+                let leg = params.legs.last().expect("a flight has a leg");
+                let last = leg.at(1.0);
+                let before = leg.at(0.9);
+                let speed = ae::Vec2::new((last.0 - before.0) * flight.side, last.1 - before.1) / (leg.seconds * 0.1);
+                let speed = ae::Vec2::from_angle(flight.turn).rotate(speed);
+                motion.steer(&mut kin, |_| if params.leave_speed > 0.0 {
+                    speed.normalize_or(ae::Vec2::NEG_Y) * params.leave_speed
+                } else {
+                    speed * params.keeps
+                });
+                motion.set_gravity_modifier(&mut effects, 1.0, 0.0);
+                motion.hold_velocity(0.0);
+                if let Some(mut playback) = playback.filter(|_| params.ends_move) {
+                    cancel_move_playback(&mut commands, entity, &mut playback, MoveEnd::Interrupted);
+                }
+            }
+            commands.entity(entity).try_remove::<Flight>();
+            continue;
+        }
+        let Some(mut playback) = playback.filter(|playback| playback.instance == flight.instance && !facts.tumbling && !combat.is_in_hitstun()) else {
             if let Some(effect) = flight.params.on_struck.as_ref().filter(|_| combat.is_in_hitstun() || facts.tumbling) {
                 actions.write(carried(entity, effect, flight.instance));
             }
@@ -631,25 +658,8 @@ pub(crate) fn fly(
         }
         flight.leg += 1;
         flight.t = 0.0;
-        match params.legs.get(flight.leg as usize) {
-            Some(next) => flight.side = side_of(next, &playback, ahead),
-            None => {
-                let last = leg.at(1.0);
-                let before = leg.at(0.9);
-                let speed = ae::Vec2::new((last.0 - before.0) * flight.side, last.1 - before.1) / (leg.seconds * 0.1);
-                let speed = ae::Vec2::from_angle(flight.turn).rotate(speed);
-                motion.steer(&mut kin, |_| if params.leave_speed > 0.0 {
-                    speed.normalize_or(ae::Vec2::NEG_Y) * params.leave_speed
-                } else {
-                    speed * params.keeps
-                });
-                motion.set_gravity_modifier(&mut effects, 1.0, 0.0);
-                motion.hold_velocity(0.0);
-                if params.ends_move {
-                    cancel_move_playback(&mut commands, entity, &mut playback, MoveEnd::Interrupted);
-                }
-                commands.entity(entity).try_remove::<Flight>();
-            }
+        if let Some(next) = params.legs.get(flight.leg as usize) {
+            flight.side = side_of(next, &playback, ahead);
         }
     }
 }

@@ -368,7 +368,9 @@ pub struct RoomMetadata {
 
 impl RoomMetadata {
     pub fn is_empty(&self) -> bool {
-        self.biome.is_none()
+        self.camera_policy.is_none()
+            && self.view_frame.is_none()
+            && self.biome.is_none()
             && self.music_track.is_none()
             && self.fight_music_track.is_none()
             && self.ambient_profile.is_none()
@@ -415,6 +417,8 @@ impl RoomMetadata {
             }
         }
         let mut out = Vec::new();
+        differ(&mut out, "camera_policy", &self.camera_policy, &other.camera_policy);
+        differ(&mut out, "view_frame", &self.view_frame, &other.view_frame);
         differ(&mut out, "biome", &self.biome, &other.biome);
         differ(&mut out, "music_track", &self.music_track, &other.music_track);
         differ(&mut out, "fight_music_track", &self.fight_music_track, &other.fight_music_track);
@@ -446,6 +450,9 @@ impl RoomMetadata {
         }
         if self.view_frame.is_none() {
             self.view_frame = other.view_frame;
+        }
+        if self.camera_policy.is_none() {
+            self.camera_policy = other.camera_policy;
         }
         if self.biome.is_none() {
             self.biome = other.biome;

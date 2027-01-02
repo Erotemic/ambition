@@ -359,7 +359,7 @@ pub(crate) fn advance(world: &mut World) {
     let tick = world.resource::<SimTick>().0;
     let minute = crate::law::report_minute(world.resource(), world.get_resource());
     let mut ledger = world.resource_mut::<LawLedger>();
-    ledger.rows.settle(tick);
+    ledger.settle(tick);
     ledger
         .sentences
         .retain(|_, write| tick.saturating_sub(write.tick) < 180);
@@ -413,9 +413,8 @@ pub(crate) fn advance(world: &mut World) {
         if matches!(p.phase, Phase::Told | Phase::Wanted)
             && law.forget_hours > 0
             && ledger
-                .last
-                .get(&(name.clone(), who.as_str().to_owned()))
-                .is_some_and(|since| minute - *since >= 60 * i64::from(law.forget_hours))
+                .last_minute(&(name.clone(), who.as_str().to_owned()))
+                .is_some_and(|since| minute - since >= 60 * i64::from(law.forget_hours))
         {
             close(world, &case, at, "forgotten");
             continue;

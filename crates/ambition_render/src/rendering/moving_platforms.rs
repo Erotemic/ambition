@@ -495,6 +495,7 @@ pub fn platforms_or_their_visuals(
 /// change detection and cannot double-spawn during a rollback resimulation.
 pub(super) fn sync_moving_platform_visuals(
     mut commands: Commands,
+    reach: Option<Res<super::far_art::WideRoomReach>>,
     active_session: Option<Res<ActiveSessionScope>>,
     // Each live room's geometry and its platforms, off its own root: a
     // platform is placed by the geometry of the room that holds it.
@@ -547,13 +548,23 @@ pub(super) fn sync_moving_platform_visuals(
     presented.0.retain(|(room, index), _| {
         live.iter().any(|(at, _, platforms, _)| at == room && *index < platforms.len())
     });
-    let drawn_at: Vec<Vec<ae::Vec2>> = live
+    let drawn_at: Vec<Vec<Option<ae::Vec2>>> = live
         .iter()
-        .map(|(room, _, platforms, _)| {
+        .map(|(room, world, platforms, _)| {
             platforms
                 .iter()
                 .enumerate()
                 .map(|(index, platform)| {
+                    if is_hidden(platform) {
+                        return None;
+                    }
+                    if let Some(reach) = reach.as_deref().filter(|reach| !reach.views.is_empty()) {
+                        let x = world_to_bevy(world, platform.pos, 0.0).x;
+                        let half = platform.size.max_element() * 0.5;
+                        if !reach.holds_span(*room, x - half, x + half) {
+                            return None;
+                        }
+                    }
                     // A platform that moves more than its own size in a tick
                     // jumped (a loop wrapping round): drawn as a jump.
                     let leap = platform.size.max_element() * 3.0;
@@ -562,7 +573,7 @@ pub(super) fn sync_moving_platform_visuals(
                         .entry((*room, index))
                         .or_insert_with(|| ambition_sim_view::PresentedPose::at(platform.pos, tick));
                     pose.follow(platform.pos, tick, leap, phase, interpolate);
-                    pose.presented()
+                    Some(pose.presented())
                 })
                 .collect()
         })
@@ -579,9 +590,10 @@ pub(super) fn sync_moving_platform_visuals(
     for (entity, visual, mut transform, mut binding, animator, panel) in &mut existing {
         let found = live.iter().position(|(room, ..)| *room == visual.room).and_then(|slot| {
             let (_, world, platforms, air_x) = live[slot];
-            platforms.get(visual.index).filter(|platform| !is_hidden(platform)).map(|platform| (slot, world, platform, air_x))
+            let at = (*drawn_at[slot].get(visual.index)?)?;
+            Some((slot, world, &platforms[visual.index], air_x, at))
         });
-        let Some((slot, world, platform, air_x)) = found else {
+        let Some((slot, world, platform, air_x, at)) = found else {
             commands.entity(entity).despawn();
             continue;
         };
@@ -598,7 +610,7 @@ pub(super) fn sync_moving_platform_visuals(
                 continue;
             };
             geared.insert((slot, visual.index, nth));
-            let place = gear_place(world, look, gear, platform, drawn_at[slot][visual.index]);
+            let place = gear_place(world, look, gear, platform, at);
             if *transform != place {
                 *transform = place;
             }
@@ -622,28 +634,29 @@ pub(super) fn sync_moving_platform_visuals(
             commands.entity(entity).remove::<VesselPanel>();
         }
         drawn[slot][visual.index][usize::from(visual.front)] = true;
+        let mut place = *transform;
         match (sheet.zip(layer), animator) {
             (Some(((_, look, _), (row, z))), Some(mut animator)) => {
-                transform.translation = world_to_bevy(world, sheet_point(platform, drawn_at[slot][visual.index]), z);
+                place.translation = world_to_bevy(world, sheet_point(platform, at), z);
                 if let Some((up, turn)) = hum_offset(look, platform, mended, tick) {
-                    transform.translation.y += up;
-                    transform.rotation = Quat::from_rotation_z(turn);
+                    place.translation.y += up;
+                    place.rotation = Quat::from_rotation_z(turn);
                 }
                 // A loop: no move plays a platform's row, so nothing ends it.
                 let form = platform.form();
                 let walk = platform.walks();
                 let row = walk.or(form.map(|form| form.row.as_str())).unwrap_or(row);
                 let flight = look.flies.as_ref().and_then(|flight| flight.shoes.as_ref())
-                    .zip(platform.walked(drawn_at[slot][visual.index].x))
+                    .zip(platform.walked(at.x))
                     .map(|(shoes, gone)| shoes.row(row, gone));
                 let row = flight.map_or(row, |(pose, _)| pose);
                 if walk.is_some() {
-                    transform.translation.z = PASSING_LAYER_Z;
-                    transform.translation.y += flight_lift(look, platform, drawn_at[slot][visual.index].x);
+                    place.translation.z = PASSING_LAYER_Z;
+                    place.translation.y += flight_lift(look, platform, at.x);
                 }
                 animator.request_loop([row], ambition_sprite_sheet::character::CharacterAnim::Walk);
                 let rolled = |rolls: f32| {
-                    let gone = drawn_at[slot][visual.index].x / sheet_scale(look, platform).max(f32::EPSILON);
+                    let gone = at.x / sheet_scale(look, platform).max(f32::EPSILON);
                     // A mirrored wheel turns the other way.
                     let way = if is_mirrored(look, platform) { -1.0 } else { 1.0 };
                     (way * gone / rolls).rem_euclid(1.0)
@@ -660,10 +673,10 @@ pub(super) fn sync_moving_platform_visuals(
                 );
             }
             _ => {
-                transform.translation = world_to_bevy(world, drawn_at[slot][visual.index], BACK_LAYER_Z);
+                place.translation = world_to_bevy(world, at, BACK_LAYER_Z);
                 // A plank turns; world +y is down and Bevy's is up, so the
                 // turn is mirrored.
-                transform.rotation = Quat::from_rotation_z(-platform.angle());
+                place.rotation = Quat::from_rotation_z(-platform.angle());
                 if let Some(mut frame) = scene.plain_frame(entity) {
                     let size = Some(Vec2::new(platform.size.x, platform.size.y));
                     if frame.raster.custom_size != size {
@@ -671,10 +684,14 @@ pub(super) fn sync_moving_platform_visuals(
                     }
                     PreparedSpriteFrame::bind_changes(&frame, binding.sprite, binding.anchor);
                 } else if let Some(mut sprite) = binding.sprite {
-                    sprite.custom_size = Some(Vec2::new(platform.size.x, platform.size.y));
+                    let size = Some(Vec2::new(platform.size.x, platform.size.y));
+                    if sprite.custom_size != size {
+                        sprite.custom_size = size;
+                    }
                 }
             }
         }
+        transform.set_if_neq(place);
     }
 
     // Spawning needs a session scope; retiring does not, so a mid-frame
@@ -688,9 +705,7 @@ pub(super) fn sync_moving_platform_visuals(
         // Stamped with its room: the room's retirement and render band take it.
         let session_scope = session_scope.in_room(Some(room));
         for (index, platform) in platforms.iter().enumerate() {
-            if is_hidden(platform) {
-                continue;
-            }
+            let Some(at) = drawn_at[slot][index] else { continue };
             if let Some((kind, look, asset)) = sheet_of(platform) {
                 for front in [false, true] {
                     let Some((_, z)) = look_layer(look, front).filter(|_| !drawn[slot][index][usize::from(front)]) else {
@@ -710,7 +725,7 @@ pub(super) fn sync_moving_platform_visuals(
                         (
                             PreparedSpriteFrame { raster: sprite, anchor }.with_plane(),
                             animator,
-                            Transform::from_translation(world_to_bevy(world, sheet_point(platform, drawn_at[slot][index]), z)),
+                            Transform::from_translation(world_to_bevy(world, sheet_point(platform, at), z)),
                             Name::new(format!("Moving platform {index}: {} ({kind}{layer})", platform.name)),
                             MovingPlatformVisual { room, index, sheet: Some(kind.to_string()), front, gear: None },
                             super::actors::BoundSpriteQuality::of(asset),
@@ -738,7 +753,7 @@ pub(super) fn sync_moving_platform_visuals(
                         (
                             PreparedSpriteFrame { raster: sprite, anchor }.with_plane(),
                             animator,
-                            gear_place(world, look, gear, platform, drawn_at[slot][index]),
+                            gear_place(world, look, gear, platform, at),
                             Name::new(format!("Moving platform {index}: {} ({} {nth})", platform.name, gear.sheet)),
                             MovingPlatformVisual { room, index, sheet: Some(kind.to_string()), front: false, gear: Some(nth) },
                             super::actors::BoundSpriteQuality::of(asset),
@@ -766,7 +781,7 @@ pub(super) fn sync_moving_platform_visuals(
                     PreparedSpriteFrame::centered(sprite).with_plane(),
                     Transform::from_translation(world_to_bevy(
                         world,
-                        drawn_at[slot][index],
+                        at,
                         BACK_LAYER_Z,
                     ))
                     .with_rotation(Quat::from_rotation_z(-platform.angle())),
@@ -878,6 +893,25 @@ mod tests {
             .collect();
         rows.sort_by_key(|(index, _)| *index);
         rows
+    }
+
+    #[test]
+    fn the_last_view_to_leave_a_platform_releases_its_picture() {
+        use ambition_platformer2d_shared_tangle::camera_layers::{Reach, WideRoomReach};
+        let mut app = app_with_platforms(vec![platform("train", 640.0)]);
+        let view = Reach { room: LiveRoomInstance::ACTIVATION, x: 0.0, half: 3000.0 };
+        app.insert_resource(WideRoomReach {
+            views: vec![Reach { x: 10000.0, ..view }, view],
+            portal: false,
+        });
+        app.update();
+        assert_eq!(visuals(&mut app).len(), 1);
+        app.world_mut().resource_mut::<WideRoomReach>().views.pop();
+        app.update();
+        assert!(visuals(&mut app).is_empty());
+        app.world_mut().resource_mut::<WideRoomReach>().views.push(view);
+        app.update();
+        assert_eq!(visuals(&mut app).len(), 1);
     }
 
     /// A platform is drawn where it is this frame, between its ticks, as a

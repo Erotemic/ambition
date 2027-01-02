@@ -1,6 +1,6 @@
 # Agent 5: engine, simulation, scripts and release
 
-**In hand:** agent 3 generated character tests and item 2 (no map file).
+**In hand:** agent 3 rollback and generated character tests, items 2, 4 and 5, including shared place types (no map file).
 
 **Result:** a save opens where it was made, an author can direct a scene from
 scripts, and a friend can get a build.
@@ -19,10 +19,6 @@ Sizes: S is hours, M is a day, L is more than a day.
 2. **Payments and fines** (P2, S to M each): a rewind gives back a fine that never
    expires; two seats can buy the last item of a panel; two equal reports become one.
    See [triage](../triage/README.md).
-3. **Small faults** (P2, S each): a malformed point of a path is skipped in silence;
-   `holding_row` stands a crouched talker up; a second level of an area can lose its
-   camera rule, because `RoomMetadata` copies some fields by hand. Read each one in the
-   source first.
 
 ## Scripts and scenes
 
@@ -65,6 +61,13 @@ Sizes: S is hours, M is a day, L is more than a day.
 
 ## Requests
 
+- **Red rollback tests in `app_it`** (from agent 3, 2027-01-02; measured at `41efb59725`, not caused by combat work).
+  `BuiltFromSave` (`durable_horizon.rs`, from `cbcfce3db3`) is on a simulated entity and is not registered, derived or
+  waived. 11 tests of `rollback_coverage` and
+  `rollback_exit_oracle::combat_equipment_switch_and_breakable_survive_forced_rollback_identically` name it.
+  `every_mutable_ambition_resource_in_the_shipped_composition_is_accounted` names `WideRoomReach`.
+  `rollback_lifecycle_reset::a_cross_room_checkpoint_resume_stays_checksum_clean`: the resume stays in
+  `combat_calibration_lab` and does not go to `alien_moon_flats`. The cause is not known.
 - **Red tests of the generated characters** (from agent 3, 2027-01-02; they were red before the cleanup of
   that drawing). In the sprite renderer, `tests/test_chargen_*.py`: `shoulder_saddle` (16; `LimbProfile` has no
   `shoulder_saddle` now), `hairdesign` (2), `workwear` (2), `face_identity`, `facial_features`, `midface` and

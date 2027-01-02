@@ -178,7 +178,7 @@ pub(super) fn convert_damage_volume(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmiss
         let trimmed = value.trim();
         (!trimmed.is_empty()).then(|| trimmed.to_string())
     });
-    let inline_motion = parse_optional_path(entity).map(|mut path| {
+    let inline_motion = parse_optional_path(entity)?.map(|mut path| {
         path.points = offset_points(path.points, offset);
         path
     });
@@ -243,7 +243,8 @@ pub(super) fn convert_damage_volume(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmiss
 pub(super) fn convert_surface_chain(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, String> {
     let (entity, name, _min, _size) = ctx.parts();
     let points = offset_points(
-        parse_points(&field_string(entity, "points").unwrap_or_default()),
+        parse_points(&field_string(entity, "points").unwrap_or_default(), false)
+            .map_err(|fault| format!("SurfaceChain `{name}` field `points`: {fault}"))?.0,
         ctx.offset,
     );
     let closed = field_bool(entity, "closed").unwrap_or(false);
@@ -477,7 +478,9 @@ pub(super) fn convert_kinematic_path(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmis
     let (entity, name, min, size) = ctx.parts();
     let offset = ctx.offset;
     let route = field_string(entity, "points").unwrap_or_default();
-    let points = offset_points(parse_points(&route), offset);
+    let (points, stops) = parse_points(&route, true)
+        .map_err(|fault| format!("KinematicPath `{name}` field `points`: {fault}"))?;
+    let points = offset_points(points, offset);
     if points.len() < 2 {
         return Err("KinematicPath requires at least two points".to_string());
     }
@@ -501,7 +504,7 @@ pub(super) fn convert_kinematic_path(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmis
             .or_else(|| field_f32(entity, "start_offset"))
             .unwrap_or(0.0)
             .max(0.0),
-        stops: parse_path_stops(&route).map_err(|fault| format!("KinematicPath `{name}` field `points`: {fault}"))?,
+        stops,
     };
     ambition_platformer2d_core::PreparedPath::prepare(&path)
         .map_err(|fault| format!("KinematicPath `{name}` fields `points`/`speed`/`start_offset_seconds`: {fault}"))?;

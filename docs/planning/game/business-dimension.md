@@ -174,25 +174,6 @@ dojo. The developer's flag tools can set it. His conference look has no room.
 
 ## Next
 
-- **The front of Sybil & Associates must look as good as its inside** (Jon, 2026-12-27). Read from source: `associates_front`
-  (`targets/props/business_associates_props.py` in the sprite renderer) is flat colour with no outline: five storeys of eleven equal windows,
-  and a ground floor of closed blinds. The rooms use the ink pen (`T`, `p.shape` with a shade and a lit edge), brass, panels and borrowed furniture.
-  - Draw it again with that pen, in the same frame and on the same walk lines: the roof at 480, the canopy at 1216 (x 1100 to 1380), the door at
-    x 1200 to 1280, and the street at 1344. `associates.py` stands ledges on them, so no ledge moves.
-  - From the ground up: a base of dark plum stone in blocks; brass and glass double doors under a deep marigold canopy with a scalloped edge, brass rods and two
-    sconces (`_sconce`); two shop windows that show the lobby's own drapes, plants and lamp (`_window`, `_borrowed`); above them pilasters with
-    capitals in line with the bays, belt courses with a shadow, and a deep bracketed cornice (`_cornice`).
-  - Make three kinds of window, not one: arched on the first storey, plain in the middle, small and paired under the cornice. Vary drapes,
-    blinds, a plant and a lamp by window. Follow the rule of [painted windows](../../authoring/level-design-guide.md#windows).
-  - The firm is discreet: no new sign, no words, and no person in the picture. The mark over the door stays.
-  - Then give the same pen to `associates_roof_hut`, `associates_fire_escape`, the frame of the billboard (its words stay) and `lane_brokerage`,
-    or they will look like another game beside it.
-  - Done when a still of the lane and one of the lobby, side by side at the player's camera, look like one building.
-- **The desk bell of Surprise Supplies** (Jon, 2026-12-27: "Probably should just be reusing those props"). `counter` in
-  `business_supply_props.py` draws its own bell from two flat ovals. The good one is in `reception` of `business_associates_props.py` (its comment starts "The bell").
-  - Move that code to `_furniture.py` as `desk_bell(p, x, foot)`, beside `chain`. Draw it in both places, at the same size to the counter. In
-    `counter` it replaces the four calls about x 150, with its foot on the counter's top (y 29).
-  - Then look at the desk of the Grand Hotel and use the same bell there if its own is worse. Publish the counter, and see that the reception did not change.
 - **More of Sybil** from Jon's concept sheets: faceted gold masks and copies
   of herself as magic, not as an idle gesture (Jon, 2026-12-26: "the mask is
   not something I'm super into as like a gesture that she does"); a set of

@@ -1,6 +1,6 @@
 # Agent 3: cast and combat
 
-**In hand:** item 2, the front of Sybil & Associates and the desk bell. Map file: `business.ldtk`, two door zones of the lane only.
+**In hand:** item 3, attack poses (no map file).
 
 **Result:** each character on a route can fight, sit, walk and sound like
 itself, and a player can read each blow.
@@ -16,10 +16,6 @@ each art change: about 1 minute for a target, 3 at most.
 
 ## Characters on the routes
 
-2. **The front of Sybil & Associates, and one desk bell** (P1, M; Jon 2026-12-27).
-   The front is flat colour with equal windows. The full specification is in
-   [Business](../game/business-dimension.md). Put the bell in `_furniture.py` and use
-   it in both shops. The ledges do not move.
 3. **Attack poses** (P2, M). These strike while they stand still: the Curator first,
    then Lucy, Genghis Can, the Pulse Voyager captain, the General and the Architect.
 4. **The swipe of the void star** (P2, S). It has a strike and no picture of it. Remove

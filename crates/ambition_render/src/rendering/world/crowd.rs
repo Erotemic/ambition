@@ -4,7 +4,7 @@ use ambition_platformer2d_world::game_look::CrowdLook;
 use ambition_sprite_sheet::character::CharacterSpriteAsset;
 
 #[derive(Component)]
-pub(super) struct PresentedCrowd;
+pub struct PresentedCrowd;
 
 // Each color occurs once per round. For a given color, the odd step
 // visits each mask once before it repeats, for any number of low bits.

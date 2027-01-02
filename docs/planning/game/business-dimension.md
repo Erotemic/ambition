@@ -133,8 +133,8 @@ with no top in sight. It is a landmark there and not a room yet.
 | `npc_business_records_clerk` | Marguerite Pell | Records | Eleven years on Form 27-B; still inside, processing the strike notices. |
 | `npc_business_professor` | Gail Margin | college | Professor of Synergy. |
 | `patent_troll` | Patent Troll | plaza | The bridge troll in a suit. He claims the road to Records with a rubber stamp. Refuse to pay and he fights (`patent_troll_litigant`). |
-| `npc_sybil` | Sybil | her office, top floor | The owner. Her look is design A of Jon's concept sheets (2026-12-26): full curls, gold rings, a violet top with one gold stripe. Drawn by the sprite tools' `experiments/sybil_chargen`. |
-| `npc_sybil_*` | by their jobs | all of Sybil & Associates | Ten associates, and the one in the tank. Each one is her in other clothes (`form_of: npc_sybil`). No one says so and nothing explains it. |
+| `npc_sybil` | Sybil | her office, top floor | The owner. Her look is design A of Jon's concept sheets (2026-12-26): full curls, gold rings, a top with one gold stripe (violet at first; burnt orange since 2027-01-01, Jon: "not purple"). Drawn by the sprite tools' `sybil_v2.py`. |
+| `npc_sybil_*` | by their jobs | all of Sybil & Associates | Ten associates, and the one in the tank. Each one is her in other clothes (`form_of: npc_sybil`). Since 2027-01-01 they are her own drawing in a disguise (`sybil_associates.py`), and Smash skins. No one says so and nothing explains it. |
 | `npc_ninja_shadow_oni_leader_business` | Mr. Zorlack | Surprise Supplies, then Slop Solutions | He at work: all of his ceremonial garb, a red tie on top of it, and brown dress shoes for his sandals (Jon, 2026-12-27). His sword is in its scabbard at his hip. `form_of: npc_ninja_shadow_oni_leader`, drawn by the same module. |
 | `npc_ninja_shadow_oni_leader_conference` | Mr. Zorlack (Conference Badge) | nowhere yet | His office look with a badge on a lanyard, for a conference; not worn in his office (Jon, 2026-12-27). |
 | `npc_business_janet` | Janet | Surprise Supplies | The office, and the birthdays. Zorlack's friend to be. |

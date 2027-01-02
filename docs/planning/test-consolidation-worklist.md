@@ -237,11 +237,6 @@ These groups look removable by name or size. They are not.
 
 | Do | Tests | Lines | Why | What still covers it | Sure |
 |---|---|---:|---|---|---:|
-| delete | `tests/the_stage_kills.rs`: `the_shell_boots_onto_the_authored_stage` | 17 | Its name says "the authored stage", but it asserts only that a router exists. | `the_demo_opens_on_select_and_the_battle_starts_when_players_lock_in` (`tests/the_stage_kills.rs`) | 95% |
-| delete | `tests/the_limit_fills_at_the_rate_it_authors.rs`: `probe_how_long_the_limit_takes` | 99 | Print-only, ignored, 99 lines. | `blocking_alone_can_fill_a_meter_the_clock_cannot` (`limit/tests.rs`) | 88% |
-| delete | `tests/the_repertoire_gets_used.rs`: `probe_repertoire_by_rung` | 45 | Print-only, ignored. | `ladder_rig` measures the rungs | 88% |
-| delete | `tests/the_stage_kills.rs`: `probe_where_bodies_are_before_the_match_settles`, `probe_when_the_mirror_breaks` | 119 | Print-only, ignored. | `two_cpus_wearing_one_character_stop_being_a_perfect_reflection` (`tests/the_stage_kills.rs`) | 88% |
-| share fixture | `tests/the_host_omits_only_what_the_game_does_not_use.rs`: `the_host_omits_only_what_the_game_does_not_use` | 18 | The same file is in three demo apps; three names differ. | One function `assert_host_omits_only_unused(app, profile, mode)` in the engine test support | 85% |
 | delete | `src/tools/ladder_rig.rs`: `a_row_cannot_be_significant_in_the_direction_it_does_not_report`, `mirroring_twice_is_the_original_bout`, `a_mirrored_pair_cancels_a_pure_seat_effect` | 74 | Tests of a statistics tool: one fixture is used two times, and the mirror is proved three times. | `a_paired_row_takes_its_word_from_the_pairs_not_the_pool` (`tools/ladder_rig.rs`), `mirroring_a_bout_swaps_every_per_seat_reading` (`tools/ladder_rig.rs`), `a_pair_decided_only_by_the_seat_reduces_to_even` (`tools/ladder_rig.rs`) | 80% |
 | delete | `tests/the_stage_kills.rs`: `the_worlds_edge_sits_within_a_launch_of_the_platform` | 26 | Pure geometry of the content crate in an app binary. | `a_launched_fighter_is_taken_by_the_world_and_spends_a_stock` (`tests/the_stage_kills.rs`) | 80% |
 | share fixture | `tests/smash_it_sync.rs`: `every_integration_source_is_included_in_the_aggregate` | 28 | See the content row. | One helper | 80% |

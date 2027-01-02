@@ -46,7 +46,7 @@
 use ambition_boss_special_port::{DrawnRow, DrawnRowPort};
 use ambition_combat_port::{
     BodyLine, BodyLinePort, BodySound, BodySoundPort, Burst, BurstPort, CuePort, Dismiss, DismissPort, Effect, EffectPort, FoesPort,
-    HoldCourse, HoldCoursePort, Place, SpeechBubble, SpeechBubblePort, StatusTickPort,
+    HoldCourse, HoldCoursePort, Where, SpeechBubble, SpeechBubblePort, StatusTickPort,
 };
 use crate::cues::{self, cue};
 use ambition_extension_sdk::{native_module, 
@@ -375,7 +375,7 @@ pub const GREAT_VOLLEY_FX: &str = "great_seal_volley";
 fn volley_of(fx: &str, from: Vec2, to: Vec2) -> Effect {
     let way = to - from;
     Effect {
-        at: Place::World(from.midpoint(to).into()),
+        at: Where::World(from.midpoint(to).into()),
         fx: fx.into(),
         scale: way.length() / (FX_WORLD * VOLLEY_SPAN),
         angle: way.y.atan2(way.x),
@@ -429,13 +429,13 @@ fn perform(inv: &mut Invocation<'_>, errand: Errand) -> Result<(), Fault> {
     if let (true, Some(h)) = (tick.ofuda_hit, head) {
         let count = if great { 40 } else { 14 };
         if !great {
-            inv.submit::<EffectPort>(Effect { at: Place::World(h.into()), fx: SEAL_FX.into(), scale: SEAL_SCALE, angle: 0.0 })?;
+            inv.submit::<EffectPort>(Effect { at: Where::World(h.into()), fx: SEAL_FX.into(), scale: SEAL_SCALE, angle: 0.0 })?;
         }
         inv.submit::<BurstPort>(Burst { at: h.into(), count, speed: 240.0, color: PAPER, kind: "streak".into() })?;
     }
     inv.submit::<BodyLinePort>(BodyLine { anchor: tick.line })?;
     for cue in tick.sounds {
-        inv.submit::<BodySoundPort>(BodySound { cue: cue.into(), at: Place::World(at.into()) })?;
+        inv.submit::<BodySoundPort>(BodySound { cue: cue.into(), at: Where::World(at.into()) })?;
     }
     if tick.smoke {
         cue(inv, cues::SMOKE_BOMB, at, 1.0)?;
@@ -512,7 +512,7 @@ mod tests {
     fn her_volley_runs_from_her_hand_to_the_head() {
         for (from, to) in [(Vec2::new(100.0, 500.0), Vec2::new(400.0, 460.0)), (Vec2::new(900.0, 500.0), Vec2::new(650.0, 520.0))] {
             let fx = volley(from, to);
-            let Place::World(mid) = fx.at else { panic!("{:?}", fx.at) };
+            let Where::World(mid) = fx.at else { panic!("{:?}", fx.at) };
             let half = FX_WORLD * fx.scale * VOLLEY_SPAN / 2.0;
             let dir = Vec2::from_angle(fx.angle);
             assert!((Vec2::from(mid) - dir * half).distance(from) < 1e-3, "it starts off her hand: {fx:?}");

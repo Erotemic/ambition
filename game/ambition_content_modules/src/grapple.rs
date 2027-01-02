@@ -24,7 +24,7 @@
 
 use ambition_combat_port::{
     AimCastPort, AimHit, BodySound, BodySoundPort, Burst, BurstPort, HangOnRope, HangOnRopePort, HitMark, HitMarkPort,
-    LetGoOfRope, LetGoOfRopePort, MovementCooldown, MovementCooldownPort, Place, ReelInItem, ReelInItemPort,
+    LetGoOfRope, LetGoOfRopePort, MovementCooldown, MovementCooldownPort, Where, ReelInItem, ReelInItemPort,
     SetVelocity, SetVelocityPort, Strike, StrikeKnockback, StrikePort, StrikeVolume, WieldedUsePort, Wielder,
 };
 use ambition_extension_sdk::{Fault, Invocation, ModuleDescriptor, Port};
@@ -108,7 +108,7 @@ fn grapple(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         return Ok(());
     }
     let from = w.position;
-    let sound = BodySound { cue: SOUND.into(), at: Place::World(from) };
+    let sound = BodySound { cue: SOUND.into(), at: Where::World(from) };
     // A press on the rope lets go of it.
     if w.on_rope {
         inv.submit::<LetGoOfRopePort>(LetGoOfRope {})?;
@@ -133,7 +133,7 @@ fn grapple(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         Caught::Body(hit) => {
             let side = (hit.at[0] - from[0]) * w.frame_side[0] + (hit.at[1] - from[1]) * w.frame_side[1];
             inv.submit::<StrikePort>(Strike {
-                volume: StrikeVolume::Circle { at: Place::World(hit.at), radius: WHIP_RADIUS },
+                volume: StrikeVolume::Circle { at: Where::World(hit.at), radius: WHIP_RADIUS },
                 damage: WHIP_DAMAGE,
                 knockback: Some(StrikeKnockback { dir: if side >= 0.0 { -1.0 } else { 1.0 }, feel_scale: WHIP_TUG }),
             })?;
@@ -147,7 +147,7 @@ fn grapple(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     };
     if w.swept && hangs_from(&w, from, hit.at) {
         inv.submit::<HangOnRopePort>(HangOnRope { anchor: hit.at, ..ROPE })?;
-        return inv.submit::<HitMarkPort>(HitMark { at: Place::World(hit.at) });
+        return inv.submit::<HitMarkPort>(HitMark { at: Where::World(hit.at) });
     }
     let pull = wielded::unit_or_zero([hit.at[0] - from[0], hit.at[1] - from[1]]);
     inv.submit::<SetVelocityPort>(SetVelocity { velocity: [pull[0] * PULL_SPEED, pull[1] * PULL_SPEED] })?;
@@ -187,7 +187,7 @@ fn draw_line(inv: &mut Invocation<'_>, from: [f32; 2], to: [f32; 2]) -> Result<(
         let at = [from[0] * (1.0 - s) + to[0] * s, from[1] * (1.0 - s) + to[1] * s];
         inv.submit::<BurstPort>(Burst { at, count: 2, speed: 28.0, color: LINE_COLOR, kind: "spark".into() })?;
     }
-    inv.submit::<HitMarkPort>(HitMark { at: Place::World(to) })
+    inv.submit::<HitMarkPort>(HitMark { at: Where::World(to) })
 }
 
 #[cfg(test)]

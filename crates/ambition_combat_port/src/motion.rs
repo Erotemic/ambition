@@ -4,80 +4,14 @@
 //!
 //! A module sees only the first wall along its aim ([`crate::AimCastPort`]),
 //! so it cannot know where a transit ends.
-//! The ports after the transit take a [`Place`]: [`Place::Body`] is where the
+//! The ports after the transit take a [`Where`]: [`Where::Body`] is where the
 //! body is when the request is lowered. The transit port is lowered first in
-//! its phase, so `Place::Body` is the arrival.
+//! its phase, so `Where::Body` is the arrival.
 
 use ambition_extension_sdk::wire::{self, WireError, WireReader};
 use ambition_extension_sdk::{Port, PortKey, PortRole};
 
-/// Where a request happens.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Place {
-    /// A point in the world.
-    World([f32; 2]),
-    /// The body the invocation ran for, where it is when the request is
-    /// lowered: after a transit of this tick.
-    Body,
-}
-
-impl Place {
-    pub fn put(self, out: &mut Vec<u8>) {
-        match self {
-            Place::World(at) => {
-                wire::put_u8(out, 0);
-                wire::put_vec2(out, at);
-            }
-            Place::Body => wire::put_u8(out, 1),
-        }
-    }
-
-    pub fn read(r: &mut WireReader<'_>) -> Result<Place, WireError> {
-        match r.u8()? {
-            0 => Ok(Place::World(r.vec2()?)),
-            1 => Ok(Place::Body),
-            tag => Err(WireError::BadTag(tag)),
-        }
-    }
-
-    /// The point, given where the body is now.
-    pub fn resolve(self, body: [f32; 2]) -> [f32; 2] {
-        match self {
-            Place::World(at) => at,
-            Place::Body => body,
-        }
-    }
-}
-
-/// A script writes a world point as `[x, y]` and the body as `()`.
-impl ambition_extension_sdk::structure::Field<Place> for Place {
-    fn shape() -> ambition_extension_sdk::structure::Shape {
-        use ambition_extension_sdk::structure::{CaseShape, Shape};
-        Shape::Choice(vec![
-            CaseShape { name: "world", payload: Some(Shape::Vec2), script: "[x, y]: a point in the world" },
-            CaseShape { name: "body", payload: None, script: "(): the body the invocation ran for" },
-        ])
-    }
-    fn put(v: &Place, out: &mut Vec<u8>) {
-        v.put(out)
-    }
-    fn read(r: &mut WireReader<'_>) -> Result<Place, WireError> {
-        Place::read(r)
-    }
-    fn to_script(v: &Place) -> ambition_extension_sdk::script::ScriptValue {
-        use ambition_extension_sdk::script::ScriptValue;
-        match v {
-            Place::World(at) => <[f32; 2] as ambition_extension_sdk::structure::Field<[f32; 2]>>::to_script(at),
-            Place::Body => ScriptValue::Unit,
-        }
-    }
-    fn from_script(v: &ambition_extension_sdk::script::ScriptValue) -> Result<Place, String> {
-        match v {
-            ambition_extension_sdk::script::ScriptValue::Unit => Ok(Place::Body),
-            v => <[f32; 2] as ambition_extension_sdk::structure::Field<[f32; 2]>>::from_script(v).map(Place::World),
-        }
-    }
-}
+use crate::Where;
 
 /// The request port marker for a transit: the body moves at once along a
 /// line.
@@ -102,7 +36,7 @@ impl ambition_extension_sdk::structure::Field<Place> for Place {
 ///   path's readers): held on the body and made in the NEXT tick's carry
 ///   (`ambition_abilities::pending_transit`), so the readers see it then; a
 ///   body that has left its live room by then does not take it. A
-///   `Place::Body` asked beside it is still the departure; the arrival is
+///   `Where::Body` asked beside it is still the departure; the arrival is
 ///   the body on the next tick.
 /// * **Result** — every body with a movement law transits: the transit
 ///   authority moves each kind. A rule about which bodies an item moves is
@@ -212,13 +146,13 @@ impl Port for MovementCooldownPort {
 pub struct StrikePort;
 
 /// Where a strike hits.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum StrikeVolume {
     /// A circle of `radius` at `at`.
-    Circle { at: Place, radius: f32 },
+    Circle { at: Where, radius: f32 },
     /// The axis-aligned box that holds `from` and `to`, each side `pad`
     /// wider: what a body crossed from one point to the other.
-    Span { from: Place, to: Place, pad: f32 },
+    Span { from: Where, to: Where, pad: f32 },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -240,17 +174,17 @@ impl Port for StrikePort {
     type Value = Strike;
 
     fn encode(v: &Strike, out: &mut Vec<u8>) {
-        match v.volume {
+        match &v.volume {
             StrikeVolume::Circle { at, radius } => {
                 wire::put_u8(out, 0);
-                at.put(out);
-                wire::put_f32(out, radius);
+                ambition_extension_sdk::structure::put(at, out);
+                wire::put_f32(out, *radius);
             }
             StrikeVolume::Span { from, to, pad } => {
                 wire::put_u8(out, 1);
-                from.put(out);
-                to.put(out);
-                wire::put_f32(out, pad);
+                ambition_extension_sdk::structure::put(from, out);
+                ambition_extension_sdk::structure::put(to, out);
+                wire::put_f32(out, *pad);
             }
         }
         wire::put_i32(out, v.damage);
@@ -263,12 +197,12 @@ impl Port for StrikePort {
     fn decode(r: &mut WireReader<'_>) -> Result<Strike, WireError> {
         let volume = match r.u8()? {
             0 => StrikeVolume::Circle {
-                at: Place::read(r)?,
+                at: ambition_extension_sdk::structure::read(r)?,
                 radius: r.f32()?,
             },
             1 => StrikeVolume::Span {
-                from: Place::read(r)?,
-                to: Place::read(r)?,
+                from: ambition_extension_sdk::structure::read(r)?,
+                to: ambition_extension_sdk::structure::read(r)?,
                 pad: r.f32()?,
             },
             tag => return Err(WireError::BadTag(tag)),
@@ -301,7 +235,7 @@ pub struct EffectPort;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Effect {
-    pub at: Place,
+    pub at: Where,
     pub fx: String,
     pub scale: f32,
     pub angle: f32,
@@ -310,7 +244,7 @@ pub struct Effect {
 ambition_extension_sdk::port_record! {
     Effect {
         /// World point, or unit for the invocation's body.
-        at: Place = Place::Body,
+        at: Where = Where::Body,
         /// Authored effect id.
         fx: String,
         /// Presentation scale.
@@ -323,7 +257,7 @@ ambition_extension_sdk::port_record! {
 ambition_extension_sdk::script_port!(EffectPort);
 
 impl Port for EffectPort {
-    const KEY: PortKey = PortKey::new("ambition.feedback.effect", 2);
+    const KEY: PortKey = PortKey::new("ambition.feedback.effect", 3);
     const ROLE: PortRole = PortRole::Request;
     type Value = Effect;
 
@@ -547,20 +481,20 @@ pub struct HitMarkPort;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct HitMark {
-    pub at: Place,
+    pub at: Where,
 }
 
 impl Port for HitMarkPort {
-    const KEY: PortKey = PortKey::new("ambition.feedback.hit_mark", 1);
+    const KEY: PortKey = PortKey::new("ambition.feedback.hit_mark", 2);
     const ROLE: PortRole = PortRole::Request;
     type Value = HitMark;
 
     fn encode(v: &HitMark, out: &mut Vec<u8>) {
-        v.at.put(out);
+        ambition_extension_sdk::structure::put(&v.at, out);
     }
 
     fn decode(r: &mut WireReader<'_>) -> Result<HitMark, WireError> {
-        Ok(HitMark { at: Place::read(r)? })
+        Ok(HitMark { at: ambition_extension_sdk::structure::read(r)? })
     }
 }
 
@@ -589,22 +523,22 @@ mod tests {
         let cooldown = MovementCooldown { seconds: 0.45 };
         assert_eq!(round_trip::<MovementCooldownPort>(&cooldown), cooldown);
         let strike = Strike {
-            volume: StrikeVolume::Circle { at: Place::Body, radius: 36.0 },
+            volume: StrikeVolume::Circle { at: Where::Body, radius: 36.0 },
             damage: 2,
             knockback: None,
         };
         assert_eq!(round_trip::<StrikePort>(&strike), strike);
         let span = Strike {
-            volume: StrikeVolume::Span { from: Place::World([3.0, 4.0]), to: Place::Body, pad: 48.0 },
+            volume: StrikeVolume::Span { from: Where::World([3.0, 4.0]), to: Where::Body, pad: 48.0 },
             damage: 4,
             knockback: Some(StrikeKnockback { dir: -1.0, feel_scale: 1.4 }),
         };
         assert_eq!(round_trip::<StrikePort>(&span), span);
-        let effect = Effect { at: Place::World([1.0, 2.0]), fx: "classic_burst".into(), scale: 0.35, angle: 0.5 };
+        let effect = Effect { at: Where::World([1.0, 2.0]), fx: "classic_burst".into(), scale: 0.35, angle: 0.5 };
         assert_eq!(round_trip::<EffectPort>(&effect), effect);
         let pull = SetVelocity { velocity: [-620.0, 0.5] };
         assert_eq!(round_trip::<SetVelocityPort>(&pull), pull);
-        let mark = HitMark { at: Place::World([380.0, 300.0]) };
+        let mark = HitMark { at: Where::World([380.0, 300.0]) };
         assert_eq!(round_trip::<HitMarkPort>(&mark), mark);
     }
 }

@@ -63,8 +63,8 @@ use ambition_boss_special_port::{
 };
 use ambition_combat_port::{
     AttackMarkPort, BodySoundPort, BurstPort, CuePort, CameraShakePort, HeldDamageBox, HeldDamageBoxPort,
-    HeldRay, HeldRayPort, Effect, EffectPort, Lightning, LightningPort, Place, RidingHitbox, RidingHitboxPort,
-    RidingKnockback, Spot,
+    HeldRay, HeldRayPort, Effect, EffectPort, Lightning, LightningPort, Where, RidingHitbox, RidingHitboxPort,
+    RidingKnockback,
 };
 use crate::conduct_kit::{LivePart, ease, ease_out, play, burst, shake};
 use crate::cues::{self, cue, cue_toward};
@@ -713,11 +713,11 @@ fn bolt_down(inv: &mut Invocation<'_>, slot: u32, generation: u32, x: f32, floor
 }
 
 fn bolt_down_with_launch(inv: &mut Invocation<'_>, slot: u32, generation: u32, x: f32, floor: f32, high: f32, life: f32,
-    launch_dir: Option<ambition_combat_port::LaunchDirection>) -> Result<(), Fault> {
+    launch_dir: Option<ambition_combat_port::Launch>) -> Result<(), Fault> {
     inv.submit::<HeldRayPort>(HeldRay {
         slot,
         generation,
-        from: Spot::World([x, floor - high]),
+        from: Where::World([x, floor - high]),
         toward: [0.0, 1.0],
         reach: high + 8.0,
         width: BOLT_WIDTH,
@@ -827,8 +827,8 @@ fn warn(inv: &mut Invocation<'_>, c: &Conductor, h: Head, height: f32, hall: Hal
 fn arc(inv: &mut Invocation<'_>, key: &str, from: Vec2, to: Vec2, hold: f32) -> Result<(), Fault> {
     inv.submit::<LightningPort>(Lightning {
         key: key.into(),
-        from: Spot::World(from.into()),
-        to: Spot::World(to.into()),
+        from: Where::World(from.into()),
+        to: Where::World(to.into()),
         look: "spark_gap".into(),
         glow: None,
         hold_s: hold,
@@ -936,7 +936,7 @@ const EMBER: [f32; 4] = [1.0, 0.62, 0.2, 1.0];
 /// Her seal's ring round the head at `at`, a little wider than its box.
 fn seal_ring(inv: &mut Invocation<'_>, fx: &str, at: Vec2, half: Vec2) -> Result<(), Fault> {
     let scale = 2.0 * half.max_element() * SEAL_ROOM / (FX_WORLD * SEAL_RING);
-    inv.submit::<EffectPort>(Effect { at: Place::World(at.into()), fx: fx.into(), scale, angle: 0.0 })
+    inv.submit::<EffectPort>(Effect { at: Where::World(at.into()), fx: fx.into(), scale, angle: 0.0 })
 }
 
 /// Where she comes for its finish, across: clear of the head at `it` (`half`
@@ -1494,7 +1494,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                     circle_radius: None,
                     damage: BITE_DAMAGE,
                     knockback: RidingKnockback::LaunchSpeed { base: 420.0, growth: None },
-                    launch_dir: Some(ambition_combat_port::LaunchDirection::World(chase::escape_launch(forward).into())),
+                    launch_dir: Some(ambition_combat_port::Launch::World(chase::escape_launch(forward).into())),
                     lifetime_s: RUN_SNAP_S,
                     name: "Inugami ghost fire".into(),
                     follows_owner: true,
@@ -1545,7 +1545,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                         shake(inv, SHAKE_HOWL)?;
                     }
                     bolt_down_with_launch(inv, SLOT_RUN_BOLT, c.bolt_generation, c.run_bolt_x, c.run_bolt_floor, RUN_BOLT_HIGH, RUN_BOLT_TELL_S + BOLT_S - b,
-                        Some(ambition_combat_port::LaunchDirection::World(chase::escape_launch(forward).into())))?;
+                        Some(ambition_combat_port::Launch::World(chase::escape_launch(forward).into())))?;
                 }
                 c.run_bolt = if b >= RUN_BOLT_TELL_S + BOLT_S { None } else { Some(b) };
             }

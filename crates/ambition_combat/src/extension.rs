@@ -147,24 +147,25 @@ pub fn install_for_wielded_use(app: &mut App) {
 /// One hit, this tick, by the body, on what is in the volume. The body is the
 /// attacker, so the hit resolution reads its side.
 fn lower_strikes(
+    places: crate::place::WhereReads,
     mut outbox: ResMut<ExtensionOutbox>,
     mut effects: crate::damage_box::DamageBoxWriter,
     bodies: Query<(&ae::BodyKinematics, &ActorFaction, Option<&ambition_characters::control::DrivingParticipant>)>,
 ) {
-    use ambition_combat_port::{Place, StrikeVolume};
+    use ambition_combat_port::{Where, StrikeVolume};
     for submitted in outbox.drain::<StrikePort>(&WIELDED_USE) {
         let strike = submitted.value;
-        let Ok((kin, faction, driver)) = bodies.get(submitted.scope) else {
+        let Ok((_kin, faction, driver)) = bodies.get(submitted.scope) else {
             warn!("extension entry {} asked for a strike from a body without position or faction; refused", submitted.entry);
             continue;
         };
-        let at = |place: Place| ae::Vec2::from(place.resolve([kin.pos.x, kin.pos.y]));
+        let at = |place: Where| places.point(submitted.scope, &place, None);
         let (center, half_extent, shape) = match strike.volume {
             StrikeVolume::Circle { at: place, radius } => (
-                at(place), ae::Vec2::splat(radius), Some(ae::VolumeShape::Circle { radius }),
+                match at(place) { Ok(point) => point, Err(_) => continue }, ae::Vec2::splat(radius), Some(ae::VolumeShape::Circle { radius }),
             ),
             StrikeVolume::Span { from, to, pad } => {
-                let (from, to) = (at(from), at(to));
+                let (Ok(from), Ok(to)) = (at(from), at(to)) else { continue };
                 let half = (to - from).abs() * 0.5 + ae::Vec2::splat(pad * 0.5);
                 ((from + to) * 0.5, half, None)
             }
@@ -264,10 +265,22 @@ impl ae::snapshot::SnapshotCursor for HeldDamageBoxes {
     }
 }
 
-fn port_launch_direction(direction: ambition_combat_port::LaunchDirection) -> crate::strike::HitboxLaunch {
-    match direction {
-        ambition_combat_port::LaunchDirection::World(dir) => crate::strike::HitboxLaunch::World(ae::Vec2::from(dir)),
-        ambition_combat_port::LaunchDirection::AwayFromSource(dir) => crate::strike::HitboxLaunch::AwayFromSource(ae::Vec2::from(dir)),
+fn port_launch_direction(direction: ambition_combat_port::Launch) -> Option<crate::strike::HitboxLaunch> {
+    use ambition_combat_port::Launch;
+    use crate::strike::HitboxLaunch;
+    Some(match direction {
+        Launch::World(dir) => HitboxLaunch::World(dir.into()),
+        Launch::AwayFrom(dir) => HitboxLaunch::AwayFromSource(dir.into()),
+        Launch::Ahead(dir) => HitboxLaunch::OwnerLocal(dir.into()),
+        Launch::Away | Launch::Side(_) => return None,
+    })
+}
+
+fn feel(scale: f32, launch: Option<ambition_combat_port::Launch>) -> crate::strike::HitboxKnockback {
+    use crate::strike::HitboxKnockback;
+    match launch {
+        Some(ambition_combat_port::Launch::Side(dir)) => HitboxKnockback::DirectedFeelScale { scale, dir },
+        _ => HitboxKnockback::FeelScale(scale),
     }
 }
 
@@ -285,7 +298,7 @@ struct AskedHeld {
     damage: i32,
     damage_types: crate::damage_types::DamageTypes,
     knockback: f32,
-    launch_dir: Option<ambition_combat_port::LaunchDirection>,
+    launch_dir: Option<ambition_combat_port::Launch>,
     lifetime_s: f32,
 }
 
@@ -317,48 +330,6 @@ impl ProjectedArtStrikes {
             damage: request.value.damage, knockback: request.value.knockback, lifetime_s: 0.08,
             ray: None, jump: None, damage_types: Default::default(), launch_dir: None,
         });
-    }
-}
-
-/// Where `ray`, asked for by `owner` (with kinematics `body`), starts and how
-/// wide it is. A ray from a part its art draws leaves the whole part, at the
-/// named landmark ([`ambition_combat_port::PartSpot`]). Its part box gives
-/// the width, or the request gives it when no box is published. A missing
-/// point or a point that cannot map refuses the ray.
-fn ray_start(
-    ray: &HeldRay,
-    owner: Entity,
-    body: Option<&ae::BodyKinematics>,
-    landmarks: &crate::body_landmarks::BodyLandmarks,
-) -> Option<(ae::Vec2, f32)> {
-    use ambition_combat_port::{ArtPart, Spot};
-    match &ray.from {
-        Spot::World(at) => Some((ae::Vec2::from(*at), ray.width)),
-        Spot::Body(offset) => Some((body?.pos + ae::Vec2::from(*offset), ray.width)),
-        Spot::Part(spot) => {
-            let kin = body?;
-            let part = match spot.part {
-                ArtPart::Visor => Some(ambition_characters::actor::PartBox::Visor),
-                ArtPart::Hand => None,
-            };
-            let requested: Vec<&str> = spot.rows.iter().map(String::as_str).collect();
-            let rows = landmarks.rows_for_stance(owner, &requested);
-            let rows: Vec<&str> = rows.iter().map(String::as_str).collect();
-            let landmark = ambition_characters::actor::Landmark::ALL.into_iter()
-                .find(|landmark| landmark.attachment() == spot.landmark)?;
-            let point = landmarks.in_rig_space(owner, landmark,
-                crate::body_landmarks::LandmarkPose::Row { chain: &rows, elapsed_s: spot.elapsed, looping: spot.looping })?;
-            let width = part
-                .and_then(|part| landmarks.part_box_in_row(owner, part, &rows, spot.elapsed, spot.looping, spot.inset_px))
-                .map_or(ray.width, |bounds| bounds.height());
-            match landmarks.place_rig_point(owner, point, kin) {
-                Ok(at) => Some((at, width)),
-                Err(fault) => {
-                    trace!(?owner, ?fault, "ray landmark did not map");
-                    None
-                }
-            }
-        }
     }
 }
 
@@ -435,7 +406,7 @@ fn lower_held_damage_boxes<P: LowersIn>(
     bodies: Query<(&ae::BodyKinematics, Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>)>,
     collision: ambition_platformer2d_world::collision::CollisionWorld,
     passages: Option<Res<ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry>>,
-    landmarks: crate::body_landmarks::BodyLandmarks,
+    places: crate::place::WhereReads,
     projected_art: Option<ResMut<ProjectedArtStrikes>>,
 ) {
     let boxes = outbox.drain::<HeldDamageBoxPort>(&P::PHASE);
@@ -475,9 +446,10 @@ fn lower_held_damage_boxes<P: LowersIn>(
             warn!("extension entry {} requested invalid ray jump settings", s.entry);
             continue;
         }
-        let (body, room) = bodies.get(s.scope).map_or((None, None), |(kin, room)| (Some(kin), room));
+        let room = bodies.get(s.scope).ok().and_then(|(_, room)| room);
         let walls = collision.room(room).and_then(|room| room.solids());
-        let Some((origin, ray, shape)) = ray_start(&s.value, s.scope, body, &landmarks).and_then(|(origin, width)| {
+        let Some((origin, ray, shape)) = places.position_and_width(s.scope, &s.value.from, None).ok().and_then(|(origin, width)| {
+            let width = width.unwrap_or(s.value.width);
             cast_ray(&s.value, origin, width, walls.as_deref(), passages.as_deref(), s.scope, room.map(|r| r.0))
         }) else {
             trace!("extension entry {} ray from {:?} refused before publication", s.entry, s.scope);
@@ -560,7 +532,8 @@ fn lower_held_damage_boxes<P: LowersIn>(
                 // Renew the lease without replacing the strike's hit memory.
                 lifetime.remaining_s = s.lifetime_s;
                 hitbox.anchor = crate::strike::HitboxAnchor::World { center: s.center };
-                hitbox.launch_dir = s.launch_dir.map(port_launch_direction);
+                hitbox.launch_dir = s.launch_dir.and_then(port_launch_direction);
+                hitbox.knockback = feel(s.knockback, s.launch_dir);
                 if s.shape.is_some() {
                     hitbox.shape = s.shape.clone();
                     hitbox.half_extent = s.half_extent;
@@ -592,14 +565,14 @@ fn lower_held_damage_boxes<P: LowersIn>(
                 half_extent: s.half_extent,
                 shape: s.shape.clone(),
                 damage: s.damage,
-                knockback: crate::strike::HitboxKnockback::FeelScale(s.knockback),
+                knockback: feel(s.knockback, s.launch_dir),
                 lifetime_s: s.lifetime_s,
                 name: None,
             },
         ) else { continue; };
         if let Some(direction) = s.launch_dir {
             born.entry::<crate::strike::Hitbox>().and_modify(move |mut hitbox| {
-                hitbox.launch_dir = Some(port_launch_direction(direction));
+                hitbox.launch_dir = port_launch_direction(direction);
             });
         }
         if let Some(ray) = &s.ray {
@@ -701,12 +674,12 @@ fn lower_riding_hitboxes(
                 facing: 1.0,
                 damage: h.damage,
                 knockback: match h.knockback {
-                    RidingKnockback::FeelScale(f) => crate::strike::HitboxKnockback::FeelScale(f),
+                    RidingKnockback::FeelScale(f) => feel(f, h.launch_dir),
                     RidingKnockback::LaunchSpeed { base, growth } => {
                         crate::strike::HitboxKnockback::LaunchSpeed { base, growth }
                     }
                 },
-                launch_dir: h.launch_dir.map(port_launch_direction),
+                launch_dir: h.launch_dir.and_then(port_launch_direction),
                 frame_down: ae::Vec2::new(0.0, 1.0),
                 reaction: None,
                 guard: Default::default(),

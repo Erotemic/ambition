@@ -6,7 +6,7 @@
 use ambition_extension_sdk::wire::{WireError, WireReader};
 use ambition_extension_sdk::{Port, PortKey, PortRole};
 
-use crate::ray::Spot;
+use crate::Where;
 
 /// The request port marker for a bolt of lightning.
 ///
@@ -19,7 +19,7 @@ use crate::ray::Spot;
 ///   `to`, held `hold_s` seconds. LEASED
 ///   by `key`: the same key asked again renews the bolt and moves its ends, so
 ///   a channel asked every tick is one bolt. `glow` recolours the halo. An
-///   unknown look is refused and logged. A [`crate::ray::Spot::Part`] end
+///   unknown look is refused and logged. A [`crate::Where::Part`] end
 ///   is refused: a feedback bolt needs a world or body endpoint.
 /// * **Owner** — `ambition_boss_encounter::extension` in `boss_conduct` and
 ///   `actor_think` (`VfxMessage::Lightning`), in the live room of the body;
@@ -31,15 +31,15 @@ pub struct LightningPort;
 #[derive(Clone, Debug, PartialEq)]
 pub struct Lightning {
     pub key: String,
-    pub from: Spot,
-    pub to: Spot,
+    pub from: Where,
+    pub to: Where,
     pub look: String,
     pub glow: Option<[f32; 4]>,
     pub hold_s: f32,
 }
 
 impl Port for LightningPort {
-    const KEY: PortKey = PortKey::new("ambition.feedback.lightning", 3);
+    const KEY: PortKey = PortKey::new("ambition.feedback.lightning", 4);
     const ROLE: PortRole = PortRole::Request;
     type Value = Lightning;
 
@@ -100,8 +100,8 @@ mod tests {
     fn a_bolt_and_an_aura_round_trip() {
         let bolt = Lightning {
             key: "lash".into(),
-            from: Spot::Body([4.0, -40.0]),
-            to: Spot::World([300.0, 120.0]),
+            from: Where::Offset([4.0, -40.0]),
+            to: Where::World([300.0, 120.0]),
             look: "force".into(),
             glow: Some([0.1, 0.2, 0.3, 0.4]),
             hold_s: 0.1,
@@ -131,8 +131,8 @@ mod tests {
 ambition_extension_sdk::port_record! {
     Lightning {
         key: String,
-        from: Spot,
-        to: Spot,
+        from: Where,
+        to: Where,
         look: String,
         glow: Option<[f32; 4]> = None,
         hold_s: f32,

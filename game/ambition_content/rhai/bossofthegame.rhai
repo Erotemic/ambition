@@ -175,7 +175,7 @@ fn smooth(t) {
 
 // A line of light, for this tick.
 fn line(key, from, to, glow) {
-    request("lightning", #{ key: key, from: #{ world: from }, to: #{ world: to }, glow: glow, look: "force", hold_s: 0.05 })
+    request("lightning", #{ key: key, from: from, to: to, glow: glow, look: "force", hold_s: 0.05 })
 }
 
 fn sound(cue, at) {

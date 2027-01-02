@@ -19,7 +19,7 @@
 use ambition_combat_port::{
     Blast, BlastPort, CreditPort, Effect, EffectPort, EndModuleEntity, EndModuleEntityPort, MoveEffect,
     MoveEffectPort, MarkedFoe, ModuleEntitySpawn, ModuleEntityTick, ModuleEntityTickPort, MoveModuleEntity,
-    MoveModuleEntityPort, Place, SpawnModuleEntityPort, SpawnerBody, SpawnerBodyPort, SpawnerFoesPort, SpecialParam,
+    MoveModuleEntityPort, Where, SpawnModuleEntityPort, SpawnerBody, SpawnerBodyPort, SpawnerFoesPort, SpecialParam,
     ToucherCreditsPort,
 };
 use ambition_extension_sdk::{native_module, 
@@ -172,7 +172,7 @@ pub fn advance(
     let mark = if seek.trail_in_s <= 0.0 {
         seek.trail_in_s = number("trail_every_s")?;
         let fx = tick.text("trail_vfx").ok_or(Fault::Module("trail_vfx".into()))?.to_owned();
-        Some(Effect { at: Place::World(to), fx, scale: 1.0, angle: 0.0 })
+        Some(Effect { at: Where::World(to), fx, scale: 1.0, angle: 0.0 })
     } else {
         None
     };

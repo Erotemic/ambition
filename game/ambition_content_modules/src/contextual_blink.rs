@@ -19,7 +19,7 @@
 //! body short of the far side (`Destination::Along`), never inside the wall.
 
 use ambition_combat_port::{
-    BodySound, BodySoundPort, Destination, Effect, EffectPort, Foe, FoesPort, ObserverSlow, ObserverSlowPort, Place,
+    BodySound, BodySoundPort, Destination, Effect, EffectPort, Foe, FoesPort, ObserverSlow, ObserverSlowPort, Where,
     SetVelocity, SetVelocityPort, TechniqueUse, TechniqueUsePort, Transit, TransitPort, Wielder,
 };
 use ambition_extension_sdk::{native_module, 
@@ -258,7 +258,7 @@ fn blink_choose(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         inv.submit::<ObserverSlowPort>(ObserverSlow {})?;
     }
     if let Some(at) = tick.mark {
-        inv.submit::<EffectPort>(Effect { at: Place::World(at), fx: EFFECT.into(), scale: 0.2, angle: 0.0 })?;
+        inv.submit::<EffectPort>(Effect { at: Where::World(at), fx: EFFECT.into(), scale: 0.2, angle: 0.0 })?;
     }
     submit_blink(inv, tick)
 }
@@ -283,14 +283,14 @@ fn perform(inv: &mut Invocation<'_>, reach: f32) -> Result<(), Fault> {
 /// The arrival and the blink a tick asks for.
 fn submit_blink(inv: &mut Invocation<'_>, tick: BlinkTick) -> Result<(), Fault> {
     if tick.arrived {
-        inv.submit::<EffectPort>(Effect { at: Place::Body, fx: EFFECT.into(), scale: 0.5, angle: 0.0 })?;
+        inv.submit::<EffectPort>(Effect { at: Where::Body, fx: EFFECT.into(), scale: 0.5, angle: 0.0 })?;
     }
     if let Some(transit) = tick.transit {
         inv.submit::<TransitPort>(transit)?;
         // A blink takes the body's motion: it arrives still.
         inv.submit::<SetVelocityPort>(SetVelocity { velocity: [0.0, 0.0] })?;
-        inv.submit::<BodySoundPort>(BodySound { cue: SFX.into(), at: Place::Body })?;
-        inv.submit::<EffectPort>(Effect { at: Place::Body, fx: EFFECT.into(), scale: 0.35, angle: 0.0 })?;
+        inv.submit::<BodySoundPort>(BodySound { cue: SFX.into(), at: Where::Body })?;
+        inv.submit::<EffectPort>(Effect { at: Where::Body, fx: EFFECT.into(), scale: 0.35, angle: 0.0 })?;
     }
     Ok(())
 }

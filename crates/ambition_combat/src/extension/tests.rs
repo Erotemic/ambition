@@ -724,7 +724,7 @@ fn cast_world(
     owner: Entity,
     room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
 ) -> Option<(ae::Vec2, crate::strike::RayStrike, ae::VolumeShape)> {
-    let ambition_combat_port::Spot::World(at) = ray.from else { panic!("a world ray") };
+    let ambition_combat_port::Where::World(at) = ray.from else { panic!("a world ray") };
     cast_ray(ray, ae::Vec2::from(at), ray.width, walls, passages, owner, room)
 }
 
@@ -746,7 +746,7 @@ fn a_held_ray_uses_the_same_scaled_path_for_reach_and_strike_material() {
         (104.0,-1.0,40.0,-60.0,-63.0),
     ] {
         let request=HeldRay {
-            slot:0,generation:0,from:ambition_combat_port::Spot::World([origin,0.0]),
+            slot:0,generation:0,from:ambition_combat_port::Where::World([origin,0.0]),
             toward:[direction,0.0],reach:40.0,width:4.0,damage:1,knockback:1.0,
             launch_dir:None,lifetime_s:0.5,look:"laser".into(),
             damage_types: Vec::new(),
@@ -779,7 +779,7 @@ fn a_subunit_ray_does_not_extend_through_its_first_wall() {
     let world=ae::World::new("short ray",ae::Vec2::splat(100.0),ae::Vec2::ZERO,
         vec![ae::Block::solid("wall",ae::Vec2::new(0.25,-1.0),ae::Vec2::new(1.0,2.0))]);
     let mut request=HeldRay {
-        slot:0,generation:0,from:ambition_combat_port::Spot::World([0.0,0.0]),
+        slot:0,generation:0,from:ambition_combat_port::Where::World([0.0,0.0]),
         toward:[f32::MAX,0.0],reach:40.0,width:0.1,damage:1,knockback:1.0,
         launch_dir:None,lifetime_s:0.5,look:"laser".into(),
         damage_types: Vec::new(),
@@ -803,7 +803,7 @@ fn a_held_ray_stops_when_its_edge_hits_a_wall_that_its_centre_misses() {
     let world = ae::World::new("wide ray", ae::Vec2::splat(100.0), ae::Vec2::ZERO,
         vec![ae::Block::solid("edge", ae::Vec2::new(12.0, 1.5), ae::Vec2::new(2.0, 2.0))]);
     let request = HeldRay {
-        slot: 0, generation: 0, from: ambition_combat_port::Spot::World([0.0, 0.0]),
+        slot: 0, generation: 0, from: ambition_combat_port::Where::World([0.0, 0.0]),
         toward: [1.0, 0.0], reach: 40.0, width: 4.0, damage: 1, knockback: 1.0,
         launch_dir: None, lifetime_s: 0.5, look: "laser".into(),
         damage_types: Vec::new(),

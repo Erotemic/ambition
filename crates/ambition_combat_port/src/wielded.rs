@@ -323,20 +323,20 @@ pub struct SetMarkPort;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct SetMark {
-    pub at: crate::motion::Place,
+    pub at: crate::Where,
 }
 
 impl Port for SetMarkPort {
-    const KEY: PortKey = PortKey::new("ambition.items.set_mark", 1);
+    const KEY: PortKey = PortKey::new("ambition.items.set_mark", 2);
     const ROLE: PortRole = PortRole::Request;
     type Value = SetMark;
 
     fn encode(v: &SetMark, out: &mut Vec<u8>) {
-        v.at.put(out);
+        ambition_extension_sdk::structure::put(&v.at, out);
     }
 
     fn decode(r: &mut WireReader<'_>) -> Result<SetMark, WireError> {
-        Ok(SetMark { at: crate::motion::Place::read(r)? })
+        Ok(SetMark { at: ambition_extension_sdk::structure::read(r)? })
     }
 }
 
@@ -390,7 +390,7 @@ ambition_extension_sdk::script_port!(SpendManaPort);
 /// Port card:
 ///
 /// * **Operation** — play the cue `cue` (an authored sound id, for example
-///   `world.rock.hit`) at `at`, as the body's sound. `Place::Body` is where
+///   `world.rock.hit`) at `at`, as the body's sound. `Where::Body` is where
 ///   the body is when the request is lowered (after a transit of this tick).
 /// * **Owner** — `ambition_abilities::extension` (the body's sound writer).
 /// * **Time** — `wielded_use`. Presentation: no simulation state reads it.
@@ -399,11 +399,11 @@ pub struct BodySoundPort;
 #[derive(Clone, Debug, PartialEq)]
 pub struct BodySound {
     pub cue: String,
-    pub at: crate::motion::Place,
+    pub at: crate::Where,
 }
 
 impl Port for BodySoundPort {
-    const KEY: PortKey = PortKey::new("ambition.feedback.body_sound", 2);
+    const KEY: PortKey = PortKey::new("ambition.feedback.body_sound", 3);
     const ROLE: PortRole = PortRole::Request;
     type Value = BodySound;
 
@@ -422,7 +422,7 @@ ambition_extension_sdk::port_record! {
         /// (`world.rock.hit`).
         cue: String,
         /// Where it plays.
-        at: crate::motion::Place = crate::motion::Place::Body,
+        at: crate::Where = crate::Where::Body,
     }
 }
 
@@ -439,7 +439,7 @@ mod tests {
             assert_eq!(MarkPort::decode(&mut r).unwrap(), view);
             r.finish().unwrap();
         }
-        let set = SetMark { at: crate::motion::Place::World([1.0, 2.0]) };
+        let set = SetMark { at: crate::Where::World([1.0, 2.0]) };
         let mut out = Vec::new();
         SetMarkPort::encode(&set, &mut out);
         let mut r = WireReader::new(&out);

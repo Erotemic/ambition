@@ -12,7 +12,7 @@
 //! The band, the bounce, the bursts and the sound are his pack's, and whether
 //! a toucher rolls or harms is the game's (`crate::rules`).
 
-use ambition_combat_port::motion::Place;
+use ambition_combat_port::Where;
 use ambition_combat_port::riding::{Burst, BurstPort};
 use ambition_combat_port::wielded::{BodySound, BodySoundPort};
 use ambition_combat_port::{BodyContact, BodyContactPort, BodyDefeat, BodyDefeatPort, ContactBounce, ContactBouncePort};
@@ -123,7 +123,7 @@ fn squash(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             kind: burst.kind.clone(),
         })?;
     }
-    inv.submit::<BodySoundPort>(BodySound { cue: rules.cue.clone(), at: Place::World(contact.body.position) })?;
+    inv.submit::<BodySoundPort>(BodySound { cue: rules.cue.clone(), at: Where::World(contact.body.position) })?;
     inv.submit::<BodyDefeatPort>(BodyDefeat)
 }
 

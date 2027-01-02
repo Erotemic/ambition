@@ -82,12 +82,12 @@ pub use intent::{Intent, INTENT_DOMAIN, IntentPort, Verb};
 pub use place::{Toward, Where, Who};
 pub use surroundings::{Gap, Side, Surroundings, SurroundingsPort, SURROUNDINGS_REACH};
 pub use lightning::{Lightning, LightningAura, LightningAuraPort, LightningPort};
-pub use launch::LaunchDirection;
-pub use ray::{ArtPart, HeldRay, HeldRayPort, PartSpot, Spot};
+pub use launch::Launch;
+pub use ray::{ArtPart, HeldRay, HeldRayPort, PartSpot};
 pub use motion::{
     Destination, Effect, EffectPort, HangOnRope, HangOnRopePort, HitMark, HitMarkPort, LetGoOfRope, LetGoOfRopePort,
     MovementCooldown, MovementCooldownPort, ObserverSlow,
-    ObserverSlowPort, Place, SetVelocity,
+    ObserverSlowPort, SetVelocity,
     SetVelocityPort, Strike, StrikeKnockback, StrikePort, StrikeVolume, Transit, TransitPort,
 };
 pub use ride::{

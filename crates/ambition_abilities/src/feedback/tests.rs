@@ -2,7 +2,7 @@
 //! in one live room and for the root of another (a room script).
 
 use super::*;
-use ambition_combat_port::{AttackMark, BodySound, CameraShake, Effect, Place};
+use ambition_combat_port::{AttackMark, BodySound, CameraShake, Effect, Where};
 use ambition_extension_host::{
     ExtensionHostPlugin, ExtensionInvocations, InActorThink, InBodyContact, InBossConduct, InHitReaction,
     InModuleEntityTick, InTechniqueExecution, InWieldedUse,
@@ -41,8 +41,8 @@ fn collect<L: LowersIn>(mut pending: ResMut<ExtensionInvocations>, asking: Query
 }
 
 fn show(invocation: &mut Invocation<'_>) -> Result<(), Fault> {
-    let at = Place::World([10.0, 20.0]);
-    invocation.submit::<BodySoundPort>(BodySound { cue: "player.dash".into(), at })?;
+    let at = Where::World([10.0, 20.0]);
+    invocation.submit::<BodySoundPort>(BodySound { cue: "player.dash".into(), at: at.clone() })?;
     invocation.submit::<CameraShakePort>(CameraShake { amplitude_px: 4.0 })?;
     invocation.submit::<EffectPort>(Effect { at, fx: "rune_circle".into(), scale: 1.0, angle: 0.0 })?;
     invocation.submit::<AttackMarkPort>(AttackMark {

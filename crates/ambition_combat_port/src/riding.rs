@@ -42,7 +42,7 @@ pub struct RidingHitbox {
     pub circle_radius: Option<f32>,
     pub damage: i32,
     pub knockback: RidingKnockback,
-    pub launch_dir: Option<crate::LaunchDirection>,
+    pub launch_dir: Option<crate::Launch>,
     pub lifetime_s: f32,
     pub name: String,
     /// The hitbox moves with its owner. False: it stays where it was put.
@@ -70,7 +70,7 @@ impl Port for RidingHitboxPort {
                 wire::put_opt(out, growth, wire::put_f32);
             }
         }
-        wire::put_opt(out, v.launch_dir, |out, direction| direction.put(out));
+        wire::put_opt(out, v.launch_dir, |out, direction| ambition_extension_sdk::structure::put(&direction, out));
         wire::put_f32(out, v.lifetime_s);
         wire::put_str(out, &v.name);
         wire::put_bool(out, v.follows_owner);
@@ -95,7 +95,7 @@ impl Port for RidingHitboxPort {
             circle_radius,
             damage,
             knockback,
-            launch_dir: r.opt(crate::LaunchDirection::read)?,
+            launch_dir: r.opt(ambition_extension_sdk::structure::read)?,
             lifetime_s: r.f32()?,
             name: r.str()?.to_owned(),
             follows_owner: r.bool()?,
@@ -396,7 +396,7 @@ mod tests {
                 circle_radius: Some(34.0),
                 damage: 2,
                 knockback,
-                launch_dir: Some(crate::LaunchDirection::AwayFromSource([-0.5, -0.87])),
+                launch_dir: Some(crate::Launch::AwayFrom([-0.5, -0.87])),
                 lifetime_s: 0.3,
                 name: "fsm_grasp".into(),
                 follows_owner: true,

@@ -72,7 +72,7 @@ pub fn install(app: &mut App) {
     app.install_extension_cost::<SpendManaPort>(WIELDED_USE, "ambition_abilities");
     app.settle_extension_costs(WIELDED_USE, settle_costs::<InWieldedUse>);
     // First of the phase's request ports: the host lowers them in install
-    // order, so a `Place::Body` of a later port is the arrival.
+    // order, so a `Where::Body` of a later port is the arrival.
     app.install_extension_submitted_request::<TransitPort, _>(WIELDED_USE, "ambition_abilities", lower_transits);
     app.add_message::<ambition_vfx::vfx::VfxInRoom>();
     app.install_extension_submitted_request::<HitMarkPort, _>(WIELDED_USE, "ambition_abilities", lower_hit_marks);
@@ -754,6 +754,7 @@ fn lower_body_lines(mut outbox: ResMut<ExtensionOutbox>, mut commands: Commands)
 /// Put each body's mark where the module asked, in the live room the body is
 /// in, in place of any mark it had.
 fn lower_set_marks(
+    places: ambition_combat::place::WhereReads,
     mut outbox: ResMut<ExtensionOutbox>,
     mut commands: Commands,
     mut bodies: Query<(
@@ -763,10 +764,10 @@ fn lower_set_marks(
     )>,
 ) {
     for submitted in outbox.drain::<SetMarkPort>(&WIELDED_USE) {
-        let Ok((kin, mark, room)) = bodies.get_mut(submitted.scope) else {
+        let Ok((_kin, mark, room)) = bodies.get_mut(submitted.scope) else {
             continue;
         };
-        let at = submitted.value.at.resolve([kin.pos.x, kin.pos.y]);
+        let Ok(at) = places.point(submitted.scope, &submitted.value.at, None) else { continue };
         let dropped = crate::traversal::mark_recall::PlayerMark {
             pos: Some(at.into()),
             room: room.map(|stamp| stamp.0),
@@ -937,26 +938,15 @@ pub fn settle_costs<P: LowersIn>(
     }
 }
 
-/// Where the body is now: a `Place::Body` request lowered after a transit is
-/// at the arrival.
-pub(crate) fn resolve_place(
-    place: ambition_combat_port::Place,
-    body: Option<&BodyKinematics>,
-) -> Option<ambition_platformer2d_core::Vec2> {
-    match (place, body) {
-        (ambition_combat_port::Place::Body, None) => None,
-        (place, body) => Some(place.resolve(body.map_or([0.0; 2], |kin| [kin.pos.x, kin.pos.y])).into()),
-    }
-}
-
 fn lower_hit_marks(
+    places: ambition_combat::place::WhereReads,
     mut outbox: ResMut<ExtensionOutbox>,
     mut vfx: ambition_vfx::vfx::VfxWriter,
     bodies: Query<(Option<&BodyKinematics>, Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>)>,
 ) {
     for submitted in outbox.drain::<HitMarkPort>(&WIELDED_USE) {
-        let (kin, room) = bodies.get(submitted.scope).unwrap_or((None, None));
-        let Some(pos) = resolve_place(submitted.value.at, kin) else {
+        let (_, room) = bodies.get(submitted.scope).unwrap_or((None, None));
+        let Ok(pos) = places.point(submitted.scope, &submitted.value.at, None) else {
             warn!("extension entry {} asked for a hit mark at a body with no position; refused", submitted.entry);
             continue;
         };

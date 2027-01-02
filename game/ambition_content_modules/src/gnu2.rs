@@ -19,7 +19,7 @@
 
 use ambition_boss_special_port::{BossConduct, BossConductPort, BossWalkPort, DrawnPart, DrawnRow, DrawnRowPort,
     LimbHold, LimbPose, LimbPosePort, LimbStrike, LimbStrikePort, MountView, MountViewPort, MountWalk, RoomHall};
-use ambition_combat_port::{BodySound, BodySoundPort, CuePort, CameraShake, CameraShakePort, EffectPort, Place};
+use ambition_combat_port::{BodySound, BodySoundPort, CuePort, CameraShake, CameraShakePort, EffectPort, Where};
 use crate::cues::{self, cue};
 use ambition_extension_sdk::{native_module, 
     phases::BOSS_CONDUCT, record, EntryDescriptor, Fault, Invocation, Limits,
@@ -231,7 +231,7 @@ fn row(inv: &mut Invocation<'_>, name: &str, elapsed: f32, looping: bool) -> Res
 }
 
 fn play(inv: &mut Invocation<'_>, cue: &str, at: [f32; 2]) -> Result<(), Fault> {
-    inv.submit::<BodySoundPort>(BodySound { cue: cue.into(), at: Place::World(at) })
+    inv.submit::<BodySoundPort>(BodySound { cue: cue.into(), at: Where::World(at) })
 }
 
 /// An upright end whose line is centred on `at`, its room side `side`.

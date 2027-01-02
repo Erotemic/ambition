@@ -4,11 +4,11 @@
 //! only. Migrated from the native system (fast-iteration I4, body motion).
 //!
 //! The module does not know where the lunge ends, so the corridor is a
-//! `StrikeVolume::Span` from where the body was to `Place::Body`: the
+//! `StrikeVolume::Span` from where the body was to `Where::Body`: the
 //! transit port is lowered first, so that is the arrival.
 
 use ambition_combat_port::{
-    BodySound, BodySoundPort, Destination, Place, SpendManaPort, Strike, StrikeKnockback, StrikePort, StrikeVolume, Transit,
+    BodySound, BodySoundPort, Destination, Where, SpendManaPort, Strike, StrikeKnockback, StrikePort, StrikeVolume, Transit,
     TransitPort, WieldedUsePort, Wielder,
 };
 use ambition_extension_sdk::{Fault, Invocation, ModuleDescriptor, Port};
@@ -64,8 +64,8 @@ fn dive(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     })?;
     inv.submit::<StrikePort>(Strike {
         volume: StrikeVolume::Span {
-            from: Place::World(w.position),
-            to: Place::Body,
+            from: Where::World(w.position),
+            to: Where::Body,
             pad: WIDTH,
         },
         damage: DAMAGE,
@@ -76,7 +76,7 @@ fn dive(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     })?;
     inv.submit::<BodySoundPort>(BodySound {
         cue: "player.blink".into(),
-        at: Place::Body,
+        at: Where::Body,
     })
 }
 

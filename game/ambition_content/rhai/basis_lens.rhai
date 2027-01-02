@@ -111,7 +111,7 @@ fn ends(points) {
 }
 
 fn beam(key, from, to, look, glow) {
-    request("lightning", #{ key: key, from: #{ world: from }, to: #{ world: to }, look: look, glow: glow, hold_s: 0.05 })
+    request("lightning", #{ key: key, from: from, to: to, look: look, glow: glow, hold_s: 0.05 })
 }
 
 fn lens(flag) {

@@ -25,7 +25,7 @@ use ambition_boss_special_port::{
 };
 use ambition_combat_port::{
     BodySound, BodySoundPort, Burst, BurstPort, CuePort, CameraShake, CameraShakePort, Effect, EffectPort, HeldDamageBox, HeldDamageBoxPort,
-    Place, RidingHitbox,
+    Where, RidingHitbox,
     RidingHitboxPort, RidingKnockback, SpeechBubble, SpeechBubblePort,
 };
 use ambition_portal_port::{HeldPairOutcome, HeldPortalPair, HeldPortalPairPort, HeldPortalPairsPort, LightLine, LightLinePort, LineOnLimb, PortalEnd};
@@ -845,7 +845,7 @@ fn spark(inv: &mut Invocation<'_>, at: Vec2, color: [f32; 4], count: u32, speed:
 /// An authored effect at `at`, at `scale` of the effect square, its +X
 /// turned along `way` (world units, +y down).
 fn effect(inv: &mut Invocation<'_>, fx: &str, at: Vec2, scale: f32, way: Vec2) -> Result<(), Fault> {
-    inv.submit::<EffectPort>(Effect { at: Place::World(a(at)), fx: fx.into(), scale, angle: way.y.atan2(way.x) })
+    inv.submit::<EffectPort>(Effect { at: Where::World(a(at)), fx: fx.into(), scale, angle: way.y.atan2(way.x) })
 }
 
 /// Report a solid surface in the path out of the portal.
@@ -903,7 +903,7 @@ fn impact(
 }
 
 fn play(inv: &mut Invocation<'_>, cue: &str, at: Vec2) -> Result<(), Fault> {
-    inv.submit::<BodySoundPort>(BodySound { cue: cue.into(), at: Place::World(a(at)) })
+    inv.submit::<BodySoundPort>(BodySound { cue: cue.into(), at: Where::World(a(at)) })
 }
 
 fn draw(inv: &mut Invocation<'_>, on: DrawnPart, row: Option<(&[&str], f32, bool)>) -> Result<(), Fault> {
@@ -946,7 +946,7 @@ fn arm_sweep(inv: &mut Invocation<'_>, scholar: Vec2, shoulder: Vec2, near: Vec2
         circle_radius: None,
         damage: limb.damage,
         knockback: RidingKnockback::LaunchSpeed { base: BUCK_THROW_SPEED, growth: None },
-        launch_dir: Some(ambition_combat_port::LaunchDirection::AwayFromSource(BUCK_THROW_DIR)),
+        launch_dir: Some(ambition_combat_port::Launch::AwayFrom(BUCK_THROW_DIR)),
         lifetime_s,
         name: "gnu_ton_arm_sweep".into(),
         follows_owner: true,
@@ -974,7 +974,7 @@ fn buck(inv: &mut Invocation<'_>, scholar: Vec2, giant: &MountView) -> Result<()
             circle_radius: None,
             damage: BUCK_DAMAGE,
             knockback: RidingKnockback::LaunchSpeed { base: BUCK_THROW_SPEED, growth: None },
-            launch_dir: Some(ambition_combat_port::LaunchDirection::World([side * 0.9, -0.45])),
+            launch_dir: Some(ambition_combat_port::Launch::World([side * 0.9, -0.45])),
             lifetime_s: BUCK_WINDOW,
             name: "gnu_ton_buck_throw".into(),
             follows_owner: false,

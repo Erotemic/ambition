@@ -1,6 +1,7 @@
 //! Shared presentation-camera markers and render-layer reservations.
 
 use bevy::prelude::*;
+use crate::lifecycle::LiveRoomInstance;
 
 /// Render layer reserved for the front HUD camera; gameplay remains on layer 0.
 pub const FRONT_HUD_LAYER: usize = 1;
@@ -216,4 +217,49 @@ pub fn publish_main_camera(commands: &mut Commands, camera: Entity) {
         }
         world.insert_resource(MainCameraEntity(camera));
     });
+}
+
+/// A room of ordinary length shows all of its art.
+pub const WIDE_ROOM: f32 = 7680.0;
+/// How far past the edge of a view the art is ready. The fastest traveler, a
+/// ship at 6,000 px/s, crosses it in half a second.
+pub const REACH: f32 = 3000.0;
+/// The least distance of the eye from the play plane. A view shows more of
+/// what stands behind the plane, in proportion.
+const EYE: f32 = 900.0;
+
+/// What a view of one room reaches: its middle, and half of its width.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Reach {
+    pub room: LiveRoomInstance,
+    pub x: f32,
+    pub half: f32,
+}
+
+impl Reach {
+    pub fn holds(&self, left: f32, right: f32, behind: f32) -> bool {
+        let half = self.half * (1.0 + behind.max(0.0) / EYE);
+        left <= self.x + half && right >= self.x - half
+    }
+}
+
+/// What the views of each wide room reach. An ordinary room has no entry, and
+/// there is none while a portal can show any part of a room.
+#[derive(Resource, Default)]
+pub struct WideRoomReach {
+    pub views: Vec<Reach>,
+    pub portal: bool,
+}
+
+impl WideRoomReach {
+    /// Whether a view can soon show what is at `x` (render axis) in `room`.
+    pub fn holds(&self, room: LiveRoomInstance, x: f32) -> bool {
+        let mut views = self.views.iter().filter(|reach| reach.room == room).peekable();
+        views.peek().is_none() || views.any(|reach| reach.holds(x, x, 0.0))
+    }
+}
+
+/// Before the first camera frame, allow a 1280 px view at the entry.
+pub fn near_entry(width: f32, entry: f32, x: f32) -> bool {
+    width <= WIDE_ROOM || (entry - x).abs() <= REACH + 640.0
 }

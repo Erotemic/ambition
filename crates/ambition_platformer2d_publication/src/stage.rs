@@ -357,8 +357,8 @@ impl RoomConstructionPlan {
         self.features.occurrence_outlook()
     }
 
-    pub fn content_staged_names(&self) -> Vec<String> {
-        self.features.content_staged_names()
+    pub fn content_staged_names(&self, near: impl Fn(f32) -> bool) -> Vec<String> {
+        self.features.content_staged_names(near)
     }
 
     /// Rebuild one authored authoritative root through this plan's frozen
@@ -944,8 +944,8 @@ mod tests {
     fn art_demand_comes_from_resolved_hosts_and_limbs() {
         let sprites = ambition_sprite_sheet::test_support::shared_sprites();
         let plan = prepare_with(&sprites, giant_spec("art"), &giant_cast(Some("giant")), ae::ContentEpoch(4)).unwrap();
-        assert_eq!(plan.content_staged_names(), vec!["giant_gnu", "npc_giant_gnu_hands"]);
-        assert!(plan.features.emptied().content_staged_names().is_empty());
+        assert_eq!(plan.content_staged_names(|_| true), vec!["giant_gnu", "npc_giant_gnu_hands"]);
+        assert!(plan.features.emptied().content_staged_names(|_| true).is_empty());
     }
 
     /// A cast whose `"giant_gnu"` is a limbed host: a mount of `mount_class`

@@ -541,12 +541,12 @@ impl ImageStageLedger {
     /// resident image. The asking App's [`RenderWorldPresent`] separates the
     /// two readings; check it before reporting waste.
     #[cfg(not(target_arch = "wasm32"))]
-    pub fn resident_never_drawn(&self) -> Vec<(f64, &str)> {
-        let mut rows: Vec<(f64, &str)> = self
+    pub fn resident_never_drawn(&self) -> Vec<(f64, &'static str, &str)> {
+        let mut rows: Vec<(f64, &'static str, &str)> = self
             .rows
             .values()
             .filter(|row| row.inserted_at.is_some() && row.first_drawn_at.is_none())
-            .filter_map(|row| Some((row.megapixels, row.path.as_deref()?)))
+            .filter_map(|row| Some((row.megapixels, row.source.unwrap_or(ROAD_UNROUTED), row.path.as_deref()?)))
             .collect();
         rows.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(b.1)));
         rows
@@ -1134,14 +1134,14 @@ mod tests {
         ledger.inserted(id(42), 1.0, None, None, t0);
         assert_eq!(
             ledger.resident_never_drawn(),
-            vec![(4.0, "a.png"), (1.0, "sky.png")],
+            vec![(4.0, "character-sheet", "a.png"), (1.0, "parallax", "sky.png")],
             "largest first, so the expensive one is the one that gets read",
         );
 
         ledger.first_drawn(id(41), t0 + Duration::from_millis(50));
         assert_eq!(
             ledger.resident_never_drawn(),
-            vec![(1.0, "sky.png")],
+            vec![(1.0, "parallax", "sky.png")],
             "an image that was drawn is off the list; anything else makes the \
              readout unable to distinguish waste from work",
         );

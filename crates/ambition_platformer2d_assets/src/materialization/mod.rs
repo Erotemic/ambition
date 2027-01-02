@@ -464,10 +464,15 @@ pub fn demand_rostered_character_sheets(
     }
 }
 
+#[allow(clippy::type_complexity)]
 pub fn demand_worn_character_sheets(
+    reach: Option<Res<ambition_platformer2d_shared_tangle::camera_layers::WideRoomReach>>,
+    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<ambition_platformer2d_core::RoomGeometry>,
     worn: Query<(
         &ambition_characters::actor::CharacterForm,
         Option<&ambition_characters::actor::WornSkin>,
+        Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
+        Option<&ambition_platformer2d_core::BodyKinematics>,
     )>,
     assets: Option<Res<ambition_sprite_sheet::game_assets::GameAssets>>,
     states: Option<Res<CharacterLoadStates>>,
@@ -491,26 +496,44 @@ pub fn demand_worn_character_sheets(
     // already FAILED is not asked again: the materializer recorded why, and
     // re-asking would re-fail every frame.
     // A skin is art the body wears too: its sheet is asked for the same way.
-    for id in worn
-        .iter()
-        .flat_map(|(identity, skin)| std::iter::once(identity.id()).chain(skin.map(|skin| skin.id())))
-    {
-        let sheet = assets.as_deref().map(|assets| assets.characters.sheet_state(id));
-        // A realized sheet is the steady state and needs no ledger lookup.
-        if matches!(sheet, Some(ambition_sprite_sheet::character::CharacterSheetState::Ready(_))) {
-            continue;
-        }
-        let outcome = states.as_ref().and_then(|states| states.outcome(id));
-        let failed = outcome.is_some_and(|outcome| !matches!(outcome, CharacterLoadOutcome::Ready));
-        let unrealized = match sheet {
-            Some(ambition_sprite_sheet::character::CharacterSheetState::Declared { .. }) => true,
-            // Asked once, so the materializer can NAME it (UnknownCharacter).
-            Some(ambition_sprite_sheet::character::CharacterSheetState::Unknown) => outcome.is_none(),
-            Some(ambition_sprite_sheet::character::CharacterSheetState::Ready(_)) => false,
-            None => outcome.is_none(),
+    for (identity, skin, room, body) in &worn {
+        let in_reach = || {
+            use ambition_platformer2d_shared_tangle::camera_layers::{near_entry, WIDE_ROOM};
+            let (Some(reach), Some(room), Some(body)) = (reach.as_deref(), room, body) else {
+                return true;
+            };
+            if reach.portal {
+                return true;
+            }
+            let Some(geometry) = rooms.in_room(room.0) else { return true };
+            let width = geometry.0.size.x;
+            if width <= WIDE_ROOM {
+                return true;
+            }
+            // Bodies can arrive one frame before the camera.
+            if !reach.views.iter().any(|view| view.room == room.0) {
+                return near_entry(width, geometry.0.spawn.x, body.pos.x);
+            }
+            reach.holds(room.0, body.pos.x - width * 0.5)
         };
-        if unrealized && !failed {
-            demand.request(id);
+        for id in std::iter::once(identity.id()).chain(skin.map(|skin| skin.id())) {
+            let sheet = assets.as_deref().map(|assets| assets.characters.sheet_state(id));
+            // A realized sheet is the steady state and needs no ledger lookup.
+            if matches!(sheet, Some(ambition_sprite_sheet::character::CharacterSheetState::Ready(_))) {
+                continue;
+            }
+            let outcome = states.as_ref().and_then(|states| states.outcome(id));
+            let failed = outcome.is_some_and(|outcome| !matches!(outcome, CharacterLoadOutcome::Ready));
+            let unrealized = match sheet {
+                Some(ambition_sprite_sheet::character::CharacterSheetState::Declared { .. }) => true,
+                // Asked once, so the materializer can NAME it (UnknownCharacter).
+                Some(ambition_sprite_sheet::character::CharacterSheetState::Unknown) => outcome.is_none(),
+                Some(ambition_sprite_sheet::character::CharacterSheetState::Ready(_)) => false,
+                None => outcome.is_none(),
+            };
+            if unrealized && !failed && in_reach() {
+                demand.request(id);
+            }
         }
     }
 }

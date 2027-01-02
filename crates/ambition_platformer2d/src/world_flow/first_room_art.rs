@@ -158,7 +158,7 @@ pub(crate) fn prepare_first_room_art_system(sprite_content: bevy::prelude::Res<c
                     .map(|staging| staging.try_requests_for(room))
                 {
                     Some(Ok(requests)) => {
-                        requests.into_iter().map(|request| request.name).collect()
+                        super::room_transition_assets::first_room_staged_names(room, requests)
                     }
                     Some(Err(error)) => {
                         commands.write(LoadCommand::SetWorkState {
@@ -199,16 +199,16 @@ pub(crate) fn prepare_first_room_art_system(sprite_content: bevy::prelude::Res<c
                 staged_actor_names.extend(worn.iter().cloned());
                 let waves = context.encounter_waves.as_deref();
                 staged_actor_names.extend(room_encounter_characters(room, waves));
-                staged_actor_names.sort();
-                staged_actor_names.dedup();
+                let staged_actor_names = super::room_transition_assets::room_character_tokens(room, &staged_actor_names);
                 // Whatever an earlier session left realized and this room, the
                 // worn body or its neighbours do not own leaves here, before the
                 // first reveal — the same ownership rule a room commit applies.
                 let room_set = source.room_set();
-                let claimed: Vec<String> = super::room_transition_assets::residency_claims(
+                let mut claimed: Vec<String> = super::room_transition_assets::residency_claims(
                     context.roster.as_deref(),
                     context.actor_worn.iter(),
                 );
+                claimed.extend(context.skins.iter().map(|skin| skin.id().to_owned()));
                 let owners = RoomResidencyOwners::for_room(
                     room_set,
                     &room_set.activation_definition(),
@@ -216,6 +216,8 @@ pub(crate) fn prepare_first_room_art_system(sprite_content: bevy::prelude::Res<c
                     &worn,
                     claimed.iter().map(String::as_str),
                     waves,
+                    context.boss_catalog.as_deref(),
+                    context.live_bosses.as_deref(),
                 );
                 let (manifest, demanded_characters) = build_room_asset_manifest(&sprite_content,
                     room,

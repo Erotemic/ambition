@@ -1116,7 +1116,6 @@ mod tests {
             phase: RoomTransitionLoadPhase::CommitAuthorized,
             failure: None,
             asset_work_id: ambition_load::LoadWorkId::new("room-transition.assets:b"),
-            staged_actor_names: Vec::new(),
             asset_readiness_complete: true,
             last_asset_progress: None,
             asset_progress_since: None,

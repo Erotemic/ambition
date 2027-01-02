@@ -588,10 +588,7 @@ fn build_startup_manifest(sprite_content: &ambition_platformer2d::sprite_sheet::
         .content_staging
         .try_requests_for(room)
         .map_err(|error| format!("content staging failed: {error}"))?;
-    let mut staged_names = staged
-        .iter()
-        .map(|request| request.name.clone())
-        .collect::<Vec<_>>();
+    let mut staged_names = ambition_platformer2d::world_flow::first_room_staged_names(room, staged);
     // Deferred character sheets for the FIRST room materialize here, behind
     // the startup cover — the same barrier semantics room transitions get.
     // Sheets beyond the per-frame ration go to the global demand, exactly as
@@ -611,11 +608,10 @@ fn build_startup_manifest(sprite_content: &ambition_platformer2d::sprite_sheet::
         room,
         inputs.encounter_waves.as_deref(),
     ));
-    staged_names.sort();
-    staged_names.dedup();
+    let demanded_characters = ambition_platformer2d::world_flow::room_character_tokens(room, &staged_names);
     ambition_platformer2d::world_flow::demand_room_character_sheets(&sprite_content,
         room,
-        &staged_names,
+        &demanded_characters,
         &mut inputs.game_assets,
         &inputs.asset_catalog,
         &inputs.asset_server,
@@ -652,7 +648,6 @@ fn build_startup_manifest(sprite_content: &ambition_platformer2d::sprite_sheet::
         }
     }
     let room_manifest = build_loaded_room_asset_manifest(room, &staged_names, &inputs.game_assets, inputs.boss_catalog.as_deref());
-    let demanded_characters = ambition_platformer2d::world_flow::room_character_tokens(room, &staged_names);
     let room_spec = Some(std::sync::Arc::new(room.clone()));
 
     let mut supporting = Vec::new();

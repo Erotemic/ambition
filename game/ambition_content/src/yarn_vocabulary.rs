@@ -33,7 +33,7 @@ use ambition_persistence::save::AmbitionGameSave;
 
 use ambition_dialog::YarnStateMirror;
 
-use ambition_conversation::NarrativeInputWriter;
+use ambition_conversation::dialog::authored_commands::DialogueCommands;
 use ambition_conversation::dialog::authored_conditions::decided;
 use ambition_authored_logic::{AuthoredArg, ConditionCatalog, ConditionId, ConditionOutcome};
 
@@ -112,185 +112,52 @@ pub fn refresh_yarn_state_mirror(
 // `condition("world.flag_set", "<id>")`. See
 // `ambition_conversation::dialog::authored_commands`.
 
-/// `<<challenge>>` — the body that started the conversation challenges the
-/// one it talks to. The generic dialogue-gated combat trigger: it emits an
-/// [`ActorStimulus::Challenged`] for the conversation's speaker entity, which
-/// `apply_actor_stimuli` turns into the same in-place peaceful→hostile flip a
-/// strike would cause — but unconditionally, since picking "challenge" IS the
-/// consent to fight. Any content (the Perfect Cell-ular Automaton and beyond)
-/// arms a boss/duel by authoring this one command on a choice; no Rust per-NPC
-/// branch. Logs and no-ops if there's no in-world speaker (scripted dialogue).
-///
-/// ⛔ THE CHALLENGER IS THE CONVERSATION'S INITIATOR, as for `<<pet>>`: the
-/// body the player talks through, which is a possessed body while the player
-/// possesses one. Some player body in the world is not that body. That the
-/// challenge is the player's is the command itself, not the challenger's
-/// faction (see `apply_actor_stimuli`).
-pub fn cmd_challenge(
-    // Read the authority, not `DialogState`: this is a simulation effect, and
-    // the UI read-model is not rewound by rollback.
-    conversation: ambition_conversation::RunnerConversation,
-    // The speaker's live identity, not its `SimId` alone: two instances of
-    // one room hold the same authored ids, and the command means THIS body.
-    bodies: ambition_platformer2d_shared_tangle::lifecycle::LiveBodies,
-    mut narrative: NarrativeInputWriter<
-        ambition_platformer2d_actor::body::ChallengeRequested,
-    >,
-) {
-    let Some(actor) = conversation.talker() else {
-        warn!("<<challenge>>: no speaker entity in dialogue context; ignoring");
-        return;
-    };
-    let Some(target) = bodies.id_of(actor) else {
-        warn!("<<challenge>>: speaker has no SimId; ignoring");
-        return;
-    };
-    narrative.write(
-        ambition_platformer2d_actor::body::ChallengeRequested {
-            target,
-            challenger: conversation.initiator().and_then(|initiator| bodies.id_of(initiator)),
-        },
-    );
+pub fn cmd_challenge(mut commands: DialogueCommands) {
+    commands.ask("actor.challenge", ["@talker".into()]);
 }
 
-/// `<<pet>>` — the body that started the conversation pets the one it talks
-/// to. The petted character's catalog row must author `petting`; the
-/// simulation refuses the pet with a log otherwise. Content offers it as a
-/// choice, so the conversation stays reachable and the pet is one answer in it.
-pub fn cmd_pet(
-    conversation: ambition_conversation::RunnerConversation,
-    bodies: ambition_platformer2d_shared_tangle::lifecycle::LiveBodies,
-    mut narrative: NarrativeInputWriter<
-        ambition_platformer2d_actor::body::PetRequested,
-    >,
-) {
-    let (Some(initiator), Some(talker)) = (conversation.initiator(), conversation.talker()) else {
-        warn!("<<pet>>: the conversation has no two in-world bodies; ignoring");
-        return;
-    };
-    let (Some(petter), Some(petted)) = (bodies.id_of(initiator), bodies.id_of(talker)) else {
-        warn!("<<pet>>: a participant has no SimId; ignoring");
-        return;
-    };
-    narrative.write(ambition_platformer2d_actor::body::PetRequested { petter, petted });
+pub fn cmd_pet(mut commands: DialogueCommands) {
+    commands.ask("actor.pet", ["@talker".into()]);
 }
 
-/// `<<transform "character_id">>` — the character the player talks to wears
-/// another catalog row: another look of the same character (its armor, its
-/// grown form). The simulation refuses, with a log, an id the catalog does
-/// not have. The conversation stays the one authored on the placement, so one
-/// node offers every look and the way back.
-pub fn cmd_transform(
-    In(character): In<String>,
-    conversation: ambition_conversation::RunnerConversation,
-    bodies: ambition_platformer2d_shared_tangle::lifecycle::LiveBodies,
-    mut narrative: NarrativeInputWriter<
-        ambition_combat::wear::WearRequested,
-    >,
-) {
-    let Some(actor) = conversation.talker() else {
-        warn!("<<transform>>: no speaker entity in dialogue context; ignoring");
-        return;
-    };
-    let Some(body) = bodies.id_of(actor) else {
-        warn!("<<transform>>: speaker has no SimId; ignoring");
-        return;
-    };
-    narrative.write(ambition_combat::wear::WearRequested {
-        body,
-        character: ambition_entity_catalog::CharacterId::new(character),
-    });
+pub fn cmd_use_brain(In(name): In<String>, mut commands: DialogueCommands) {
+    commands.ask("actor.use_brain", ["@talker".into(), name]);
 }
 
-/// `<<use_brain "preset">>` — switch the NPC the player is talking to onto an
-/// explicit brain preset at runtime, changing its AUTONOMOUS behaviour (a
-/// dialogue outcome like "fight me" pairs this with the `<<challenge>>` command
-/// for the disposition change). Emits a
-/// [`BrainCommand`](ambition_platformer2d_actor::body::BrainCommand) routed by the speaker's stable
-/// id, so the runtime switch is deterministic and snapshot-safe; it never edits
-/// the `Brain` component directly. No-ops (with a log) if the speaker has no
-/// stable id (scripted/anonymous dialogue).
-pub fn cmd_use_brain(
-    In(preset): In<String>,
-    conversation: ambition_conversation::RunnerConversation,
-    bodies: ambition_platformer2d_shared_tangle::lifecycle::LiveBodies,
-    mut narrative: NarrativeInputWriter<
-        ambition_platformer2d_actor::body::BrainCommand,
-    >,
-) {
-    let Some(actor) = conversation.talker() else {
-        warn!("<<use_brain>>: no speaker entity in dialogue context; ignoring");
-        return;
-    };
-    let Some(target) = bodies.id_of(actor) else {
-        warn!("<<use_brain>>: speaker has no SimId; ignoring");
-        return;
-    };
-    narrative.write(
-        ambition_platformer2d_actor::body::BrainCommand::use_preset(
-            target,
-            ambition_characters::actor::character_catalog::BrainPresetId::new(preset),
-        ),
-    );
+pub fn cmd_restore_brain(mut commands: DialogueCommands) {
+    commands.ask("actor.restore_brain", ["@talker".into()]);
 }
 
-/// `<<restore_brain>>` — free the NPC the player is talking to ("you are free"):
-/// the inverse of `<<challenge>>`. Emits a
-/// [`ReleaseProvocation`](ambition_platformer2d_actor::body::ReleaseProvocation) by the speaker's
-/// stable id, which restores BOTH the peaceful disposition and the catalog-default
-/// autonomous source + complete config. (A bare `BrainCommand::RestoreDefault`
-/// would restore only the brain/source, leaving a provoked NPC still hostile.)
-pub fn cmd_restore_brain(
-    conversation: ambition_conversation::RunnerConversation,
-    bodies: ambition_platformer2d_shared_tangle::lifecycle::LiveBodies,
-    mut narrative: NarrativeInputWriter<
-        ambition_platformer2d_actor::body::ReleaseProvocation,
-    >,
-) {
-    let Some(actor) = conversation.talker() else {
-        warn!("<<restore_brain>>: no speaker entity in dialogue context; ignoring");
-        return;
-    };
-    let Some(target) = bodies.id_of(actor) else {
-        warn!("<<restore_brain>>: speaker has no SimId; ignoring");
-        return;
-    };
-    narrative.write(ambition_platformer2d_actor::body::ReleaseProvocation::new(target));
+pub fn cmd_transform(In(name): In<String>, mut commands: DialogueCommands) {
+    commands.ask("actor.transform", ["@talker".into(), name]);
 }
 
-/// `<<give_item "kind" count>>` — grant the player an item by adding
-/// to the live `OwnedItems` catalog resource. The kind string is
-/// resolved through [`ambition_items::ItemCatalog::item_by_dialog_id`]
-/// (loose spelling); an unknown kind or non-positive count is logged
-/// and ignored.
-pub fn cmd_give_item(
-    In((kind, count)): In<(String, f32)>,
-    mut narrative: NarrativeInputWriter<ambition_items::ItemGrantRequested>,
-    items: ambition_items::ItemCatalogRead,
-    conversation: ambition_conversation::RunnerConversation,
-) {
-    let Some(mut request) = item_grant(items.get(), &kind, count) else {
-        warn!(
-            target: "ambition_conversation::dialog::yarn",
-            "give_item: ignored kind={kind:?} count={count} (unknown item or non-positive count)",
-        );
-        return;
-    };
-    request.participant = talking_seat(&conversation);
-    narrative.write(request);
+pub fn cmd_give_item(In((item, value)): In<(String, f32)>, mut commands: DialogueCommands) {
+    commands.ask("item.give", [item, f64::from(value).to_string()]);
 }
 
-/// `<<checkpoint>>` — bank what this conversation has done so far: a
-/// checkpoint where the talking seat's body stands, through the same road as a
-/// shrine's (Q164: an authored dialogue, its ending or a hand-over may
-/// establish one, as one transaction with the facts and objects it moved). The
-/// commit lands after the flags and hand-overs asked before it in the script.
-pub fn cmd_checkpoint(
-    mut narrative: NarrativeInputWriter<ambition_platformer2d_shared_tangle::lifecycle::CheckpointEstablishRequested>,
-    conversation: ambition_conversation::RunnerConversation,
-) {
-    let seat = talking_seat(&conversation).map(|seat| seat.0);
-    narrative.write(ambition_platformer2d_shared_tangle::lifecycle::CheckpointEstablishRequested { seat });
+pub fn cmd_buy_item(In((item, value)): In<(String, f32)>, mut commands: DialogueCommands) {
+    commands.ask("item.buy", [item, f64::from(value).to_string()]);
+}
+
+pub fn cmd_sell_item(In((item, value)): In<(String, f32)>, mut commands: DialogueCommands) {
+    commands.ask("item.sell", [item, f64::from(value).to_string()]);
+}
+
+pub fn cmd_checkpoint(mut commands: DialogueCommands) {
+    commands.ask("world.checkpoint", []);
+}
+
+pub fn cmd_sell_valuables(mut commands: DialogueCommands) {
+    commands.ask("item.sell_valuables", []);
+}
+
+pub fn cmd_music(In(name): In<String>, mut commands: DialogueCommands) {
+    commands.ask("music.play", [name]);
+}
+
+pub fn cmd_play_sfx(In(name): In<String>, mut commands: DialogueCommands) {
+    commands.ask("world.sound", [name]);
 }
 
 /// The seat whose conversation runs this command: its input owner. A
@@ -327,123 +194,6 @@ fn seat_of(owner: ambition_input::InputOwner) -> Option<ambition_characters::con
     }
 }
 
-/// `<<buy_item "id" price>>` — spend `price` from the player's wallet and grant
-/// one of the catalog item if affordable. A merchant dialogue node calls this on
-/// a purchase choice; the deal is the item owner's exchange
-/// ([`ambition_items::shop::ShopTransactionRequested::exchange`]).
-pub fn cmd_buy_item(
-    In((id, price)): In<(String, f32)>,
-    mut narrative: NarrativeInputWriter<ambition_items::shop::ShopTransactionRequested>,
-    items: ambition_items::ItemCatalogRead,
-    conversation: ambition_conversation::RunnerConversation,
-) {
-    let Some(item) = items.get().item_by_dialog_id(&id) else {
-        warn!(target: "ambition_conversation::dialog::yarn", "buy_item: unknown item {id:?}");
-        return;
-    };
-    // One reading of the price, shared with `wallet.can_afford`. A plain cast
-    // would make `-5` free and charge 25 for `25.7`.
-    let coins = match ambition_items::shop::authored_price(f64::from(price)) {
-        Ok(coins) => coins,
-        Err(problem) => {
-            warn!(
-                target: "ambition_conversation::dialog::yarn",
-                "buy_item {id:?} {price}: {} — refusing the transaction rather than \
-                 rounding it into one the affordability check did not agree to",
-                problem.observed()
-            );
-            return;
-        }
-    };
-    narrative.write(ambition_items::shop::ShopTransactionRequested {
-        participant: talking_seat(&conversation),
-        item,
-        price: coins,
-        side: ambition_items::shop::ShopSide::Buy,
-    });
-}
-
-/// `<<sell_item "id" price>>` — remove one of the catalog item and credit the
-/// wallet if the player owns it. See
-/// [`ambition_items::shop::ShopTransactionRequested::exchange`].
-pub fn cmd_sell_item(
-    In((id, price)): In<(String, f32)>,
-    mut narrative: NarrativeInputWriter<ambition_items::shop::ShopTransactionRequested>,
-    items: ambition_items::ItemCatalogRead,
-    conversation: ambition_conversation::RunnerConversation,
-) {
-    let Some(item) = items.get().item_by_dialog_id(&id) else {
-        warn!(target: "ambition_conversation::dialog::yarn", "sell_item: unknown item {id:?}");
-        return;
-    };
-    // One reading of the price, shared with `wallet.can_afford`. A plain cast
-    // would make `-5` free and charge 25 for `25.7`.
-    let coins = match ambition_items::shop::authored_price(f64::from(price)) {
-        Ok(coins) => coins,
-        Err(problem) => {
-            warn!(
-                target: "ambition_conversation::dialog::yarn",
-                "sell_item {id:?} {price}: {} — refusing the transaction rather than \
-                 rounding it into one the affordability check did not agree to",
-                problem.observed()
-            );
-            return;
-        }
-    };
-    narrative.write(ambition_items::shop::ShopTransactionRequested {
-        participant: talking_seat(&conversation),
-        item,
-        price: coins,
-        side: ambition_items::shop::ShopSide::Sell,
-    });
-}
-
-/// `<<sell_valuables>>` — a merchant that buys valuables (a pawn shop, a
-/// jeweller) buys every valuable the bag holds, each at its catalog `value`
-/// (story mechanics SM20). One currency; no exchange rate.
-pub fn cmd_sell_valuables(
-    mut narrative: NarrativeInputWriter<ambition_items::shop::ShopTransactionRequested>,
-    owned: Option<Res<ambition_items::OwnedItems>>,
-    items: ambition_items::ItemCatalogRead,
-    conversation: ambition_conversation::RunnerConversation,
-) {
-    let Some(owned) = owned else { return };
-    let participant = talking_seat(&conversation);
-    for (item, meta) in items.get().rows().filter(|(_, meta)| meta.value > 0) {
-        for _ in 0..owned.count(item) {
-            narrative.write(ambition_items::shop::ShopTransactionRequested {
-                participant,
-                item,
-                price: i32::try_from(meta.value).unwrap_or(i32::MAX),
-                side: ambition_items::shop::ShopSide::Sell,
-            });
-        }
-    }
-}
-
-/// Pure core of [`cmd_give_item`]: resolve a loosely-spelled kind and a Yarn
-/// `f32` count into the grant the simulation should apply, or `None` when the
-/// kind is unknown or the count is non-positive.
-///
-/// Flooring lives here, not in the applier: Yarn arithmetic is `f32`, so
-/// "1.9 potions" is a parsing question for the Yarn side. A second rule in the
-/// applier could drift.
-fn item_grant(
-    items: &ambition_items::ItemCatalog,
-    kind: &str,
-    count: f32,
-) -> Option<ambition_items::ItemGrantRequested> {
-    if count <= 0.0 {
-        return None;
-    }
-    let item = items.item_by_dialog_id(kind)?;
-    Some(ambition_items::ItemGrantRequested {
-        participant: None,
-        item,
-        count: count as u32,
-    })
-}
-
 /// `<<spawn_chest "id">>` — spawn a reward chest by id. Logged-stub;
 /// the chest spawn path is currently driven by room+encounter spec
 /// data, not by dialogue. Wire when needed.
@@ -451,46 +201,6 @@ pub fn cmd_spawn_chest(In(id): In<String>) {
     info!(
         target: "ambition_conversation::dialog::yarn",
         "spawn_chest: id={id} (stub; chest spawn consumer pending)",
-    );
-}
-
-/// `<<play_sfx "id">>` — emit an `SfxMessage::Play`. The id is a
-/// string that `SfxId::new` hashes at the call site (matches every
-/// other dynamic-id audio path in the codebase).
-pub fn cmd_play_sfx(In(id_str): In<String>, mut sfx: ambition_sfx::SfxWriter) {
-    sfx.write(ambition_sfx::SfxMessage::Play {
-        id: ambition_sfx::SfxId::new(&id_str),
-        emitter: ambition_sfx::SfxEmitter::Global,
-    });
-}
-
-/// A plain name selects a track. `cue:id:state` selects a cue. An empty name clears the claim.
-pub fn cmd_music(
-    In(name): In<String>,
-    conversation: ambition_conversation::RunnerConversation,
-    names: Option<Res<ambition_encounter::music::MusicStates>>,
-    mut music: ResMut<ambition_encounter::music::NarrativeMusicRequest>,
-) {
-    use ambition_encounter::music::MusicProgram;
-    let program = if let Some(cue) = name.strip_prefix("cue:") {
-        let Some((id, state)) = cue.split_once(':') else {
-            bevy::log::warn!("music requires cue:id:state, got {name:?}");
-            return;
-        };
-        let program = MusicProgram::Cue { id: id.into(), state: state.into() };
-        if let Err(error) = program.check(names.as_deref()) {
-            bevy::log::warn!("dialogue refused music request: {error}");
-            return;
-        }
-        Some(program)
-    } else {
-        (!name.is_empty()).then_some(MusicProgram::Track(name))
-    };
-    let instance = conversation.live().map(|live| &live.instance);
-    music.request(
-        instance.and_then(|instance| instance.room()),
-        instance.and_then(|instance| instance.initiator()).cloned(),
-        program,
     );
 }
 
@@ -872,45 +582,4 @@ pub fn register_commands(commands: &mut Commands, runner: &mut DialogueRunner) {
     cmds.add_command("spawn_fireworks", spawn_fireworks_id);
     cmds.add_command("camera_zoom", camera_zoom_id);
     cmds.add_command("checkpoint", checkpoint_id);
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    // Loose item spelling is tested in the item domain's own condition.
-
-    #[test]
-    fn item_grant_resolves_known_kinds_and_ignores_bad_input() {
-        // The legacy "health_potion" / "healthpotion" alias resolves to HealthCell.
-        assert_eq!(
-            item_grant(ambition_items::test_item_catalog(), "health_potion", 2.0),
-            Some(ambition_items::ItemGrantRequested {
-                participant: None,
-                item: ambition_platformer2d::items::test_item("healthcell"),
-                count: 2
-            })
-        );
-        // Loose spelling resolves, and the count is floored: Yarn arithmetic is
-        // f32, so "1.9 potions" is valid input.
-        assert_eq!(
-            item_grant(ambition_items::test_item_catalog(), "HealthPotion", 1.9),
-            Some(ambition_items::ItemGrantRequested {
-                participant: None,
-                item: ambition_platformer2d::items::test_item("healthcell"),
-                count: 1
-            })
-        );
-
-        // Unknown kind asks for nothing.
-        assert_eq!(item_grant(ambition_items::test_item_catalog(), "definitely_not_an_item", 5.0), None);
-        // Non-positive count asks for nothing.
-        assert_eq!(item_grant(ambition_items::test_item_catalog(), "DataChip", 0.0), None);
-        assert_eq!(item_grant(ambition_items::test_item_catalog(), "DataChip", -3.0), None);
-    }
-
-    // Inventory does not depend on a save: `inventory.holds` reads `OwnedItems`
-    // directly. `a_composition_with_no_inventory_cannot_answer` in
-    // `ambition_platformer2d_items::conditions` covers the
-    // other half.
 }

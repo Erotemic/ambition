@@ -160,6 +160,7 @@ pub struct WalletConditionsPlugin;
 impl bevy::prelude::Plugin for WalletConditionsPlugin {
     fn build(&self, app: &mut bevy::prelude::App) {
         use ambition_authored_logic::{PublishCommand, PublishCondition};
+        crate::item_commands::publish(app);
         app.publish_command(
             CommandDescriptor {
                 id: CommandId::new(DOMAIN, "pay"),

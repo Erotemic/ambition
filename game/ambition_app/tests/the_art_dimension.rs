@@ -79,7 +79,7 @@ pub(crate) fn centre_of<F: bevy::prelude::Component>(sim: &mut Platformer2dSimHa
 /// the garden are a loop, and so are the plaza, the caverns and the garden.
 #[test]
 pub(crate) fn the_rooms_of_the_art_dimension_join_as_the_flat_map_says() {
-    const WAYS: [(&str, &str); 57] = [
+    const WAYS: [(&str, &str); 66] = [
         ("art_painters_plaza", "art_sketchbook_cliffs"),
         ("art_painters_plaza", "art_sculpture_garden"),
         ("art_sketchbook_cliffs", "art_sculpture_garden"),
@@ -143,6 +143,7 @@ pub(crate) fn the_rooms_of_the_art_dimension_join_as_the_flat_map_says() {
         ("art_sad_purple", "art_sad_purple_clinic"),
         // The house of each town that a visitor can go into.
         ("art_ultramarine_street", "art_ultramarine_salon"),
+        ("art_ultramarine_street", "museum_first_gallery"),
         ("art_lawn_green", "art_lawn_green_house"),
         ("art_yellow_orchard", "art_orchard_farmhouse"),
         ("art_press_row", "art_press_books"),

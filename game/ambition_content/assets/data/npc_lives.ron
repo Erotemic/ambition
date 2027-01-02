@@ -1078,6 +1078,11 @@
         "study_gus_mean_home": (arrival: "@study_gus_mean_evening", beds: ["study_gus_mean_cot"]),
         "study_vera_variance_home": (arrival: "@study_vera_variance_evening", beds: ["study_vera_variance_cot"]),
         "study_ollie_outlier_home": (arrival: "@study_ollie_outlier_evening", beds: ["study_ollie_outlier_cot"]),
+        "steady_lo_loaf_home": (arrival: "@steady_lo_loaf_evening", beds: ["steady_lo_loaf_cot"]),
+        "steady_bea_hive_home": (arrival: "@steady_bea_hive_evening", beds: ["steady_bea_hive_cot"]),
+        "steady_tubb_home": (arrival: "@steady_tubb_evening", beds: ["steady_tubb_cot"]),
+        "steady_perry_odd_home": (arrival: "@steady_perry_odd_evening", beds: ["steady_perry_odd_cot"]),
+        "steady_gran_toad_home": (arrival: "@steady_gran_toad_evening", beds: ["steady_gran_toad_cot"]),
         "crow_home": (arrival: "@art_crow_evening", beds: ["crow_cot"]),
         "fred_night": (arrival: "@cottage_fred_night", beds: ["fred_bed"]),
         "theo_night": (arrival: "@cottage_theo_night", beds: ["theo_bed"]),
@@ -2542,6 +2547,31 @@
             domain: "post_day",
             dormant_brain: Some("walks_to_town"),
             places: {"post": "@study_ollie_outlier_post", "round": "@study_ollie_outlier_round", "evening": "@study_ollie_outlier_evening", "home": "study_ollie_outlier_home"},
+        ),
+        "npc_steady_lo_loaf": (
+            domain: "early_post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@steady_lo_loaf_post", "round": "@steady_lo_loaf_round", "evening": "@steady_lo_loaf_evening", "home": "steady_lo_loaf_home"},
+        ),
+        "npc_steady_bea_hive": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@steady_bea_hive_post", "round": "@steady_bea_hive_round", "evening": "@steady_bea_hive_evening", "home": "steady_bea_hive_home"},
+        ),
+        "npc_steady_tubb": (
+            domain: "early_post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@steady_tubb_post", "round": "@steady_tubb_round", "evening": "@steady_tubb_evening", "home": "steady_tubb_home"},
+        ),
+        "npc_steady_perry_odd": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@steady_perry_odd_post", "round": "@steady_perry_odd_round", "evening": "@steady_perry_odd_evening", "home": "steady_perry_odd_home"},
+        ),
+        "npc_steady_gran_toad": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@steady_gran_toad_post", "round": "@steady_gran_toad_round", "evening": "@steady_gran_toad_evening", "home": "steady_gran_toad_home"},
         ),
         "npc_art_edgar_allan_crow": (
             domain: "post_day",

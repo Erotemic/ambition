@@ -1,0 +1,20 @@
+(
+    characters: {
+        // The warden of the houses, a gold automaton who counts the neighbours of each door twice a day.
+        "npc_steady_bea_hive": (
+            display_name: "Bea Hive",
+            manifest: "sprites/full/steady_bea_hive_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(170.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "automaton", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Two. Two. Three. Good.", "You've only the one neighbour. Stand nearer somebody."],
+            ),
+        ),
+    },
+)

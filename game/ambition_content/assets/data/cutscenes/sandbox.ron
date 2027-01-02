@@ -110,4 +110,22 @@
             SetFlag(id: "train_fight_running", on: false),
         ],
     ),
+    // The Perfect Cellular Automaton gives in at a quarter of its health, and
+    // the log in its arena has a loss (`automaton_pca` pays for the first).
+    // It is a match: it ends, and a visitor can ask for the next one.
+    (
+        id: "automaton_pca_gives_in",
+        starts_in: ["automaton_arena"],
+        starts_when: Some("world.flag_set automaton_pca_fights and actor.count_is perfect_cellular_automaton 1 and actor.health_at_most perfect_cellular_automaton 0.25"),
+        roles: [("champion", Character("perfect_cellular_automaton"))],
+        holds: Cast,
+        beats: [
+            SetFlag(id: "automaton_pca_fights", on: false),
+            SetFlag(id: "automaton_pca_beaten", on: true),
+            Command(line: "actor.stand_down @champion"),
+            Banner(text: "THE LOG HAS A NEW ROW", seconds: 2.0),
+            Wait(seconds: 0.8),
+            Say(role: "champion", text: "Stop there! Oh, that was lovely. So that is what it's like from this side."),
+        ],
+    ),
 ]

@@ -94,5 +94,3 @@ places a resident with the marks of the round, `beds` and `evenings` the home.
 
 ## Open
 
-- **A public door for the Museum in Ultramarine.** Now a visitor enters it through
-  the Curator's studio. Keep the restricted gallery apart from the public rooms.

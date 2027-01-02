@@ -1076,6 +1076,8 @@
         "goodhart_vatt_home": (arrival: "@goodhart_vatt_evening", beds: ["goodhart_vatt_cot"]),
         "goodhart_paige_turner_home": (arrival: "@goodhart_paige_turner_evening", beds: ["goodhart_paige_turner_cot"]),
         "goodhart_newt_matic_home": (arrival: "@goodhart_newt_matic_evening", beds: ["goodhart_newt_matic_cot"]),
+        "goodhart_wendy_stops_home": (arrival: "@goodhart_wendy_stops_evening", beds: ["goodhart_wendy_stops_cot"]),
+        "goodhart_hugh_gurgle_home": (arrival: "@goodhart_hugh_gurgle_evening", beds: ["goodhart_hugh_gurgle_cot"]),
         "goodhart_gerry_mander_home": (arrival: "@goodhart_gerry_mander_evening", beds: ["goodhart_gerry_mander_cot"]),
         "goodhart_len_ient_home": (arrival: "@goodhart_len_ient_evening", beds: ["goodhart_len_ient_cot"]),
         "monroeville_dot_hedges_home": (arrival: "@monroeville_dot_hedges_evening", beds: ["monroeville_dot_hedges_cot"]),
@@ -1646,6 +1648,16 @@
             windows: [
                 (id: "kept_house", hours: (6, 23), activity: Round([("$post", "interact"), ("$round", "idle")])),
                 (id: "kept_the_night", hours: (23, 6), activity: Round([("$round", "idle"), ("$post", "interact")])),
+            ],
+        ),
+        // A traveler who waits to be well: up for an hour or two, and down again.
+        "lounge_day": (
+            otherwise: Some("$home"),
+            windows: [
+                (id: "slept", hours: (21, 9), at: Some("$home"), activity: Sleep(["$home"])),
+                (id: "felt_better", hours: (9, 13), activity: Round([("$post", "idle"), ("$round", "talk")])),
+                (id: "lay_down_again", hours: (13, 16), at: Some("$home"), activity: Sleep(["$home"])),
+                (id: "looked_at_the_board", hours: (16, 21), activity: Round([("$round", "idle"), ("$evening", "talk")])),
             ],
         ),
         // Fred (dialogue: magical_fred_frog) is by the pond by day, and at home
@@ -2642,6 +2654,26 @@
             domain: "early_post_day",
             dormant_brain: Some("walks_to_town"),
             places: {"post": "@goodhart_newt_matic_post", "round": "@goodhart_newt_matic_round", "evening": "@goodhart_newt_matic_evening", "home": "goodhart_newt_matic_home"},
+        ),
+        "npc_goodhart_tess_tination": (
+            domain: "keeper_day",
+            places: {"post": "@goodhart_tess_tination_post", "round": "@goodhart_tess_tination_round"},
+        ),
+        "npc_goodhart_phil_script": (
+            domain: "keeper_day",
+            places: {"post": "@goodhart_phil_script_post", "round": "@goodhart_phil_script_round"},
+        ),
+        "npc_goodhart_pepper_mint": (
+            domain: "keeper_day",
+            places: {"post": "@goodhart_pepper_mint_post", "round": "@goodhart_pepper_mint_round"},
+        ),
+        "npc_goodhart_wendy_stops": (
+            domain: "lounge_day",
+            places: {"post": "@goodhart_wendy_stops_post", "round": "@goodhart_wendy_stops_round", "evening": "@goodhart_wendy_stops_evening", "home": "goodhart_wendy_stops_home"},
+        ),
+        "npc_goodhart_hugh_gurgle": (
+            domain: "lounge_day",
+            places: {"post": "@goodhart_hugh_gurgle_post", "round": "@goodhart_hugh_gurgle_round", "evening": "@goodhart_hugh_gurgle_evening", "home": "goodhart_hugh_gurgle_home"},
         ),
         "npc_goodhart_gerry_mander": (
             domain: "post_day",

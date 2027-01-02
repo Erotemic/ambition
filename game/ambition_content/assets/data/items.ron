@@ -664,6 +664,14 @@
     // ---- Valuables (story mechanics SM20): no use of their own; a merchant
     // that buys valuables (`<<sell_valuables>>`) pays their `value`. ----
     (
+        id: "publicendorsement",
+        display_name: "Public Endorsement",
+        description: "A stamp for your passport, from the travel office of the Concourse. It is good for every public gate.",
+        category: KeyItem,
+        held_item_id: None,
+        stack: 1,
+    ),
+    (
         id: "gem",
         display_name: "Gem",
         description: "A cut stone. A jeweller or a pawn shop buys it.",

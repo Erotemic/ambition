@@ -298,6 +298,90 @@ Newt Matic: Stand there a second. Hear it? That's a birth certificate. They go u
     Newt Matic: Mind the draught.
 ===
 
+title: goodhart_tess_tination
+---
+<<if verdict("inventory.holds", "publicendorsement") == "satisfied">>
+    Tess Tination: You're endorsed. Anywhere with a public gate will have you. I can't say they'll be pleased.
+<<else>>
+    Tess Tination: Good morning. Single, return, or just looking at the board?
+<<endif>>
+<<jump goodhart_tess_tination__desk>>
+===
+
+title: goodhart_tess_tination__desk
+---
+-> What do you sell?
+    Tess Tination: Permissions. A route is from one gate to one other. An endorsement is every public gate there is, and you only buy it once.
+    <<command "panel.open" "@initiator" "travel_office">>
+-> Why does everybody change here?
+    Tess Tination: Because the map was drawn here. Two places can be next door to each other, and you'll still come through this hall, and pay at both ends.
+    Tess Tination: There are exceptions. They cost more than the rule does.
+    <<jump goodhart_tess_tination__desk>>
+-> How soon can I travel again?
+    Tess Tination: A day, for most people. The lounge is the next door along. Some people go again in an hour, and we get a letter about them.
+    <<jump goodhart_tess_tination__desk>>
+-> Have you been anywhere nice?
+    Tess Tination: Here. I know the fare to everywhere. I've never had the day off and the fare in the same week.
+    <<jump goodhart_tess_tination__desk>>
+-> Goodbye.
+    Tess Tination: Safe journey. Aim for the pail.
+===
+
+title: goodhart_phil_script
+---
+Phil Script: "Store upright." That's the case. You may stand how you like.
+-> What is this place?
+    Phil Script: Medicines that are on their way to somebody. They come out of one gate and wait for the next, the same as people do.
+-> Who is that case for?
+    Phil Script: It doesn't say. It says "urgent", and under that it says "pending". I've written to both of them.
+-> Why does blood have to rest?
+    Phil Script: It's been through a gate, and it's as sick as you were. Give it a day, and it's good blood. If somebody can't wait a day, a doctor signs for it, and I run.
+-> Who has the stamp?
+    Phil Script: I have. It's the ink that has to be approved.
+-> Goodbye.
+    Phil Script: "Keep out of reach of children." Goodbye.
+===
+
+title: goodhart_pepper_mint
+---
+Pepper Mint: Sit down a minute. You look all right, but so did he.
+-> What have you got to eat?
+    Pepper Mint: Toast. It's dear, and I'm sorry. They charge me for the trolley by the wheel.
+    <<command "panel.open" "@initiator" "lounge_trolley">>
+-> What's wrong with everyone?
+    Pepper Mint: They came through a gate this morning. It takes a day to wear off. If they go again before that, it can kill them, so I've hidden one or two pairs of shoes.
+-> Does everybody get ill?
+    Pepper Mint: Only from one world to another. A man can go from one end of the West to the other and ask for a sandwich. Robots mostly want somewhere to shake the dust off.
+-> Goodbye.
+    Pepper Mint: Mind the pails. I've just done them.
+===
+
+title: goodhart_wendy_stops
+---
+Wendy Stops: Don't make me look at the board. It's the flipping. It goes all the way down and then I do.
+-> How long have you been here?
+    Wendy Stops: Since breakfast. I shouldn't have had breakfast.
+-> Where are you going?
+    Wendy Stops: My sister's. She lives ten minutes from the gate at home, so I thought, how hard can it be?
+-> Can I get you anything?
+    Wendy Stops: Could you stand there, and not sway? Thank you. You're very level.
+-> Goodbye.
+    Wendy Stops: Go slowly. No, slower.
+===
+
+title: goodhart_hugh_gurgle
+---
+Hugh Gurgle: Samples. Floor tiles. I'd show you, but I'd have to bend over.
+-> Do you do this often?
+    Hugh Gurgle: Twice a week for thirty years. People say you get used to it. I've met those people. They've got an office.
+-> Is there a trick to it?
+    Hugh Gurgle: Look at something that doesn't move, and think about something flat. Lucky, really, with tiles.
+-> Why not sell them nearer home?
+    Hugh Gurgle: Everybody at home's got a floor.
+-> Goodbye.
+    Hugh Gurgle: If you see my other shoe, she's hidden it.
+===
+
 title: goodhart_gerry_mander
 ---
 Gerry Mander: You're standing in the best-kept street in the city. One step back, please. There. Now you're in the worst.

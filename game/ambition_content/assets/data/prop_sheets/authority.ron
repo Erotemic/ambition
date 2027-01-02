@@ -50,4 +50,10 @@
     "authority_filing_cabinet_low": (),
     "authority_filing_cabinet_tall": (),
     "authority_file_tray": (),
+    // The rooms for travelers (`targets/props/authority_port_rooms_props.py`).
+    "authority_departure_board": (backdrop: true),
+    "authority_medical_shelves": (),
+    "authority_medical_case": (over: Actors),
+    "authority_sick_pail": (),
+    "authority_tea_trolley": (),
 }

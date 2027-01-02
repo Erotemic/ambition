@@ -1,0 +1,20 @@
+(
+    characters: {
+        // She can tell who will be sick from across the room, and how soon.
+        "npc_goodhart_pepper_mint": (
+            display_name: "Pepper Mint",
+            manifest: "sprites/full/goodhart_pepper_mint_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(164.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "authority", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Head down. Breathe out.", "Pail's on your left, love."],
+            ),
+        ),
+    },
+)

@@ -1,6 +1,6 @@
 # The Administration dimension: the Gate Authority's capital
 
-**State:** LIVE. Sixteen rooms, their residents, the gate and the guards are in the
+**State:** LIVE. Nineteen rooms, their residents, the gate and the guards are in the
 game. [Guards and jail](guards-and-jail.md) owns the law of the place.
 
 The name is **Administration** (Jon, 2027-01-01). "Central Hub" is the name of the
@@ -65,10 +65,10 @@ The holding room also opens off the plaza. The plaza's east side is open to
 the old street of [Goodhart](#goodhart).
 
 - **The Concourse** (`authority_concourse`): the arrival hall. The gate and
-  its terminal; the information booth and Marguerite in it; a catwalk of
+  its terminal; the information booth and Ottilie in it; a catwalk of
   freight overhead (a chest on it). A grate in the floor drops to the
   baggage hall below: a conveyor of bags from every dimension, the claw,
-  and Lou at Lost Baggage. The lift beside the conveyor returns to the
+  and Bertram at Lost Baggage. The lift beside the conveyor returns to the
   main floor under the freight catwalk.
 - **Authority Plaza** (`authority_plaza`), east: the street from the
   Concourse passes under the clock stairs. The stairs lead to Gatekeeper
@@ -90,6 +90,17 @@ the old street of [Goodhart](#goodhart).
   Mallory at the map table and her sister Eve by the medal case. 
 - **The holding room** (`authority_holding`), off the plaza: a cell with bars, a
   cot, a clerk's desk and a vent behind a breakable grate.
+
+- **The travel office** (`authority_travel_office`), by a door under the catwalk of the
+  Concourse: the departure board, and the desk that sells the public endorsement
+  (`publicendorsement`, 250 coins; no gate asks for it until the
+  [passport](gate-network.md#open-the-passport-and-the-routes) is made). The cabinets are a climb.
+- **The medical store** (`authority_medical_store`), behind the travel office: a customs
+  counter, and a case that waits for its stamp. The
+  [errand](western-story-places.md#two-scenes-in-the-game-that-the-story-changed) uses it.
+- **The transfer lounge** (`authority_transfer_lounge`), by the other door: beds, pails, a
+  second board, and a trolley with dear toast. Two travelers there are ill, and lie down
+  by turns (`lounge_day`).
 
 ### Goodhart
 
@@ -120,8 +131,8 @@ The capital is safe until a visitor strikes a guard or resists arrest.
 
 | Id | Name | Where | Note |
 | --- | --- | --- | --- |
-| `npc_authority_information` | Marguerite | the Concourse, Information | Can tell you any address you like, so long as it is this one. |
-| `npc_authority_baggage` | Lou | the Concourse, Lost Baggage | Bags come back from other dimensions changed. |
+| `npc_authority_information` | Ottilie | the Concourse, Information | Can tell you any address you like, so long as it is this one. |
+| `npc_authority_baggage` | Bertram | the Concourse, Lost Baggage | Bags come back from other dimensions changed. |
 | `npc_authority_gatekeeper` | Gatekeeper Imre | the Plaza | Explains what "Authority" means: they were there first, with a clipboard. |
 | `npc_authority_registrar` | the Registrar | the Manifest Office | Never deletes a record. Corrects it. |
 | `npc_authority_gate_specialist` | Gate Specialist | the Concourse, by the gate | Logs each crossing; has put in a form about Tuesdays. |
@@ -130,6 +141,10 @@ The capital is safe until a visitor strikes a guard or resists arrest.
 | `npc_general` | General Earl | the tower, war room | `military_general` (factions.yarn): clearance for the annex. |
 | `npc_mallory` | Mallory | the tower, war room | His aide. Reads him the short version. |
 | `npc_eve` | Eve | the tower, war room | Her sister, by the medal case. Isn't here. |
+| `npc_goodhart_tess_tination` | Tess Tination | the travel office | Sells a way to everywhere, and has been to none of it. |
+| `npc_goodhart_phil_script` | Phil Script | the medical store | Reads each label aloud. |
+| `npc_goodhart_pepper_mint` | Pepper Mint | the transfer lounge | Hides the shoes of those who would travel too soon. |
+| `npc_goodhart_wendy_stops`, `npc_goodhart_hugh_gurgle` | Wendy Stops, Hugh Gurgle | the transfer lounge | Ill. |
 | `npc_goodhart_ma_scutes` | Ma Scutes | Goodhart, the lodging house | A gator. The port gave her a new house with the old number. |
 | `npc_goodhart_norma_gauge` | Norma Gauge | Goodhart, the steps | Measures stairs for everybody who has to use them. |
 | `npc_goodhart_mrs_tureen` | Mrs. Tureen | Goodhart, the market | Dumplings from eleven dimensions. |
@@ -144,11 +159,6 @@ The capital is safe until a visitor strikes a guard or resists arrest.
 
 ## Open
 
-- **A travel office and a transfer lounge in the port** ([passport](gate-network.md#open-the-passport-and-the-routes)). The
-  office sells the public endorsement and answers about routes. The lounge is where people wait to be well again between two
-  crossings: beds, buckets, dear food, and a board of departures. Most people there feel ill.
-- **A medical store** behind a customs counter, where a case waits for a stamp
-  ([the errand](western-story-places.md#two-scenes-in-the-game-that-the-story-changed)).
 - **Tubes that carry a body.** Jon wants pneumatic tubes that Scout goes through as a ball. `goodhart_records` has tubes
   as a picture. Make a climb of it: clear stretches, junctions, canisters in the way, and a launch at the end. The office
   has a terminal at the top. Story source (private): `adventures/bob-job.md`. <!-- cite-ok: ambition_story path -->

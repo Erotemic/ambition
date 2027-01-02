@@ -40,4 +40,23 @@
             ( key: "lantern", text: "A quarry lantern", detail: "You'll want it below.", when: "not inventory.holds lantern", trade: ( pay_coins: 15, grants: { "lantern": 1 } ) ),
         ],
     ),
+    // The desk of the travel office (authority.yarn, `goodhart_tess_tination`).
+    "travel_office": (
+        title: "The Travel Office",
+        purse: true,
+        portrait: "npc_goodhart_tess_tination",
+        rows: [
+            ( key: "publicendorsement", text: "Public endorsement", detail: "Every public gate, for good. Crossings are extra, and so is being ill.", when: "not inventory.holds publicendorsement", trade: ( pay_coins: 250, grants: { "publicendorsement": 1 } ) ),
+        ],
+    ),
+    // The trolley of the transfer lounge (authority.yarn, `goodhart_pepper_mint`).
+    "lounge_trolley": (
+        title: "The trolley",
+        purse: true,
+        portrait: "npc_goodhart_pepper_mint",
+        rows: [
+            ( key: "healthcell", text: "Dry toast", detail: "As good as a health cell, and it stays down.", trade: ( pay_coins: 20, grants: { "healthcell": 1 } ) ),
+            ( key: "manacell", text: "Flat ginger", detail: "As good as a mana cell. The bubbles are what gets you.", trade: ( pay_coins: 20, grants: { "manacell": 1 } ) ),
+        ],
+    ),
 }

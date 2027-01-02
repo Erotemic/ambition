@@ -252,6 +252,8 @@
     (name: "Authority Plaza", subtitle: "Administration", tint: (67, 122, 133), rooms: ["authority_plaza"]),
     (name: "Goodhart", subtitle: "Administration", tint: (198, 136, 85), rooms: ["goodhart_old_street", "goodhart_rooms", "goodhart_kitchen", "goodhart_gatehouse"]),
     (name: "The Manifest Office", subtitle: "Authority Plaza", tint: (140, 118, 167), rooms: ["authority_manifest_office"]),
+    (name: "The Travel Office", subtitle: "The Concourse", tint: (118, 64, 84), rooms: ["authority_travel_office", "authority_medical_store"]),
+    (name: "The Transfer Lounge", subtitle: "The Concourse", tint: (126, 178, 164), rooms: ["authority_transfer_lounge"]),
     (name: "The Staging Area", subtitle: "The Unfinished Dimension", tint: (113, 132, 149), rooms: ["unfinished_staging"]),
     (name: "The Draft", subtitle: "The Unfinished Dimension", tint: (162, 185, 198), rooms: ["unfinished_draft"]),
     (name: "The Site Office", subtitle: "The Staging Area", tint: (208, 158, 72), rooms: ["unfinished_site_office"]),

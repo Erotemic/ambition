@@ -1,0 +1,20 @@
+(
+    characters: {
+        // She sells a way to everywhere, and has been to none of it.
+        "npc_goodhart_tess_tination": (
+            display_name: "Tess Tination",
+            manifest: "sprites/full/goodhart_tess_tination_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(172.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "authority", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Next. Yes, you. There's only you.", "Single, return, or regret?"],
+            ),
+        ),
+    },
+)

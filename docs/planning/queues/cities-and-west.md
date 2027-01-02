@@ -1,7 +1,6 @@
 # Agent 1: cities and the West
 
-**In hand:** row 14, the travel office, the lounge and the medical store in the port of
-Administration (`authority.ldtk`).
+**In hand:** nothing.
 
 **Result:** a player can walk through each town and city, meet people who live
 there, go into their homes, and find something on the climb.
@@ -27,9 +26,6 @@ The story has new places (2027-01-02). Make each one good with no story in it.
 13. **The Fourth Leaf and the country round it, in Automaton** (P1, L). A meeting place on the living
     side of the Mind, its regulars, and five places that each have a thing to play. The
     counting marble machine is the largest: do it last. See [Automaton](../game/automaton-dimension.md#open).
-14. **A travel office, a transfer lounge and a medical store in the port of Administration** (P1,
-    M). A traveler can buy a permission, wait to be well, and collect a stamped case. See
-    [Administration](../game/administration-dimension.md#open).
 15. **A hospital in the Western capital** (P2, M). Dr. Barker has no place of work. A ward, a store,
     a waiting room, a nurse and two patients. See
     [the West](../game/western-story-places.md#a-hospital-in-the-capital).

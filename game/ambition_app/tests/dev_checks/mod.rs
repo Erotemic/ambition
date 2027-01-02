@@ -183,3 +183,9 @@ pub(crate) mod hobfords_days;
 
 /// Run with AMBITION_SLICE to check a demo.
 pub(crate) mod small_demos;
+
+/// Run when you change the salt mine, its party or its fight.
+pub(crate) mod one_full_trip_to_the_salt_mine;
+
+/// Run when you change the road from Slatepine to the Weir Hold.
+pub(crate) mod the_western_road_of_fantasy;

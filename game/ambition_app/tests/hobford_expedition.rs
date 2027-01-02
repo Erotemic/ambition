@@ -26,7 +26,7 @@ const MINE: &str = "intro_salt_run";
 const CAVERN: &str = "intro_salt_cavern";
 const ROOTS: &str = "intro_salt_roots";
 
-fn set_hour(world: &mut World, hour: f32) {
+pub(crate) fn set_hour(world: &mut World, hour: f32) {
     let mut clock = DayClock::at_hour(world.resource::<DayCycle>(), hour);
     clock.day = 3;
     *world.resource_mut::<DayClock>() = clock;
@@ -45,7 +45,7 @@ fn until(sim: &mut Platformer2dSimHarness, ticks: usize, mut done: impl FnMut(&W
     );
 }
 
-fn trip_condition(world: &World, condition: &str) -> bool {
+pub(crate) fn trip_condition(world: &World, condition: &str) -> bool {
     matches!(
         world.resource::<ConditionCatalog>().evaluate(
             world,
@@ -768,7 +768,7 @@ fn the_base_kit_can_beat_the_first_salt_elemental() {
     panic!("the first elemental survived ten seconds of close attacks");
 }
 
-const PARTY: [&str; 5] = ["npc_hobford_duckworth", "npc_hobford_cricket", "npc_fantasy_knight", "npc_hobford_caper", "npc_hobford_jean_claude"];
+pub(crate) const PARTY: [&str; 5] = ["npc_hobford_duckworth", "npc_hobford_cricket", "npc_fantasy_knight", "npc_hobford_caper", "npc_hobford_jean_claude"];
 const MINE_LOCK: &str = "door_lock_open.salt_run_boss_door";
 
 /// Each member's room and body, live or not.
@@ -783,8 +783,12 @@ fn whereabouts(sim: &mut Platformer2dSimHarness) -> Vec<(String, String, bevy::m
     }).collect()
 }
 
+pub(crate) fn flag_in(world: &World, name: &str) -> bool {
+    world.resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>().data().flag(name)
+}
+
 fn flag(sim: &Platformer2dSimHarness, name: &str) -> bool {
-    sim.world().resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>().data().flag(name)
+    flag_in(sim.world(), name)
 }
 
 /// A party on its way to the seam with every earlier fight won, and Scout in

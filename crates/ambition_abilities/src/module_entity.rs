@@ -10,7 +10,7 @@
 use ambition_combat::components::CenteredAabb;
 use ambition_characters::actor::ActorFaction;
 use ambition_combat_port::{
-    ContactBody, EndModuleEntityPort, EndOwnedEntityPort, ItemState, ModuleEntitySpawn, ModuleEntityTick,
+    ModuleToucher, EndModuleEntityPort, EndOwnedEntityPort, ItemState, ModuleEntitySpawn, ModuleEntityTick,
     ModuleEntityTickPort, ModuleItemSpawn, MoveModuleEntityPort, OwnedEntities, OwnedEntity, SpawnModuleEntityPort,
     SpawnModuleItemPort, SpawnerBody, SpecialParam,
 };
@@ -271,14 +271,15 @@ pub fn queue_module_entity_ticks(
         let mut touched_by = Vec::new();
         let mut touchers = Vec::new();
         if half_extents != ae::Vec2::ZERO {
-            for (_, body, center, half, vel, body_room) in &touchable {
+            for (id, body, center, half, vel, body_room) in &touchable {
                 let reach = half_extents + *half;
                 let offset = (*center - pos).abs();
                 if *body_room != room || offset.x > reach.x || offset.y > reach.y {
                     continue;
                 }
                 touched_by.push(*body);
-                touchers.push(ContactBody {
+                touchers.push(ModuleToucher {
+                    id: id.as_ref().map(|id|id.as_str().to_owned()),
                     position: [center.x, center.y],
                     size: [half.x * 2.0, half.y * 2.0],
                     velocity: vel.map_or([0.0; 2], |v| [v.x, v.y]),

@@ -22,6 +22,8 @@ pub mod ledge;
 pub mod lightning;
 pub mod module_entity;
 pub mod motion;
+pub mod orders;
+pub use orders::{BodyLaunch, LaunchPort, WalkTo, WalkToPort};
 pub mod transit;
 pub use transit::{Arrival, Transit, TransitPort};
 pub mod strike;
@@ -57,8 +59,7 @@ pub use status::{
     TimeScalePort,
 };
 pub use module_entity::{
-    EndModuleEntity, EndModuleEntityPort, EndOwnedEntity, EndOwnedEntityPort, ItemState, ItemStatePort, LaunchToucher,
-    LaunchToucherPort, ModuleEntitySpawn, ModuleEntityTick, ModuleEntityTickPort, ModuleItemSpawn, MoveModuleEntity,
+    EndModuleEntity, EndModuleEntityPort, EndOwnedEntity, EndOwnedEntityPort, ItemState, ItemStatePort, ModuleToucher, ModuleEntitySpawn, ModuleEntityTick, ModuleEntityTickPort, ModuleItemSpawn, MoveModuleEntity,
     MoveModuleEntityPort, OwnedEntities, OwnedEntitiesPort, OwnedEntity, PullBodies, PullBodiesPort, SpawnModuleEntityPort,
     SpawnModuleItemPort, SpawnerBody, SpawnerBodyPort, ToucherCreditsPort,
 };

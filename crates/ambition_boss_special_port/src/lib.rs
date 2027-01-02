@@ -609,7 +609,7 @@ fn minion_id(label: &str, serial: &[u32], boss_id: &str) -> Option<String> {
 pub mod conduct;
 pub use conduct::{
     BodyBox, BodySwing, REACH_CAP, BossMovePhase, BossConduct, BossConductPort, DrawnPoint, Predecessor, BodyState, BodyStatePort, BossVitals, BossVitalsPort, BossStage, BossStagePort, ConductedPose, ConductedPosePort, DrawnPart, DrawnRow, DrawnRowPort,
-    LimbBlow, LimbBlowPort, LimbBond, LimbBondPort, LimbHold, LimbOpening, LimbOpeningPort, LimbPose, LimbPosePort, LimbStrike, LimbStrikePort, MountLaunch, MountLaunchPort, MountWalk, MountWalkPort, BossWalkPort, BossYield, BossYieldPort, FoeLaunch, FoeLaunchPort, LiveMove, MountLimb, MountView, MountViewPort, Pose, RoomHall, Wear, WearPort, Wearer,
+    LimbBlow, LimbBlowPort, LimbBond, LimbBondPort, LimbHold, LimbOpening, LimbOpeningPort, LimbPose, LimbPosePort, LimbStrike, LimbStrikePort, BossYield, BossYieldPort, LiveMove, MountLimb, MountView, MountViewPort, Pose, RoomHall, Wear, WearPort, Wearer,
 };
 
 #[cfg(test)]

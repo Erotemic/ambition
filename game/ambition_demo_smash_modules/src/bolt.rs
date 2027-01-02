@@ -20,7 +20,7 @@
 
 use ambition_combat_port::{
     Blast, BlastPort, CreditPort, Effect, EffectPort, EndModuleEntity, EndModuleEntityPort, MoveEffect,
-    MoveEffectPort, LaunchToucher, LaunchToucherPort, ModuleEntitySpawn, ModuleEntityTick, ModuleEntityTickPort,
+    MoveEffectPort, BodyLaunch, LaunchPort, Who, ModuleEntitySpawn, ModuleEntityTick, ModuleEntityTickPort,
     MoveModuleEntity, MoveModuleEntityPort, Where, SpawnModuleEntityPort, SpawnerBody, SpawnerBodyPort, SpecialParam,
     ToucherCreditsPort,
 };
@@ -77,7 +77,7 @@ pub fn module() -> ModuleDescriptor {
                     MoveModuleEntityPort::KEY,
                     EffectPort::KEY,
                     BlastPort::KEY,
-                    LaunchToucherPort::KEY,
+                    LaunchPort::KEY,
                     EndModuleEntityPort::KEY,
                 ],
                 limits: Limits { max_requests: 2 },
@@ -245,7 +245,7 @@ fn fly(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             inv.submit::<EndModuleEntityPort>(EndModuleEntity)
         }
         Tick::Home { toucher, velocity } => {
-            inv.submit::<LaunchToucherPort>(LaunchToucher { toucher, velocity })?;
+            inv.submit::<LaunchPort>(BodyLaunch { who: Who::Id(tick.touchers[toucher as usize].id.clone().ok_or(Fault::Module("anonymous caster".into()))?), velocity, flinchless: true })?;
             inv.submit::<EndModuleEntityPort>(EndModuleEntity)
         }
     }

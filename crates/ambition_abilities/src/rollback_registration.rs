@@ -53,6 +53,9 @@ pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {    // 
         "ability.pending_transit",
         crate::pending_transit::pending_transit_probe,
     );
+    registrar.rollback_component_clone_probed::<crate::orders::ScriptedWalk>(
+        OWNER, "ability.scripted_walk", crate::orders::ScriptedWalk::probe,
+    );
     registrar.rollback_component_clone_probed::<crate::body_path::BodyPath>(
         OWNER, "ability.body_path", crate::body_path::BodyPath::probe,
     );

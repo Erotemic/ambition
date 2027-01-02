@@ -403,8 +403,7 @@ fn a_projects_starting_bag_is_its_data() {
 }
 
 /// A declared module that ends each sentry turret on its tenth tick, through
-/// the `end_module_entity` port (described for scripts with `pull_bodies` and
-/// `launch_toucher`, P2: "the other ports as scripts need them").
+/// the `end_module_entity` port.
 const SHORT_FUSE: &str = r#"
 fn declare() {
     #{

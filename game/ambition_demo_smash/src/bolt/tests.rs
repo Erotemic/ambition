@@ -37,6 +37,7 @@ fn fighter(app: &mut App, slot: u8, x: f32) -> Entity {
         .spawn((
             ae::BodyKinematics { pos: at, facing: 1.0, canonical_size: HALF * 2.0, ..Default::default() },
             ae::CenteredAabb::new(at, HALF),
+            ae::BodyFlightState::default(),
             ambition_platformer2d::actor::ActorFaction::Player,
             ambition_platformer2d::platformer::lifecycle::FeatureSimEntity,
             SimId::player_slot(slot),
@@ -174,8 +175,8 @@ fn the_bolt_launches_its_caster_and_does_not_damage_him() {
     assert!(the_bolt(&mut app).x > HALF.x + 10.0, "the bolt never got clear of its caster");
     put_bolt(&mut app, ae::Vec2::ZERO);
     app.update();
-    let kin = app.world().get::<ae::BodyKinematics>(caster).unwrap();
-    assert!((kin.vel - ae::Vec2::new(640.0, 0.0)).length() < 1e-2, "the bolt came home and did not throw him along it: {:?}", kin.vel);
+    let velocity = app.world().get::<ae::BodyFlightState>(caster).unwrap().pending_launch_state().velocity;
+    assert!((velocity - ae::Vec2::new(640.0, 0.0)).length() < 1e-2, "the bolt came home and did not throw him along it: {:?}", velocity);
     assert!(bolts(&mut app).is_empty(), "the bolt survived coming home");
     assert!(hits(&mut app).is_empty(), "the caster took the bolt's damage as well as its launch");
 }
@@ -189,7 +190,7 @@ fn a_bolt_inside_its_caster_carries_nobody() {
     fire(&mut app, caster);
     put_bolt(&mut app, ae::Vec2::ZERO);
     app.update();
-    assert_eq!(app.world().get::<ae::BodyKinematics>(caster).unwrap().vel, ae::Vec2::ZERO, "the firing frame threw him");
+    assert_eq!(app.world().get::<ae::BodyFlightState>(caster).unwrap().pending_launch_state().velocity, ae::Vec2::ZERO, "the firing frame threw him");
     assert_eq!(bolts(&mut app).len(), 1, "the firing frame spent the bolt");
 }
 
@@ -208,7 +209,7 @@ fn the_bolt_damages_somebody_else_and_is_spent() {
     assert_eq!(hits[0], params().hit_s, "the bolt's hit is live for {} s, not its authored time", hits[0]);
     assert!(bolts(&mut app).is_empty(), "the bolt was not spent");
     assert!(
-        app.world().get::<ae::BodyKinematics>(rival).unwrap().vel.length() < 1.0,
+        app.world().get::<ae::BodyFlightState>(rival).unwrap().pending_launch_state().velocity.length() < 1.0,
         "the foe was launched directly rather than through the damage box"
     );
 }
@@ -259,7 +260,7 @@ fn a_bolt_touching_both_prefers_the_rival_in_either_spawn_order() {
         *world.get_mut::<ae::CenteredAabb>(caster).unwrap() = ae::CenteredAabb::new(ae::Vec2::ZERO, HALF);
         put_bolt(&mut app, ae::Vec2::ZERO);
         app.update();
-        let launched = app.world().get::<ae::BodyKinematics>(caster).unwrap().vel.length() > 1.0;
+        let launched = app.world().get::<ae::BodyFlightState>(caster).unwrap().pending_launch_state().velocity.length() > 1.0;
         (launched, hits(&mut app).len())
     };
     let forward = outcome(false);

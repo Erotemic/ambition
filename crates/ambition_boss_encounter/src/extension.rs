@@ -116,30 +116,10 @@ pub fn install_conduct(app: &mut App) {
         "ambition_boss_encounter",
         crate::conduct::drain_limb_strikes.pipe(crate::conduct::strike_with_limbs),
     );
-    app.install_extension_submitted_request::<ambition_boss_special_port::MountLaunchPort, _>(
-        BOSS_CONDUCT,
-        "ambition_boss_encounter",
-        crate::conduct::drain_mount_launches.pipe(crate::conduct::launch_mounts),
-    );
-    app.install_extension_submitted_request::<ambition_boss_special_port::MountWalkPort, _>(
-        BOSS_CONDUCT,
-        "ambition_boss_encounter",
-        crate::conduct::drain_mount_walks.pipe(crate::conduct::walk_mounts),
-    );
-    app.install_extension_submitted_request::<ambition_boss_special_port::BossWalkPort, _>(
-        BOSS_CONDUCT,
-        "ambition_boss_encounter",
-        crate::conduct::drain_boss_walks.pipe(crate::conduct::walk_bosses),
-    );
     app.install_extension_submitted_request::<ambition_boss_special_port::BossYieldPort, _>(
         BOSS_CONDUCT,
         "ambition_boss_encounter",
         crate::yielding::drain_boss_yields.pipe(crate::yielding::yield_bosses),
-    );
-    app.install_extension_submitted_request::<ambition_boss_special_port::FoeLaunchPort, _>(
-        BOSS_CONDUCT,
-        "ambition_boss_encounter",
-        crate::conduct::drain_foe_launches.pipe(crate::conduct::launch_foes),
     );
     app.install_extension_submitted_request::<ambition_boss_special_port::WearPort, _>(
         BOSS_CONDUCT,

@@ -354,6 +354,7 @@ pub fn mount_of(world: &World, scope: Entity) -> Option<ambition_boss_special_po
         })
         .unwrap_or_default();
     Some(MountView {
+        id: world.get::<ambition_platformer2d_shared_tangle::sim_id::SimId>(mount).map(|id| id.as_str().to_owned()),
         position: [kin.pos.x, kin.pos.y],
         velocity: [kin.vel.x, kin.vel.y],
         size: [kin.size().x, kin.size().y],
@@ -756,177 +757,6 @@ pub fn pass_limb_blows(
         // The death edge is the encounter's (`update_boss_encounters`), as for
         // any blow that empties the body.
         health.damage(lost);
-    }
-}
-
-/// The `ambition.boss.mount_launch` requests of this tick, for [`launch_mounts`].
-pub fn drain_mount_launches(
-    mut outbox: ResMut<ExtensionOutbox>,
-) -> Vec<ambition_extension_host::Submitted<ambition_boss_special_port::MountLaunch>> {
-    outbox.drain::<ambition_boss_special_port::MountLaunchPort>(&BOSS_CONDUCT)
-}
-
-/// Lower `ambition.boss.mount_launch`: stage a launch of the mount the boss
-/// rides; the body step spends it.
-pub fn launch_mounts(
-    In(requests): In<Vec<ambition_extension_host::Submitted<ambition_boss_special_port::MountLaunch>>>,
-    hosts: ConductedHosts,
-    mut flights: Query<&mut ae::BodyFlightState>,
-) {
-    for submitted in requests {
-        let launch = submitted.value;
-        let Some(Ok(mut flight)) = hosts.of(submitted.scope).map(|host| flights.get_mut(host)) else {
-            warn!(
-                "extension entry {} asked to launch the mount of {:?}, which conducts no body that can fly; refused",
-                submitted.entry, submitted.scope
-            );
-            continue;
-        };
-        flight.stage_launch(ae::Vec2::from(launch.velocity), launch.flinchless, Default::default());
-    }
-}
-
-/// The `ambition.boss.mount_walk` requests of this tick, for [`walk_mounts`].
-pub fn drain_mount_walks(
-    mut outbox: ResMut<ExtensionOutbox>,
-) -> Vec<ambition_extension_host::Submitted<ambition_boss_special_port::MountWalk>> {
-    outbox.drain::<ambition_boss_special_port::MountWalkPort>(&BOSS_CONDUCT)
-}
-
-/// How near its mark a walked mount stops (world units).
-const MOUNT_WALK_ARRIVED: f32 = 6.0;
-
-/// The mount's walk was asked for by its rider's script
-/// (`ambition.boss.mount_walk`): it lasts while some body rides that mount.
-/// The authority is the ride ASSOCIATION (`RidingOn`), not an active saddle:
-/// a defeated rider keeps `RidingOn` for its finale and still conducts the
-/// walk, while a true dismount removes it (TR1).
-#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct ScriptedMountWalk;
-
-/// End each scripted mount walk whose ride association ended: no body's
-/// `RidingOn` names the mount any more. Before the control gate, so a walk
-/// whose rider got off moves the mount no further, and a later rider steers
-/// it. Bodies a room replay hides are not visited, so another room's walk is
-/// left alone.
-pub fn retire_mount_walks_without_a_rider(
-    walked: Query<Entity, With<ScriptedMountWalk>>,
-    hosts: ConductedHosts,
-    mut commands: Commands,
-) {
-    for mount in &walked {
-        if hosts.is_conducted(mount) {
-            continue;
-        }
-        commands
-            .entity(mount)
-            .remove::<(ambition_characters::control::CommandedMove, ScriptedMountWalk)>();
-    }
-}
-
-/// Lower `ambition.boss.mount_walk`: walk the mount the boss rides to its mark
-/// (`CommandedMove`), or stop it. Its rider does not steer it while it walks
-/// (`ambition_mount::steer_mount_from_rider`).
-pub fn walk_mounts(
-    In(requests): In<Vec<ambition_extension_host::Submitted<ambition_boss_special_port::MountWalk>>>,
-    hosts: ConductedHosts,
-    mounts: Query<(&ae::BodyKinematics, Option<&ambition_characters::control::CommandedMove>)>,
-    mut commands: Commands,
-) {
-    for submitted in requests {
-        let walk = submitted.value;
-        let Some((mount, (kin, walking))) =
-            hosts.of(submitted.scope).and_then(|host| mounts.get(host).ok().map(|m| (host, m)))
-        else {
-            warn!(
-                "extension entry {} asked to walk the mount of {:?}, which conducts no body; refused",
-                submitted.entry, submitted.scope
-            );
-            continue;
-        };
-        if walk.speed <= 0.0 {
-            if walking.is_some() {
-                commands.entity(mount).remove::<(ambition_characters::control::CommandedMove, ScriptedMountWalk)>();
-            }
-            continue;
-        }
-        let wanted = ambition_characters::control::CommandedMove {
-            target: ae::Vec2::new(walk.to_x, kin.pos.y),
-            speed: walk.speed,
-            arrive_tolerance: MOUNT_WALK_ARRIVED,
-        };
-        // The mark is on the floor under it: a walk to the same x is the same
-        // walk, and is not written again.
-        if walking.is_none_or(|w| w.target.x != wanted.target.x || w.speed != wanted.speed) {
-            commands.entity(mount).insert((wanted, ScriptedMountWalk));
-        }
-    }
-}
-
-/// The `ambition.boss.walk` requests of this tick, for [`walk_bosses`].
-pub fn drain_boss_walks(
-    mut outbox: ResMut<ExtensionOutbox>,
-) -> Vec<ambition_extension_host::Submitted<ambition_boss_special_port::MountWalk>> {
-    outbox.drain::<ambition_boss_special_port::BossWalkPort>(&BOSS_CONDUCT)
-}
-
-/// Lower `ambition.boss.walk`: walk the boss to its mark (`CommandedMove`),
-/// or stop it. Its body step moves it, so it goes through a portal it walks
-/// into.
-pub fn walk_bosses(
-    In(requests): In<Vec<ambition_extension_host::Submitted<ambition_boss_special_port::MountWalk>>>,
-    bosses: Query<(&ae::BodyKinematics, Option<&ambition_characters::control::CommandedMove>), With<BossConfig>>,
-    mut commands: Commands,
-) {
-    for submitted in requests {
-        let walk = submitted.value;
-        let Ok((kin, walking)) = bosses.get(submitted.scope) else {
-            warn!("extension entry {} asked to walk {:?}, which is not a boss; refused", submitted.entry, submitted.scope);
-            continue;
-        };
-        if walk.speed <= 0.0 {
-            if walking.is_some() {
-                commands.entity(submitted.scope).remove::<ambition_characters::control::CommandedMove>();
-            }
-            continue;
-        }
-        let wanted = ambition_characters::control::CommandedMove {
-            target: ae::Vec2::new(walk.to_x, kin.pos.y),
-            speed: walk.speed,
-            arrive_tolerance: MOUNT_WALK_ARRIVED,
-        };
-        if walking.is_none_or(|w| w.target.x != wanted.target.x || w.speed != wanted.speed) {
-            commands.entity(submitted.scope).insert(wanted);
-        }
-    }
-}
-
-/// The `ambition.boss.foe_launch` requests of this tick, for [`launch_foes`].
-pub fn drain_foe_launches(
-    mut outbox: ResMut<ExtensionOutbox>,
-) -> Vec<ambition_extension_host::Submitted<ambition_boss_special_port::FoeLaunch>> {
-    outbox.drain::<ambition_boss_special_port::FoeLaunchPort>(&BOSS_CONDUCT)
-}
-
-/// Lower `ambition.boss.foe_launch`: stage a launch of the body the boss
-/// targets; the body step spends it.
-pub fn launch_foes(
-    In(requests): In<Vec<ambition_extension_host::Submitted<ambition_boss_special_port::FoeLaunch>>>,
-    targets: Query<&ambition_combat::components::ActorTarget>,
-    mut flights: Query<&mut ae::BodyFlightState>,
-) {
-    for submitted in requests {
-        let launch = submitted.value;
-        let Some(Ok(mut flight)) =
-            targets.get(submitted.scope).ok().and_then(|target| target.entity).map(|body| flights.get_mut(body))
-        else {
-            warn!(
-                "extension entry {} asked to launch the target of {:?}, which has no target that can be launched; refused",
-                submitted.entry, submitted.scope
-            );
-            continue;
-        };
-        flight.stage_launch(ae::Vec2::from(launch.velocity), launch.flinchless, Default::default());
     }
 }
 
@@ -1373,6 +1203,7 @@ mod mount_view_tests {
         assert_eq!(
             view,
             ambition_boss_special_port::MountView {
+                id: None,
                 position: [900.0, 1040.0],
                 velocity: [0.0, -520.0],
                 size: [439.0, 414.0],
@@ -1700,38 +1531,6 @@ mod drawn_row_tests {
         draw(&mut world, scholar, DrawnRow { on: DrawnPart::Mount, names: Vec::new(), elapsed: 0.0, looping: false });
         assert_eq!(rows(&world, gnu), Some(Vec::new()), "no names draws the mount as the engine would");
         assert_eq!(rows(&world, scholar), Some(names(&["tumble"])), "the mount's clear left the rider alone");
-    }
-}
-
-#[cfg(test)]
-mod mount_launch_tests {
-    use super::*;
-    use ambition_extension_host::Submitted;
-    use bevy::ecs::system::RunSystemOnce as _;
-
-    fn submitted<T>(scope: Entity, value: T) -> Vec<Submitted<T>> {
-        vec![Submitted { scope, state_scope: scope, invocation: Default::default(), occurrence: None, entry: "test::gnu/conduct".into(), value }]
-    }
-
-    /// ⭐ The launch is staged on the mount, not on its rider. The control: a
-    /// boss that rides nothing stages nothing anywhere.
-    #[test]
-    fn a_mount_launch_is_staged_on_the_ridden_body() {
-        use ambition_boss_special_port::MountLaunch;
-        let mut world = World::new();
-        let gnu = world.spawn(ae::BodyFlightState::default()).id();
-        let scholar = world.spawn((ae::BodyFlightState::default(), ambition_mount::RidingOn { mount: gnu })).id();
-        let walker = world.spawn(ae::BodyFlightState::default()).id();
-        let hop = MountLaunch { velocity: [0.0, -520.0], flinchless: true };
-
-        world.run_system_once_with(launch_mounts, submitted(walker, hop)).unwrap();
-        let staged = |world: &World, body: Entity| world.get::<ae::BodyFlightState>(body).unwrap().pending_launch_state();
-        assert_eq!(staged(&world, walker).velocity, ae::Vec2::ZERO, "a boss that rides nothing launched itself");
-
-        world.run_system_once_with(launch_mounts, submitted(scholar, hop)).unwrap();
-        let launch = staged(&world, gnu);
-        assert_eq!((launch.velocity, launch.flinchless), (ae::Vec2::new(0.0, -520.0), true));
-        assert_eq!(staged(&world, scholar).velocity, ae::Vec2::ZERO, "the rider is not launched");
     }
 }
 

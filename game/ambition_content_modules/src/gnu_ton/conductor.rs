@@ -17,11 +17,11 @@
 //! (`ambition.portal.held_pair`), and for each look line each tick it is
 //! there (`ambition.portal.light_line`).
 
-use ambition_combat_port::{Drive, DrivePort, Strike, StrikePort, Where, Knockback, Shape};
+use ambition_combat_port::{WalkTo, WalkToPort, Who, Drive, DrivePort, Strike, StrikePort, Where, Knockback, Shape};
 use ambition_boss_special_port::{
     BossConduct, BossConductPort, BodyState, BodyStatePort, BossYield, BossYieldPort, ConductedPose, ConductedPosePort, DrawnPart, DrawnRow, DrawnRowPort,
     LimbBond, LimbBondPort, LimbHold, LimbOpening, LimbOpeningPort, LimbPose, LimbPosePort, LimbStrike,
-    LimbStrikePort, MountWalk, MountWalkPort,
+    LimbStrikePort,
     MountView, MountViewPort, Pose as BodyPose,
 };
 use ambition_combat_port::{
@@ -785,7 +785,7 @@ pub fn module() -> ModuleDescriptor {
                 LimbOpeningPort::KEY,
                 LimbBondPort::KEY,
                 LimbStrikePort::KEY,
-                MountWalkPort::KEY,
+                WalkToPort::KEY,
                 CameraShakePort::KEY,
                 StrikePort::KEY,
                 HeldPortalPairPort::KEY,
@@ -1791,9 +1791,9 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     match c.walk_to {
         Some(to) => {
             c.walk_t += dt;
-            inv.submit::<MountWalkPort>(MountWalk { to_x: to, speed: ch::stride::SPEED })?;
+            inv.submit::<WalkToPort>(WalkTo { who: giant.id.clone().map(Who::Id).unwrap_or(Who::Mount), x: to, speed: ch::stride::SPEED, reply: None })?;
         }
-        None => inv.submit::<MountWalkPort>(MountWalk { to_x: giant_pos.x, speed: 0.0 })?,
+        None => inv.submit::<WalkToPort>(WalkTo { who: giant.id.clone().map(Who::Id).unwrap_or(Who::Mount), x: giant_pos.x, speed: 0.0, reply: None })?,
     }
     c.look_t = if foe_on_back { c.look_t + dt } else { 0.0 };
 
@@ -2751,7 +2751,7 @@ fn finale(
     }
     draw(inv, DrawnPart::Body, Some(fin::scholar_rows(t)))?;
     draw(inv, DrawnPart::Mount, Some(fin::gnu_rows(t)))?;
-    inv.submit::<MountWalkPort>(MountWalk { to_x: giant_pos.x, speed: 0.0 })?;
+    inv.submit::<WalkToPort>(WalkTo { who: giant.id.clone().map(Who::Id).unwrap_or(Who::Mount), x: giant_pos.x, speed: 0.0, reply: None })?;
     // His fists: he lets them go as he falls; then the giant draws them back
     // into its arms, which hold him.
     let falling = matches!(fin::part(t), FinalePart::Fall(_));

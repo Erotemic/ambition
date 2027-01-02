@@ -39,9 +39,6 @@ where
         "the tick a boss's minion began to perform, out of the fight",
         |performing| performing.since,
     );
-    // A mount's walk that its rider's script asked for: the walk's
-    // `CommandedMove` rewinds, and so must the mark that ends it with the ride.
-    registrar.rollback_component_clone::<crate::conduct::ScriptedMountWalk>(OWNER, "boss.scripted_mount_walk");
     registrar.rollback_component_clone_checksum::<crate::conduct::LimbSurfaceContact>(
         OWNER,
         "boss.limb_surface_contact",

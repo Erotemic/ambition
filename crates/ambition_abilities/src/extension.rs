@@ -19,7 +19,7 @@ use ambition_characters::control::ActorControl;
 use ambition_combat::held_items::HeldItem;
 use ambition_combat_port::{
     EndModuleEntityPort, HitMarkPort,
-    LaunchToucherPort, MarkPort, MarkView, ModuleEntityTickPort, PullBodiesPort, SetMarkPort,
+    MarkPort, MarkView, ModuleEntityTickPort, PullBodiesPort, SetMarkPort,
     SetVelocityPort, HangOnRopePort, LetGoOfRopePort,
     SpawnModuleEntityPort, SpendPort, TechniqueUse, TechniqueUsePort, WieldedAlternatePort, WieldedUsePort,
     Wielder,
@@ -156,6 +156,7 @@ pub fn install_for_technique_execution(app: &mut App) {
         lower_body_lines,
     );
     crate::ride::install_for_technique_execution(app);
+    crate::orders::install(app);
     crate::pending_transit::install_deferred(app);
     crate::body_path::install(app);
     crate::observer_slow::install_for_technique_execution(app);
@@ -198,11 +199,7 @@ pub fn install_module_entities(app: &mut App) {
         "ambition_abilities",
         crate::module_entity::lower_module_entity_moves,
     );
-    app.install_extension_submitted_request::<LaunchToucherPort, _>(
-        MODULE_ENTITY_TICK,
-        "ambition_abilities",
-        lower_toucher_launches,
-    );
+    crate::orders::install_for_entities(app);
     app.install_extension_submitted_request::<PullBodiesPort, _>(
         MODULE_ENTITY_TICK,
         "ambition_abilities",
@@ -812,36 +809,6 @@ fn lower_hit_marks(
         };
         // Drawn in the live room of the body.
         vfx.for_room(room.map(|stamp| stamp.0)).write(ambition_vfx::vfx::VfxMessage::Impact { pos, blow: ambition_vfx::ImpactBlow::PLAIN });
-    }
-}
-
-/// Lower `ambition.world.launch_toucher`: the named toucher of the entity's
-/// tick leaves at the asked velocity, set and not added. A body in the air over
-/// a train keeps the train's motion, as in each launch.
-fn lower_toucher_launches(
-    mut outbox: ResMut<ExtensionOutbox>,
-    table: Res<crate::module_entity::ModuleEntityTouchers>,
-    mut bodies: Query<&mut BodyKinematics>,
-    support: ambition_platformer2d_shared_tangle::frame_env::SupportMotion,
-) {
-    for submitted in outbox.drain::<LaunchToucherPort>(&MODULE_ENTITY_TICK) {
-        let launch = submitted.value;
-        let toucher = table
-            .0
-            .iter()
-            .find(|(entity, _)| *entity == submitted.scope)
-            .and_then(|(_, touchers)| touchers.get(launch.toucher as usize).copied());
-        let Some(toucher) = toucher else {
-            warn!(
-                "extension entry {} asked toucher {} of {:?} to leave, which is not a toucher of its tick; refused",
-                submitted.entry, launch.toucher, submitted.scope
-            );
-            continue;
-        };
-        match bodies.get_mut(toucher) {
-            Ok(mut kin) => kin.vel = Vec2::from(launch.velocity) + support.in_velocity(toucher),
-            Err(_) => warn!("extension entry {} asked {:?} to leave, which has no kinematics; refused", submitted.entry, toucher),
-        }
     }
 }
 

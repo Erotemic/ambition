@@ -1,6 +1,6 @@
 # Agent 3: cast and combat
 
-**In hand:** item 12, reaction poses of the hand-made characters (no map file).
+**In hand:** item 13, pictures shared between the toon people (no map file).
 
 **Result:** each character on a route can fight, sit, walk and sound like
 itself, and a player can read each blow.
@@ -16,8 +16,6 @@ each art change: about 1 minute for a target, 3 at most.
 
 ## Bodies and art
 
-12. **Reaction poses of the hand-made characters** (P2, L). Run
-    `scripts/measure/campaign_sheet_gaps.py` first. Do one rig at a time.
 13. **Share pictures between the toon people, then delete the old chargen code** (P2,
     L). Measure the growth of the package first.
 14. **Small art** (P3, S each): a picture for the ponytail throw (`polygon_bolt`), a

@@ -69,6 +69,9 @@ Sizes: S is hours, M is a day, L is more than a day.
 
 ## Requests
 
+- **One red test in the sprite renderer** (from agent 3, 2027-01-01; not caused by combat work).
+  `test_person_rig_cast.py::test_side_frames_render_without_the_round_dependencies`:
+  `authoring/recolour.py` imports `numpy` at its top, so a side frame needs it.
 - **Four red tests in `content_it`** (from agent 3, 2027-01-01; not caused by combat work).
   Three are in `dialogue_lint`: `a_sell_lines_guard_and_its_sale_name_the_same_item` and
   `a_shop_lines_three_prices_agree` find too few shop lines, because the shops are panels

@@ -921,7 +921,8 @@ pub struct CharacterCatalogEntry {
     pub in_water: Option<InWater>,
     /// A hard launch floors this body as an actor: it tumbles, lies down and
     /// gets up, at its provider's `ActorFootwork::tumble_speed`. For a sheet
-    /// that draws `knockdown` and `getup`. A match states its own threshold.
+    /// that draws the floor, or whose `death` ends with the body on it (that row
+    /// backwards is then the getup). A match states its own threshold.
     #[serde(default)]
     pub tumbles: bool,
     /// Per-character axis-swept movement feel (the air-jump count today). `Some`

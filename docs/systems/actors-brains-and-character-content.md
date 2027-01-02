@@ -68,8 +68,9 @@ combat execution for a rule that belongs to an ordinary body.
 - **Space.** `footsies` makes the enemy move in and out of reach.
 - **A guard.** `raises_guard` is off by default. The seats of a match turn it on.
 - **A fall.** `tumbles` lets a hard launch put the body on the floor. Use it only
-  for a sheet with `knockdown` and `getup`. The provider's `tumble_speed` is the
-  limit.
+  for a sheet with `knockdown` and `getup`, or with a `death` that leaves the body
+  on the floor. Such a sheet lies on the last frame of its death and stands up with
+  that row backwards. The provider's `tumble_speed` is the limit.
 - **A body.** State `locomotion` or `locomotion_preset`. Without one, nothing can
   build the character as an actor.
 

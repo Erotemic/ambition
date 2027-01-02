@@ -62,7 +62,8 @@ do this right".
   for (`room.renew`). It waits until nobody is in the room. It does not touch the
   key chest or the door.
 - **The pay** is five coins for a guest, one share for each rest. Duckworth pays
-  at the seam.
+  at the seam, or on the way home.
+- **A carrot on the floor wakes a dazed slug,** so that a blow never delays a meal.
 - **In combat** two members are in front and two behind. They share targets and
   leave out a foe that they cannot reach. A party with a guest does not go home
   for an injury. Its members mend between fights. A member can still be lost for
@@ -81,15 +82,13 @@ A line for a walk has `walks_on`, so that it stops nobody.
 
 ## Checks
 
+`one_full_trip_to_the_salt_mine` plays the whole trip with the player's inputs and live
+enemies, alone and with the party. The party may cost 3 s at the seam. The others are
 `hobford_expedition`, `the_salt_mines_slug_is_its_boss` and
 `company_costs_no_time_on_the_road_to_the_seam`. The last one plays the same
 inputs alone and with the party, with the vermin removed and the slug calm.
 
 ## Open
 
-- **One full run.** No check plays the whole trip with live enemies and the
-  player's inputs: the inn, the key, the drop, three carrots, the bars, the pay and
-  the forest, with the party. Look at a late arrival at the pit, and at Caper and
-  Jean-Claude, who can stand close together between attacks.
 - **Music.** The slug shares `fast_paced_violin_boss` with other bosses. If it gets
   a track, the idea is a dog's tune in the style of the violin.

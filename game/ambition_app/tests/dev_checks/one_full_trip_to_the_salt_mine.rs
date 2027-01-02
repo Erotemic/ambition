@@ -9,6 +9,7 @@ use ambition_platformer2d::characters::actor::{BodyHealth, CharacterForm};
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::held_items::LooseProp;
 use ambition_platformer2d::persistence::save::AmbitionGameSave;
+use ambition_platformer2d::sprite_sheet::character::PinnedRow;
 use bevy::prelude::{Entity, World};
 
 use crate::common::scenario::Scenario;
@@ -130,7 +131,11 @@ fn feed_the_slug(trip: &mut Trip) {
             on_floor = loose;
         }
         let wait = loose > 0 || cut_at.is_some_and(|at| trip.ticks - at < 90);
-        let near = (slug.x - me.pos.x).abs() < 210.0;
+        // A dazed slug is an opening: go past it.
+        let world = trip.world_mut();
+        let harmless = world.query::<(&BossConfig, &PinnedRow)>().iter(world)
+            .any(|(config, pin)| config.id == SLUG && pin.rows.first().is_some_and(|row| row == "dazed"));
+        let near = !harmless && (slug.x - me.pos.x).abs() < 210.0;
         if near && on_ground && me.pos.y > 430.0 {
             // Jump over it, away from the closer wall.
             let away = if me.pos.x < 420.0 { 1.0 } else if me.pos.x > 1380.0 { -1.0 } else { (me.pos.x - slug.x).signum() };
@@ -214,18 +219,31 @@ fn the_wage(trip: &mut Trip) {
     let player = trip.player();
     let coins = |trip: &Trip| trip.world().get::<ambition_platformer2d::characters::actor::BodyWallet>(player).map_or(0, |purse| purse.balance);
     let before = coins(trip);
-    for _ in 0..40 {
+    for _ in 0..60 * 40 {
         if flag_in(trip.world(), "until_rest.salt_mine_wage") { break; }
         let world = trip.world_mut();
-        let duckworth = world.query::<(Entity, &CharacterForm, &ae::BodyKinematics)>().iter(world)
-            .find(|(_, form, _)| form.id() == "npc_hobford_duckworth").map(|(body, _, kin)| (body, kin.pos));
-        match duckworth {
-            Some((body, at)) if the_players_room_id(trip.world(), body) == "intro_salt_roots" => {
-                walk_to(trip, at).unwrap();
-                trip.interact();
-                for tick in 0..240 { trip.step(Press { confirm: tick % 30 == 0, ..Press::default() }); }
+        let Some((body, kin)) = world.query::<(Entity, &CharacterForm, &ae::BodyKinematics)>().iter(world)
+            .find(|(_, form, _)| form.id() == "npc_hobford_duckworth").map(|(body, _, kin)| (body, *kin)) else { trip.wait(1); continue };
+        if the_players_room_id(trip.world(), body) != "intro_salt_roots" { trip.wait(1); continue }
+        // Go to his side, past the others, and speak to him when he stands.
+        let off = kin.pos.x + 18.0 - trip.body().pos.x;
+        if off.abs() > 12.0 {
+            trip.step(Press { axis: off.signum(), ..Press::default() });
+            continue;
+        }
+        if kin.vel.x.abs() > 20.0 { trip.wait(1); continue }
+        trip.interact();
+        let talk = trip.world().resource::<ambition_platformer2d::dialog::DialogState>();
+        eprintln!("  at {} Scout speaks: {} says {:?}", trip.ticks, talk.speaker_character_id(), talk.body());
+        // The pad has no menu button: press the talk's own. The first answer
+        // stays in the party.
+        for tick in 0..600 {
+            if tick % 20 == 0 {
+                let mut talk = trip.world_mut().resource_mut::<ambition_platformer2d::dialog::DialogState>();
+                if !talk.active() { break; }
+                talk.confirm_or_advance();
             }
-            _ => trip.wait(60),
+            trip.step(Press::default());
         }
     }
     assert!(flag_in(trip.world(), "until_rest.salt_mine_wage"), "Duckworth did not pay: {:?}", trip.party_near());
@@ -236,8 +254,9 @@ fn the_wage(trip: &mut Trip) {
 #[ignore = "dev check: run when you change the salt mine, its party or its fight"]
 fn the_salt_mine_is_played_from_the_inn_to_the_forest_alone_and_with_the_party() {
     // One after the other: two sessions at one time need too much memory.
-    let alone = play(false);
+    let alone = if std::env::var_os("AMBITION_TRIP_PARTY_ONLY").is_some_and(|value| !value.is_empty()) { Vec::new() } else { play(false) };
     let together = play(true);
+    if alone.is_empty() { return; }
     let at = |stages: &[(&str, usize)], name: &str| stages.iter().find(|(stage, _)| *stage == name).unwrap().1;
     for (name, tick) in &alone {
         eprintln!("{name}: alone {tick}, with the party {}", at(&together, name));

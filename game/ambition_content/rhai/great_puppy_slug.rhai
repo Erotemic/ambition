@@ -240,6 +240,8 @@ fn feed(boss, x, feet, busy) {
             if hanging != () { slug.side = if hanging < 0.0 { -1.0 } else { 1.0 }; }
             slug.stun = 3.0;
         }
+        // A carrot on the floor brings it round: a blow must not delay a meal.
+        if nearest != () { slug.stun = min(slug.stun, 0.4); }
         if slug.stun > 0.0 {
             slug.stun = max(0.0, slug.stun - this.dt);
             pose = row("dazed", slug.stun, true);

@@ -1,7 +1,6 @@
 # Agent 2: countries and story places
 
-**In hand:** item 3, one full run of the salt mine, then items 13 and 16. The agent 1
-session has this queue also.
+**In hand:** items 13 and 16. The agent 1 session has this queue also.
 
 **Result:** the opening plays from a new save to its end, and the countries round
 it have people, goals and a way round.
@@ -18,10 +17,6 @@ Sizes: S is hours, M is a day, L is more than a day.
 
 ## Items
 
-3. **One full run of the salt mine** (P2, M; Jon 2026-12-28). Inn, key, drop,
-   carrots, bars, wage and forest exit in one run with the player's inputs and
-   live enemies. Do it alone and with the party, at most 3 s apart. Add map pins
-   for the party. See [salt mine](../game/salt-mine-trip.md).
 13. **Film the first morning at the desk** (P2, S; Jon 2026-12-29) with the text
     hidden. Correct what you see.
 16. **Faults in the pictures of the voyage and the port** (P3, M). Look again first. See

@@ -559,7 +559,8 @@ impl DialogState {
         }
     }
 
-    pub(crate) fn confirm_or_advance(&mut self) {
+    /// Press the confirm button of the talk.
+    pub fn confirm_or_advance(&mut self) {
         match self.confirm_action() {
             DialogConfirmAction::Wait => {},
             DialogConfirmAction::Reveal => {

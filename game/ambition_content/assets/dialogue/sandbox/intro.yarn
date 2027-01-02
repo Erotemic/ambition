@@ -2100,6 +2100,13 @@ title: salt_walk_caper
 
 title: salt_walk_duckworth
 ---
+// The party is at the seam for a short time. A guest who comes late is paid on
+// the way home.
+<<if (verdict("expedition.at_site", "salt_mine_check") == "satisfied" or verdict("expedition.returning", "salt_mine_check") == "satisfied") and condition_pair("expedition.accompanying", "salt_mine_check", "@initiator") and boss_cleared_verdict("intro_salt_run_great_slug") == "satisfied" and verdict("world.flag_set", "until_rest.salt_mine_wage") == "not_satisfied">>
+    Duckworth: Five coins. Your share for making the mine safe. Mind the salt on them.
+    <<command "wallet.pay" "@initiator" 5>>
+    <<command "world.set_flag" "until_rest.salt_mine_wage" true>>
+<<endif>>
 <<if verdict("expedition.preparing", "salt_mine_check") == "satisfied">>
     Duckworth: Oil, string, a little change for supper. Right. Let's go.
 <<elseif verdict("expedition.preparing", "salt_mine_check") == "unanswerable">>
@@ -2117,13 +2124,7 @@ title: salt_walk_duckworth
 <<elseif verdict("expedition.outbound", "salt_mine_check") == "unanswerable">>
     <<stop>>
 <<elseif verdict("expedition.at_site", "salt_mine_check") == "satisfied">>
-    <<if condition_pair("expedition.accompanying", "salt_mine_check", "@initiator") and boss_cleared_verdict("intro_salt_run_great_slug") == "satisfied" and verdict("world.flag_set", "until_rest.salt_mine_wage") == "not_satisfied">>
-        Duckworth: Five coins. Your share for making the mine safe. Mind the salt on them.
-        <<command "wallet.pay" "@initiator" 5>>
-        <<command "world.set_flag" "until_rest.salt_mine_wage" true>>
-    <<else>>
-        Duckworth: I'll watch the steps. Cricket needs both hands free.
-    <<endif>>
+    Duckworth: I'll watch the steps. Cricket needs both hands free.
 <<elseif verdict("expedition.at_site", "salt_mine_check") == "unanswerable">>
     <<stop>>
 <<elseif verdict("expedition.returning", "salt_mine_check") == "satisfied">>

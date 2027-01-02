@@ -464,20 +464,33 @@ pub fn cmd_play_sfx(In(id_str): In<String>, mut sfx: ambition_sfx::SfxWriter) {
     });
 }
 
-/// `<<music "track_id">>` requests presentation music for the live room the
-/// conversation opened in, on behalf of the body that started it. An empty id
-/// clears that room's request. Fight scoring stays authored separately from
-/// `<<challenge>>`.
+/// A plain name selects a track. `cue:id:state` selects a cue. An empty name clears the claim.
 pub fn cmd_music(
-    In(track): In<String>,
+    In(name): In<String>,
     conversation: ambition_conversation::RunnerConversation,
-    mut music: ResMut<ambition_conversation::NarrativeMusicRequest>,
+    names: Option<Res<ambition_encounter::music::MusicStates>>,
+    mut music: ResMut<ambition_encounter::music::NarrativeMusicRequest>,
 ) {
+    use ambition_encounter::music::MusicProgram;
+    let program = if let Some(cue) = name.strip_prefix("cue:") {
+        let Some((id, state)) = cue.split_once(':') else {
+            bevy::log::warn!("music requires cue:id:state, got {name:?}");
+            return;
+        };
+        let program = MusicProgram::Cue { id: id.into(), state: state.into() };
+        if let Err(error) = program.check(names.as_deref()) {
+            bevy::log::warn!("dialogue refused music request: {error}");
+            return;
+        }
+        Some(program)
+    } else {
+        (!name.is_empty()).then_some(MusicProgram::Track(name))
+    };
     let instance = conversation.live().map(|live| &live.instance);
     music.request(
         instance.and_then(|instance| instance.room()),
         instance.and_then(|instance| instance.initiator()).cloned(),
-        &track,
+        program,
     );
 }
 

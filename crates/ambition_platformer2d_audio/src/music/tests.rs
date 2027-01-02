@@ -94,7 +94,7 @@ fn fixture(override_track: bool) -> (App, Entity, [LiveRoomInstance; 2]) {
         ))
         .init_resource::<MusicIntent>()
         .init_resource::<RadioStationState>()
-        .init_resource::<ambition_conversation::NarrativeMusicRequest>()
+        .init_resource::<ambition_encounter::music::NarrativeMusicRequest>()
         .add_message::<ambition_encounter::EncounterRelease>();
     let mut first = RoomSpec::new(
         "hall",
@@ -529,8 +529,8 @@ fn a_remote_primary_body_cannot_clear_the_local_rooms_narrative_request() {
     app.world_mut()
         .spawn((DrivingParticipant(PlayerSlot(0)), InRoomInstance(rooms[1])));
     app.world_mut()
-        .resource_mut::<ambition_conversation::NarrativeMusicRequest>()
-        .request(Some(rooms[1].ordinal()), None, "narrative");
+        .resource_mut::<ambition_encounter::music::NarrativeMusicRequest>()
+        .request(Some(rooms[1].ordinal()), None, Some("narrative".into()));
     app.update();
     assert_eq!(winner(&app).choice, MusicChoice::Track("narrative".into()));
     app.world_mut()
@@ -667,5 +667,24 @@ fn an_alarmed_room_changes_its_song_until_it_is_calm() {
             panic!("the chapel plays its cue");
         };
         assert_eq!(chosen, state, "{alert:?}, war is {war}");
+    }
+}
+
+#[test]
+fn a_dialogue_changes_cue_state_without_a_new_owner_or_a_track_library() {
+    use ambition_encounter::music::{MusicProgram, NarrativeMusicRequest};
+    let (mut app, _, rooms) = fixture(false);
+    app.world_mut().remove_resource::<AudioLibrary>();
+    let mut first = None;
+    for state in ["intro", "song"] {
+        app.world_mut().resource_mut::<NarrativeMusicRequest>().request(
+            Some(rooms[0].ordinal()), None,
+            Some(MusicProgram::Cue { id: "fight_program".into(), state: state.into() }),
+        );
+        app.update();
+        let selected = winner(&app);
+        assert!(matches!(&selected.choice, MusicChoice::Cue { id, state: active, .. }
+            if id == "fight_program" && active == state));
+        assert_eq!(&selected.claim, first.get_or_insert_with(|| selected.claim.clone()));
     }
 }

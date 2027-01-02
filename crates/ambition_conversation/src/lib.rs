@@ -31,7 +31,6 @@ mod hold;
 mod instance;
 mod ledger;
 mod membership;
-mod music;
 mod opening;
 mod plugin;
 mod rooms;
@@ -47,7 +46,6 @@ pub use instance::ConversationInstanceId;
 pub use ledger::{
     release_narrative_inputs, NarrativeInputLedger, NarrativeInputPlugin, NarrativeInputWriter,
 };
-pub use music::NarrativeMusicRequest;
 pub use opening::{conversation_entry, npc_talk_dialogue_id, ConversationAvailability, ConversationRefusal, DialogueDispatch};
 pub use plugin::ConversationPlugin;
 pub use rooms::{log_conversation_changes_in_rooms, retract_room_conversations, ConversationsInRooms};

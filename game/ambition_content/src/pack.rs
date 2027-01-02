@@ -516,6 +516,12 @@ pub(crate) fn install_selection(
     world.insert_resource(ambition_platformer2d_runtime::SelectedContentIdentity(
         identity_line(&pack),
     ));
+    let cues = ambition_audio::content_schema::lowered_music_cues(&pack);
+    world.insert_resource(ambition_encounter::music::MusicStates(
+        cues.into_iter().flat_map(|catalog| catalog.cues()).map(|cue| {
+            (cue.id.clone(), cue.states.iter().map(|state| state.id.clone()).collect())
+        }).collect(),
+    ));
     world.insert_resource(SelectedContentPack(pack));
 }
 

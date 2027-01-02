@@ -106,7 +106,7 @@ pub enum EncounterEffect<P = String> {
     /// Show a gameplay banner for `secs` seconds.
     Banner { text: String, secs: f32 },
     /// Set (`Some`) or clear (`None`) the encounter music request.
-    SetMusic(Option<String>),
+    SetMusic(Option<crate::music::MusicProgram>),
     /// Command the Nth member toward the centre x of the room's prop of kind
     /// `to_prop` at `speed` (stopping within `arrive_tolerance`). The host
     /// attaches its "commanded move" override.

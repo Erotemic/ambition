@@ -57,7 +57,6 @@ impl Plugin for ConversationPlugin {
                 .in_set(ConversationSimulation)
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::FeatureViewSync),
         );
-        app.init_resource::<crate::NarrativeMusicRequest>();
         // This domain owns the cut-bark channel even though another domain consumes it.
         app.add_message::<ConversationCutBark>();
         // Narrative input is external to rollback state; the ledger replays the same stamped input

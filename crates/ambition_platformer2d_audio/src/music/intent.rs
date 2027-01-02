@@ -88,7 +88,7 @@ fn local_rooms(
 pub fn release_narrative_music_with_its_source(
     rooms: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
     bodies: Query<(Entity, &SimId)>,
-    narrative: Option<ResMut<ambition_conversation::NarrativeMusicRequest>>,
+    narrative: Option<ResMut<ambition_encounter::music::NarrativeMusicRequest>>,
 ) {
     let (Some(rooms), Some(mut narrative)) = (rooms, narrative) else {
         return;
@@ -153,7 +153,7 @@ pub struct MusicFacts<'w, 's> {
         ),
     >,
     sources: Option<SessionWorldRef<'w, 's, EncounterMusicRequest>>,
-    narrative: Option<Res<'w, ambition_conversation::NarrativeMusicRequest>>,
+    narrative: Option<Res<'w, ambition_encounter::music::NarrativeMusicRequest>>,
     live_music: Option<Res<'w, ambition_audio::music::LiveRoomMusic>>,
     radio: Option<Res<'w, RadioStationState>>,
     day: Option<Res<'w, ambition_time::DayClock>>,
@@ -262,6 +262,13 @@ pub fn compute_music_intent(
     let library = library.as_deref();
     intent.context = Some(context);
     let catalog = catalogs.catalog_for(provider);
+    let cue_choice = |program: &ambition_encounter::music::MusicProgram| {
+        let ambition_encounter::music::MusicProgram::Cue { id, state } = program else { return None };
+        catalog?.cue(id)?.state(state)?;
+        Some((MusicChoice::Cue {
+            id: id.clone(), state: state.clone(), entry: None,
+        }, catalogs.generation(provider)))
+    };
     let session = facts.session.get().map(|scope| scope.0);
     if selection.is_changed()
         || catalogs.is_changed()
@@ -542,7 +549,12 @@ pub fn compute_music_intent(
                 }
                 _ => {}
             }
-            let choice = spec
+            let explicit_cue = matches!(source.program, Some(ambition_encounter::music::MusicProgram::Cue { .. }));
+            let choice = if explicit_cue {
+                completed = None;
+                source.program.and_then(cue_choice)
+            } else {
+                spec
                 .metadata
                 .fight_music_track
                 .as_deref()
@@ -565,10 +577,10 @@ pub fn compute_music_intent(
                         })
                 })
                 .or_else(|| {
-                    source
-                        .track
+                    source.program.and_then(ambition_encounter::music::MusicProgram::track)
                         .and_then(|id| track_choice(id, library, &intent.authority))
-                });
+                })
+            };
             let Some((choice, generation)) = choice else {
                 continue;
             };
@@ -595,7 +607,9 @@ pub fn compute_music_intent(
                 lifecycle_owner,
                 crossfade_s,
             );
-            fight.entry_policy = MusicEntryPolicy::FreshOccurrence;
+            if !explicit_cue {
+                fight.entry_policy = MusicEntryPolicy::FreshOccurrence;
+            }
             fight.phase_policy = phase_policy;
             candidates.push((fight, source.began));
         }
@@ -603,8 +617,8 @@ pub fn compute_music_intent(
             if let Some((choice, generation)) = facts
                 .narrative
                 .as_deref()
-                .and_then(|n| n.track_in(room.map(LiveRoomInstance::ordinal)))
-                .and_then(|id| track_choice(id, library, &intent.authority))
+                .and_then(|n| n.program_in(room.map(LiveRoomInstance::ordinal)))
+                .and_then(|program| cue_choice(program).or_else(|| track_choice(program.track()?, library, &intent.authority)))
             {
                 candidates.push((
                     make(

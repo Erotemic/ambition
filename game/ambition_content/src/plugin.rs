@@ -11,6 +11,7 @@ pub struct AmbitionContentPlugin;
 
 impl Plugin for AmbitionContentPlugin {
     fn build(&self, app: &mut App) {
+        app.init_resource::<ambition_encounter::music::NarrativeMusicRequest>();
         // ⭐ THE APP'S PACK, SELECTED FIRST. Every family below derives from this
         // one value, so no two families of this App can read different packs. An
         // App that chose a pack before composition keeps it; otherwise the

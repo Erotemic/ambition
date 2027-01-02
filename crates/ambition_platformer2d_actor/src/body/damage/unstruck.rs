@@ -16,13 +16,17 @@ use ambition_combat::components::ActorIdentity;
 use ambition_combat::events::SetFlagsRequested;
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRooms, RoomWrite};
 use bevy::ecs::system::SystemParam;
-use bevy::prelude::{Commands, Entity, Query, Res};
+use bevy::prelude::{Commands, Entity, Query, Res, MessageWriter};
+use ambition_platformer2d_shared_tangle::lifecycle::{LiveObjects,DefeatCommitted};
 
 /// Defeat ordinary actors without a hit. See the module doc for what a defeat
 /// does and does not do.
 #[derive(SystemParam)]
 pub struct UnstruckDefeats<'w, 's> {
     commands: Commands<'w, 's>,
+    seats: Query<'w,'s,&'static ambition_characters::control::DrivingParticipant>,
+    objects: LiveObjects<'w,'s>,
+    defeats: Option<MessageWriter<'w,DefeatCommitted>>,
     bodies: Query<'w, 's, (&'static mut BodyHealth, Option<(&'static ActorIdentity, &'static ActorConfig)>)>,
     rooms: LiveRooms<'w, 's>,
     tick: Option<Res<'w, ambition_time::SimTick>>,
@@ -45,6 +49,9 @@ impl UnstruckDefeats<'_, '_> {
             return false;
         }
         health.health.current = 0;
+        if let (Some(room),Some(defeats))=(self.rooms.of(body),self.defeats.as_mut()){
+            defeats.write(DefeatCommitted{object:self.objects.reference(body),by:None,room,how:"unstruck",seat:self.seats.get(body).ok().map(|p|p.0.0)});
+        }
         let record = kept
             .filter(|(identity, _)| !identity.id.starts_with("encounter:"))
             .and_then(|(identity, config)| super::enemy_death_flag(config.tuning.respawn, &identity.id));

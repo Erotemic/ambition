@@ -274,3 +274,57 @@ ambition_extension_sdk::port_record! { LockWallState { id: String, gated_by: Str
 pub struct LockWalls { pub walls: Vec<LockWallState> }
 ambition_extension_sdk::port_record! { LockWalls { walls: Vec<LockWallState> } }
 port!(LockWallsPort, "ambition.world.lock_walls", Observation, LockWalls);
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct GameBegan { }
+ambition_extension_sdk::port_record! { GameBegan { } }
+port!(GameBeganPort, "ambition.game.game_began", Trigger, GameBegan);
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct GameLoaded { }
+ambition_extension_sdk::port_record! { GameLoaded { } }
+port!(GameLoadedPort, "ambition.game.game_loaded", Trigger, GameLoaded);
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct RoomEntered { pub room: String, pub seat: u32, pub is_first: bool, pub from: Option<String>, }
+ambition_extension_sdk::port_record! { RoomEntered { room: String, seat: u32, is_first: bool, from: Option<String>, } }
+port!(RoomEnteredPort, "ambition.game.room_entered", Trigger, RoomEntered);
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct BodyDefeated { pub object: Option<ObjectRef>, pub by: Option<ObjectRef>, pub is_player: bool, pub seat: Option<u32>, pub room: String, pub how: String, }
+ambition_extension_sdk::port_record! { BodyDefeated { object: Option<ObjectRef>, by: Option<ObjectRef>, is_player: bool, seat: Option<u32>, room: String, how: String, } }
+port!(BodyDefeatedPort, "ambition.game.body_defeated", Trigger, BodyDefeated);
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct PlayerReturned { pub seat: u32, pub room: String, }
+ambition_extension_sdk::port_record! { PlayerReturned { seat: u32, room: String, } }
+port!(PlayerReturnedPort, "ambition.game.player_returned", Trigger, PlayerReturned);
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct AllPlayersDown { pub room: String, }
+ambition_extension_sdk::port_record! { AllPlayersDown { room: String, } }
+port!(AllPlayersDownPort, "ambition.game.all_players_down", Trigger, AllPlayersDown);
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Every { pub seconds: f32, pub room: Option<String>, }
+ambition_extension_sdk::port_record! { Every { seconds: f32, room: Option<String>, } }
+port!(EveryPort, "ambition.game.every", Trigger, Every);
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct BlockStruck { pub block: String, pub side: String, pub by: Option<ObjectRef>, pub at: [f32;2], }
+ambition_extension_sdk::port_record! { BlockStruck { block: String, side: String, by: Option<ObjectRef>, at: [f32;2], } }
+port!(BlockStruckPort, "ambition.game.block_struck", Trigger, BlockStruck);
+
+/// Change a named block in the caller's live room. Give one kind or set gone.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SetBlock { pub block:String, pub kind:Option<String>, pub gone:bool }
+ambition_extension_sdk::port_record! {
+    SetBlock { block:String, kind:Option<String> = None, gone:bool = false }
+}
+port!(SetBlockPort,"ambition.game.set_block",Request,SetBlock);
+
+/// Put one held item in the caller's room at a world position.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CreateItem { pub item:String, pub at:[f32;2] }
+ambition_extension_sdk::port_record! { CreateItem { item:String, at:[f32;2] } }
+port!(CreateItemPort,"ambition.game.create_item",Request,CreateItem);

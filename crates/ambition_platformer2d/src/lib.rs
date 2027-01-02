@@ -2311,6 +2311,24 @@ pub mod world {
 // docs/planning/demos/README.md.
 pub use bevy;
 
+/// Check that the host omits only capabilities that its rooms do not use.
+#[cfg(feature = "test-support")]
+pub fn assert_host_omits_only_unused(app: bevy::app::App, profile: runtime::profile::EngineProfile, mode: &str) {
+    use platformer::capability::UsedCapabilities;
+    use runtime::profile::CapabilityComposition as _;
+    use world::scoped_rules::{ActiveRoom, DeclaredRules};
+
+    assert!(!profile.omits.is_empty(), "the {} profile omits nothing", profile.name);
+    let used = app.world().resource::<DeclaredRules<UsedCapabilities>>()
+        .governing(ActiveRoom::live(Some(mode)))
+        .expect("the mode declares its capabilities");
+    for capability in profile.omits {
+        assert!(!used.uses(*capability), "{} omits {} which {mode} uses", profile.name, capability.name());
+        assert!(!capability.is_installed(&app), "the host installed the omitted {}", capability.name());
+    }
+}
+
+
 /// What an OBSERVER reads: authoritative combat geometry, stable identity, and
 /// the geometric vocabulary both are expressed in.
 ///

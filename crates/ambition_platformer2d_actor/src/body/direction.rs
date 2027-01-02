@@ -94,6 +94,9 @@ use bevy::prelude::{App, Commands, Component, Entity, Query, Res, World};
 use super::brain_command::BrainCommand;
 
 pub mod items;
+mod interactions;
+mod defeat;
+pub use defeat::{RequestedDefeat,apply_requested_defeats};
 pub use items::{advance_item_gestures, pin_item_gestures, ItemGesture};
 use super::errand::Errand;
 use super::visit::{Visit, VisitOutcome, VisitOwner};
@@ -591,6 +594,8 @@ pub fn cancel_directed_work(
 /// Publish the `actor` commands and conditions.
 pub(crate) fn publish_actor_vocabulary(app: &mut App) {
     items::publish(app);
+    interactions::publish(app);
+    defeat::publish(app);
     app.publish_command(
         CommandDescriptor {
             id: CommandId::new("actor", "form_up"),

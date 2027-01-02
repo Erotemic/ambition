@@ -344,6 +344,15 @@ fn validate_room_phase_tracks(
     }
 }
 
+fn dialogue_titles(pack: &ambition_content_pack::PreparedContentPack) -> BTreeSet<&str> {
+    use ambition_content_schemas::yarn_dialogue::{YarnFiles, YARN_DIALOGUE_SCHEMA};
+    ambition_content_pack::lowered_rules::<YarnFiles>(pack, YARN_DIALOGUE_SCHEMA)
+        .into_iter()
+        .flatten()
+        .flat_map(|file| file.titles.iter().map(String::as_str))
+        .collect::<BTreeSet<_>>()
+}
+
 fn validate_npc_dialogue_ids(
     pack: &ambition_content_pack::PreparedContentPack,
     project: &LdtkProject,
@@ -351,12 +360,7 @@ fn validate_npc_dialogue_ids(
     catalog: &ambition_characters::actor::character_catalog::CharacterCatalog,
     report: &mut ContentValidationReport,
 ) {
-    use ambition_content_schemas::yarn_dialogue::{YarnFiles, YARN_DIALOGUE_SCHEMA};
-    let known = ambition_content_pack::lowered_rules::<YarnFiles>(pack, YARN_DIALOGUE_SCHEMA)
-        .into_iter()
-        .flatten()
-        .flat_map(|file| file.titles.iter().map(String::as_str))
-        .collect::<BTreeSet<_>>();
+    let known = dialogue_titles(pack);
     if let Some(lives) = ambition_content_schemas::npc_lives::lowered_npc_lives(pack) {
         for (name, law) in &lives.laws {
             if !known.contains(law.talk.as_str()) {
@@ -379,6 +383,10 @@ fn validate_npc_dialogue_ids(
             }
         }
     }
+    validate_spawn_dialogue(project, &known, report);
+}
+
+fn validate_spawn_dialogue(project: &LdtkProject, known: &BTreeSet<&str>, report: &mut ContentValidationReport) {
     for level in &project.levels {
         for entity in level.all_entity_instances() {
             if entity.identifier != "NpcSpawn" {
@@ -923,11 +931,10 @@ mod tests {
         set_field(&mut spawn.field_instances, "dialogue_id",
             serde_json::Value::String("selected_pack_validation_alice".into()));
         let mut accepted = ContentValidationReport::default();
-        let catalog = ambition_characters::actor::character_catalog::CharacterCatalog::empty();
-        validate_npc_dialogue_ids(&first, &project, &[], &catalog, &mut accepted);
+        validate_spawn_dialogue(&project, &dialogue_titles(&first), &mut accepted);
         assert!(accepted.warnings.iter().all(|warning| !warning.contains(&iid)));
         let mut missing = ContentValidationReport::default();
-        validate_npc_dialogue_ids(&second, &project, &[], &catalog, &mut missing);
+        validate_spawn_dialogue(&project, &dialogue_titles(&second), &mut missing);
         assert!(missing.is_ok());
         assert!(missing.warnings.iter().any(|warning| warning.contains(&iid)
             && warning.contains("selected_pack_validation_alice")));

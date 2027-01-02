@@ -2,14 +2,15 @@
 //!
 //! When a fighter answers a parry (`smash.riposte_strike`), it cuts in front of
 //! itself at the reach its move authors. The cut is the fighter's own strike
-//! (`ambition.combat.body_strike`): it follows the fighter for its lifetime,
+//! (`ambition.combat.strike`): it follows the fighter for its lifetime,
 //! the fighter is not hit, and the fighter's side decides whom it hurts.
 //!
 //! Each number is the move's (`params` of its `smash.riposte_strike` effect), and
 //! admission checked them (`check_riposte_strike_params`), so a missing one is
 //! a fault and not a cut that does nothing.
 
-use ambition_combat_port::{BodyStrike, BodyStrikePort, MoveEffect, MoveEffectPort};
+use ambition_combat_port::{Strike, StrikePort, Where, Knockback, Shape, Launch};
+use ambition_combat_port::{MoveEffect, MoveEffectPort};
 use ambition_extension_sdk::{native_module, 
     phases::TECHNIQUE_EXECUTION, EntryDescriptor, Fault, Invocation, Limits,
     ModuleDescriptor, Port, TriggerBinding,
@@ -23,7 +24,7 @@ pub const RIPOSTE_STRIKE: &str = "smash.riposte_strike";
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
         entries: vec![EntryDescriptor {
-            requests: vec![BodyStrikePort::KEY],
+            requests: vec![StrikePort::KEY],
             limits: Limits { max_requests: 1 },
             ..EntryDescriptor::new(
                 RIPOSTE_STRIKE,
@@ -37,23 +38,21 @@ pub fn module() -> ModuleDescriptor {
 }
 
 /// The cut a riposte's params ask for.
-pub fn cut_of(special: &MoveEffect) -> Result<BodyStrike, Fault> {
+pub fn cut_of(special: &MoveEffect) -> Result<Strike, Fault> {
     let number = |path: &'static str| special.need(path);
-    Ok(BodyStrike {
-        forward: [number("reach")?, 0.0],
-        half_extent: [number("half_extents[0]")?, number("half_extents[1]")?],
-        damage: number("damage")? as i32,
-        knockback: number("knockback")?,
-        lifetime_s: number("lifetime_s")?,
-        hit_sound: special.text("hit_sfx").map(str::to_owned),
-        launch: special.number("launch_dir[0]").zip(special.number("launch_dir[1]")).map(<[f32; 2]>::from),
+    Ok(Strike {
+        knockback: Knockback::Feel(number("knockback")?),
+        launch: special.number("launch_dir[0]").zip(special.number("launch_dir[1]")).map(<[f32; 2]>::from).map(Launch::Ahead).unwrap_or_default(),
+        sound: special.text("hit_sfx").map(str::to_owned),
+        seconds: number("lifetime_s")?,
+        ..Strike::new(Where::Ahead([number("reach")?, 0.0]), Shape::from_half_extent([number("half_extents[0]")?, number("half_extents[1]")?]), number("damage")? as i32)
     })
 }
 
 fn cut(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let special = inv.trigger::<MoveEffectPort>()?.clone();
     let strike = cut_of(&special)?;
-    inv.submit::<BodyStrikePort>(strike)
+    inv.submit::<StrikePort>(strike)
 }
 
 #[cfg(test)]
@@ -86,21 +85,18 @@ mod tests {
             ("hit_sfx", Text("player.slash".to_string())),
         ];
         let behind = [params.clone(), vec![("launch_dir[0]", Number(-1.0)), ("launch_dir[1]", Number(-0.4))]].concat();
-        assert_eq!(cut_of(&special(&behind)).unwrap().launch, Some([-1.0, -0.4]));
+        assert_eq!(cut_of(&special(&behind)).unwrap().launch, Launch::Ahead([-1.0, -0.4]));
         assert_eq!(
             cut_of(&special(&params)).unwrap(),
-            BodyStrike {
-                forward: [30.0, 0.0],
-                half_extent: [18.0, 12.0],
-                damage: 9,
-                knockback: 1.4,
-                lifetime_s: 0.15,
-                hit_sound: Some("player.slash".to_string()),
-                launch: None,
+            Strike {
+                knockback: Knockback::Feel(1.4),
+                sound: Some("player.slash".to_string()),
+                seconds: 0.15,
+                ..Strike::new(Where::Ahead([30.0, 0.0]), Shape::from_half_extent([18.0, 12.0]), 9)
             }
         );
         params.pop();
-        assert_eq!(cut_of(&special(&params)).unwrap().hit_sound, None);
+        assert_eq!(cut_of(&special(&params)).unwrap().sound, None);
         params.retain(|(path, _)| *path != "reach");
         assert!(cut_of(&special(&params)).is_err(), "a cut with no reach is a fault");
     }

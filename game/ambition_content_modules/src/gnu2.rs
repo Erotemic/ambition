@@ -17,9 +17,10 @@
 //! In the arena, GNU2 takes a position next to the first giant. Its back
 //! gives the fighters another standing surface.
 
-use ambition_boss_special_port::{BossConduct, BossConductPort, BossWalkPort, DrawnPart, DrawnRow, DrawnRowPort,
-    LimbHold, LimbPose, LimbPosePort, LimbStrike, LimbStrikePort, MountView, MountViewPort, MountWalk, RoomHall};
-use ambition_combat_port::{BodySound, BodySoundPort, CuePort, CameraShake, CameraShakePort, EffectPort, Place};
+use ambition_combat_port::{WalkTo, WalkToPort};
+use ambition_boss_special_port::{BossConduct, BossConductPort, DrawnPart, DrawnRow, DrawnRowPort,
+    LimbHold, LimbPose, LimbPosePort, LimbStrike, LimbStrikePort, MountView, MountViewPort, RoomHall};
+use ambition_combat_port::{BodySound, BodySoundPort, CuePort, CameraShake, CameraShakePort, EffectPort, Where};
 use crate::cues::{self, cue};
 use ambition_extension_sdk::{native_module, 
     phases::BOSS_CONDUCT, record, EntryDescriptor, Fault, Invocation, Limits,
@@ -196,7 +197,7 @@ pub fn module() -> ModuleDescriptor {
             reads: vec![MountViewPort::KEY, ScholarReadyPort::KEY, EntranceArtPort::KEY],
             writes: vec![Conductor::KEY],
             requests: vec![
-                BossWalkPort::KEY,
+                WalkToPort::KEY,
                 DrawnRowPort::KEY,
                 HeldPortalPairPort::KEY,
                 CameraShakePort::KEY,
@@ -219,7 +220,7 @@ pub fn module() -> ModuleDescriptor {
 }
 
 fn walk(inv: &mut Invocation<'_>, to_x: f32, speed: f32) -> Result<(), Fault> {
-    inv.submit::<BossWalkPort>(MountWalk { to_x, speed })
+    inv.submit::<WalkToPort>(WalkTo { x: to_x, speed, ..Default::default() })
 }
 
 fn stand(inv: &mut Invocation<'_>) -> Result<(), Fault> {
@@ -231,7 +232,7 @@ fn row(inv: &mut Invocation<'_>, name: &str, elapsed: f32, looping: bool) -> Res
 }
 
 fn play(inv: &mut Invocation<'_>, cue: &str, at: [f32; 2]) -> Result<(), Fault> {
-    inv.submit::<BodySoundPort>(BodySound { cue: cue.into(), at: Place::World(at) })
+    inv.submit::<BodySoundPort>(BodySound { cue: cue.into(), at: Where::World(at) })
 }
 
 /// An upright end whose line is centred on `at`, its room side `side`.

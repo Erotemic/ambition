@@ -1,8 +1,105 @@
 //! Music claims owned by their source and live room.
 
 use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
-use bevy::prelude::Component;
+use bevy::prelude::{Component, Resource};
+use ambition_platformer2d_shared_tangle::sim_id::SimId;
 use std::collections::{BTreeMap, BTreeSet};
+
+/// A script names a track or a state of a cue. Only the director owns audio handles.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum MusicProgram {
+    Track(String),
+    Cue { id: String, state: String },
+}
+
+impl From<&str> for MusicProgram {
+    fn from(track: &str) -> Self {
+        Self::Track(track.into())
+    }
+}
+
+/// The selected pack supplies the same names with and without an audio device.
+#[derive(Resource, Default)]
+pub struct MusicStates(pub BTreeMap<String, BTreeSet<String>>);
+
+impl MusicProgram {
+    pub fn check(&self, names: Option<&MusicStates>) -> Result<(), String> {
+        if let Self::Cue { id, state } = self {
+            let states = names.and_then(|names| names.0.get(id))
+                .ok_or_else(|| format!("unknown music cue {id:?}"))?;
+            if !states.contains(state) {
+                return Err(format!("music cue {id:?} has no state {state:?}"));
+            }
+        }
+        Ok(())
+    }
+
+    pub fn track(&self) -> Option<&str> {
+        match self {
+            Self::Track(id) => Some(id),
+            Self::Cue { .. } => None,
+        }
+    }
+}
+
+/// One room's narrative music and the body that asked for it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NarrativeMusic {
+    pub program: MusicProgram,
+    /// The conversation's initiator, by identity. `None` for a conversation
+    /// with no in-world initiator; such a request ends with its room.
+    pub requester: Option<SimId>,
+}
+
+/// The track each live room's conversation asked to hear.
+///
+/// Keyed by the live room instance the conversation opened in
+/// (`ConversationInstanceId::room`, a `LiveRoomInstance` ordinal; `None` for a
+/// conversation with no room), so a request is never heard in, or cleared by,
+/// another room. At most one request per room.
+///
+/// Ranked below an encounter's own music and below the radio, above the room
+/// default and day phase.
+#[derive(Resource, Clone, Debug, Default, PartialEq, Eq)]
+pub struct NarrativeMusicRequest {
+    by_room: BTreeMap<Option<u32>, NarrativeMusic>,
+}
+
+impl NarrativeMusicRequest {
+    /// The track asked for in live room `room`.
+    pub fn program_in(&self, room: Option<u32>) -> Option<&MusicProgram> {
+        self.by_room.get(&room).map(|music| &music.program)
+    }
+
+    /// Clear only this room when the script gives the music back.
+    pub fn request(&mut self, room: Option<u32>, requester: Option<SimId>, program: Option<MusicProgram>) {
+        if let Some(program) = program {
+            self.by_room.insert(room, NarrativeMusic { program, requester });
+        } else {
+            self.by_room.remove(&room);
+        }
+    }
+
+    /// Every request, by room.
+    pub fn requests(&self) -> impl Iterator<Item = (Option<u32>, &NarrativeMusic)> {
+        self.by_room.iter().map(|(room, music)| (*room, music))
+    }
+
+    /// End the request of each room in `rooms`.
+    pub fn release(&mut self, rooms: impl IntoIterator<Item = Option<u32>>) {
+        for room in rooms {
+            self.by_room.remove(&room);
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.by_room.is_empty()
+    }
+
+    pub fn clear(&mut self) {
+        self.by_room.clear();
+    }
+}
 
 #[derive(Component, Default, Debug, Clone)]
 pub struct EncounterMusicRequest {
@@ -46,7 +143,7 @@ pub enum MusicClaimTier {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct SourceClaim {
-    track: Option<String>,
+    program: Option<MusicProgram>,
     tier: MusicClaimTier,
     began: u64,
     attempt: u64,
@@ -66,7 +163,7 @@ pub struct MusicOccurrence {
 pub struct MusicRequestCandidate<'a> {
     pub room: Option<LiveRoomInstance>,
     pub source: &'a MusicSource,
-    pub track: Option<&'a str>,
+    pub program: Option<&'a MusicProgram>,
     pub tier: MusicClaimTier,
     pub began: u64,
     pub attempt: u64,
@@ -77,7 +174,7 @@ impl EncounterMusicRequest {
         &mut self,
         room: Option<LiveRoomInstance>,
         source: MusicSource,
-        track: Option<String>,
+        program: Option<MusicProgram>,
         tier: MusicClaimTier,
         attempt: Option<u64>,
         now: u64,
@@ -88,13 +185,13 @@ impl EncounterMusicRequest {
                 claim.attempt = attempt.expect("a new attempt is present");
                 claim.began = now;
             }
-            claim.track = track;
+            claim.program = program;
             claim.tier = tier;
         } else {
             claims.insert(
                 source,
                 SourceClaim {
-                    track,
+                    program,
                     tier,
                     began: now,
                     attempt: attempt.unwrap_or(now),
@@ -110,14 +207,17 @@ impl EncounterMusicRequest {
         track: impl Into<String>,
         now: u64,
     ) {
-        self.claim(
-            room,
-            owner.into(),
-            Some(track.into()),
-            MusicClaimTier::Focused,
-            None,
-            now,
-        );
+        self.claim_program(room, owner, MusicProgram::Track(track.into()), now);
+    }
+
+    pub fn claim_program(
+        &mut self,
+        room: Option<LiveRoomInstance>,
+        owner: impl Into<MusicSource>,
+        program: MusicProgram,
+        now: u64,
+    ) {
+        self.claim(room, owner.into(), Some(program), MusicClaimTier::Focused, None, now);
     }
 
     pub fn claim_base(
@@ -130,7 +230,7 @@ impl EncounterMusicRequest {
         self.claim(
             room,
             owner.into(),
-            Some(track.into()),
+            Some(MusicProgram::Track(track.into())),
             MusicClaimTier::Base,
             None,
             now,
@@ -152,7 +252,7 @@ impl EncounterMusicRequest {
             self.claim(
                 occurrence.room,
                 source,
-                occurrence.track,
+                occurrence.track.map(MusicProgram::Track),
                 tier,
                 Some(occurrence.attempt),
                 now,
@@ -170,7 +270,7 @@ impl EncounterMusicRequest {
                 .map(move |(source, claim)| MusicRequestCandidate {
                     room: *room,
                     source,
-                    track: claim.track.as_deref(),
+                    program: claim.program.as_ref(),
                     tier: claim.tier,
                     began: claim.began,
                     attempt: claim.attempt,
@@ -187,14 +287,14 @@ impl EncounterMusicRequest {
             .filter(|candidate| {
                 candidate.room == room
                     && tier.is_none_or(|tier| candidate.tier == tier)
-                    && candidate.track.is_some()
+                    && candidate.program.and_then(MusicProgram::track).is_some()
             })
             .max_by(|a, b| {
                 (a.tier, a.began)
                     .cmp(&(b.tier, b.began))
                     .then_with(|| b.source.cmp(a.source))
             })
-            .and_then(|candidate| candidate.track)
+            .and_then(|candidate| candidate.program.and_then(MusicProgram::track))
     }
 
     /// A track projection for simulation consumers. Program selection reads all candidates.
@@ -215,7 +315,7 @@ impl EncounterMusicRequest {
         room: Option<LiveRoomInstance>,
         owner: impl Into<MusicSource>,
     ) -> Option<&str> {
-        self.rooms.get(&room)?.get(&owner.into())?.track.as_deref()
+        self.rooms.get(&room)?.get(&owner.into())?.program.as_ref()?.track()
     }
 
     pub fn release_priority(
@@ -274,7 +374,14 @@ impl EncounterMusicRequest {
                 put_u8(&mut bytes, claim.tier as u8);
                 put_u64(&mut bytes, claim.attempt);
                 put_u64(&mut bytes, claim.began);
-                put_opt_str(&mut bytes, claim.track.as_deref());
+                match &claim.program {
+                    Some(MusicProgram::Cue { id, state }) => {
+                        put_u8(&mut bytes, 2);
+                        put_str(&mut bytes, id);
+                        put_str(&mut bytes, state);
+                    }
+                    other => put_opt_str(&mut bytes, other.as_ref().and_then(MusicProgram::track)),
+                }
             }
         }
         checksum_bytes(&bytes)
@@ -352,7 +459,7 @@ mod tests {
         );
         let source = request.candidates().next().unwrap();
         assert_eq!(
-            (source.source.instance_id(), source.attempt, source.track),
+            (source.source.instance_id(), source.attempt, source.program.and_then(MusicProgram::track)),
             ("placement:wolf", 3, None)
         );
         assert_eq!(request.priority_of(room), 2);
@@ -483,4 +590,20 @@ mod tests {
         music.claim_priority(room, "alpha", "a_theme", 3);
         assert_eq!(music.desired_track(room), Some("a_theme"));
     }
+}
+
+#[test]
+fn a_missing_state_is_refused_and_two_rooms_release_separately() {
+    let names = MusicStates(BTreeMap::from([("tower".into(), BTreeSet::from(["still".into()]))]));
+    let cue = |id: &str, state: &str| MusicProgram::Cue { id: id.into(), state: state.into() };
+    assert!(cue("tower", "lost").check(Some(&names)).unwrap_err().contains("lost"));
+    assert!(cue("mist", "still").check(Some(&names)).unwrap_err().contains("mist"));
+    let program = cue("tower", "still");
+    program.check(Some(&names)).unwrap();
+    let mut requests = NarrativeMusicRequest::default();
+    requests.request(Some(1), None, Some(program.clone()));
+    requests.request(Some(2), None, Some(program.clone()));
+    requests.release([Some(1)]);
+    assert!(requests.program_in(Some(1)).is_none());
+    assert_eq!(requests.program_in(Some(2)), Some(&program));
 }

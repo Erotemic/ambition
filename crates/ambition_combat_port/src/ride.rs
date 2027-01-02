@@ -108,182 +108,35 @@ impl Port for SummonRidePort {
 }
 ambition_extension_sdk::script_port!(SummonRidePort);
 
-/// The observation port marker for what a body rides.
-///
-/// Port card:
-///
-/// * **Operation** — `Awaiting` while a mount is reserved for the body and
-///   it has not boarded; `Aboard` while it is in a saddle, with whether that
-///   mount is alive (a rider stays linked to a mount that died, ADR 0020);
-///   `None` otherwise.
-/// * **Owner** — `ambition_abilities::ride` (the mount system's state).
-/// * **Scope** — the body.
-/// * **Time** — `technique_execution`: before this tick's boards, launches
-///   and dismounts, so it is what the last tick left.
-/// * **Absence** — never absent.
+/// A body can ride a mount and have its own saddle.
 pub struct RidePort;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub enum Ride {
-    #[default]
-    None,
-    Awaiting,
-    Aboard {
-        mount_alive: bool,
-    },
-}
-
-impl Port for RidePort {
-    const KEY: PortKey = PortKey::new("ambition.body.ride", 1);
-    const ROLE: PortRole = PortRole::Observation;
-    type Value = Ride;
-
-    fn encode(v: &Ride, out: &mut Vec<u8>) {
-        match v {
-            Ride::None => wire::put_u8(out, 0),
-            Ride::Awaiting => wire::put_u8(out, 1),
-            Ride::Aboard { mount_alive } => {
-                wire::put_u8(out, 2);
-                wire::put_bool(out, *mount_alive);
-            }
-        }
-    }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<Ride, WireError> {
-        Ok(match r.u8()? {
-            0 => Ride::None,
-            1 => Ride::Awaiting,
-            2 => Ride::Aboard { mount_alive: r.bool()? },
-            tag => return Err(WireError::BadTag(tag)),
-        })
+ambition_extension_sdk::port_choices! {
+    pub enum Boarding {
+        None = 0 => "no",
+        Awaiting = 1 => "waits",
+        Aboard = 2 => "aboard",
     }
 }
-
-/// The observation port marker for a mount's saddle.
-///
-/// Port card:
-///
-/// * **Operation** — `ridden` while somebody is in the body's saddle;
-///   `awaiting` while it is reserved for a rider who has not boarded. A body
-///   that is neither has nobody coming: its rider left, or its board was
-///   refused.
-/// * **Owner** — `ambition_abilities::ride`.
-/// * **Scope** — the body.
-/// * **Time** — `technique_execution`, as [`RidePort`].
-/// * **Absence** — never absent: a body that is no mount is neither.
-pub struct SaddlePort;
-
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct Saddle {
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RideView {
+    pub rides: Boarding,
+    pub mount_alive: bool,
     pub ridden: bool,
-    pub awaiting: bool,
+    pub saddle_waits: bool,
 }
-
-impl Port for SaddlePort {
-    const KEY: PortKey = PortKey::new("ambition.body.saddle", 1);
+ambition_extension_sdk::port_record! {
+    RideView { rides: Boarding, mount_alive: bool, ridden: bool, saddle_waits: bool }
+}
+impl Port for RidePort {
+    const KEY: PortKey = PortKey::new("ambition.body.ride", 2);
     const ROLE: PortRole = PortRole::Observation;
-    type Value = Saddle;
+    type Value = RideView;
 
-    fn encode(v: &Saddle, out: &mut Vec<u8>) {
-        wire::put_bool(out, v.ridden);
-        wire::put_bool(out, v.awaiting);
-    }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<Saddle, WireError> {
-        Ok(Saddle { ridden: r.bool()?, awaiting: r.bool()? })
-    }
+    fn encode(v: &RideView, out: &mut Vec<u8>) { ambition_extension_sdk::structure::put(v, out); }
+    fn decode(r: &mut WireReader<'_>) -> Result<RideView, WireError> { ambition_extension_sdk::structure::read(r) }
 }
-
-/// The observation port marker for the edges a body's control pressed.
-///
-/// Port card:
-///
-/// * **Operation** — whether the body's resolved control pressed jump, and
-///   pressed burst (a dodge), this tick: the edge, not the hold.
-/// * **Owner** — `ambition_abilities::ride`.
-/// * **Scope** — the body.
-/// * **Time** — `technique_execution`.
-/// * **Absence** — absent for a body with no control.
-pub struct BodyPressesPort;
-
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct BodyPresses {
-    pub jump: bool,
-    pub burst: bool,
-}
-
-impl Port for BodyPressesPort {
-    const KEY: PortKey = PortKey::new("ambition.body.presses", 1);
-    const ROLE: PortRole = PortRole::Observation;
-    type Value = BodyPresses;
-
-    fn encode(v: &BodyPresses, out: &mut Vec<u8>) {
-        wire::put_bool(out, v.jump);
-        wire::put_bool(out, v.burst);
-    }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<BodyPresses, WireError> {
-        Ok(BodyPresses { jump: r.bool()?, burst: r.bool()? })
-    }
-}
-
-/// The observation port marker for whether a body tumbles.
-///
-/// Port card:
-///
-/// * **Operation** — `true` while the body was launched and has no control
-///   until it lands (`BodyMotionFacts::tumbling`); a hit that only flinches
-///   does not tumble it.
-/// * **Owner** — `ambition_abilities::ride`.
-/// * **Scope** — the body.
-/// * **Time** — `technique_execution`.
-/// * **Absence** — absent for a body with no motion facts.
-pub struct TumblingPort;
-
-impl Port for TumblingPort {
-    const KEY: PortKey = PortKey::new("ambition.body.tumbling", 1);
-    const ROLE: PortRole = PortRole::Observation;
-    type Value = bool;
-
-    fn encode(v: &bool, out: &mut Vec<u8>) {
-        wire::put_bool(out, *v);
-    }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<bool, WireError> {
-        r.bool()
-    }
-}
-
-/// The observation port marker for the size of a body's room.
-///
-/// Port card:
-///
-/// * **Operation** — the size of the live room the body is in, in world
-///   units: its playable area is `0..size`.
-/// * **Owner** — `ambition_abilities::ride`.
-/// * **Scope** — the body.
-/// * **Time** — `technique_execution`.
-/// * **Absence** — never absent: `size` is `None` for a body in no live room.
-pub struct BodyRoomPort;
-
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct BodyRoom {
-    pub size: Option<[f32; 2]>,
-}
-
-impl Port for BodyRoomPort {
-    const KEY: PortKey = PortKey::new("ambition.body.room", 1);
-    const ROLE: PortRole = PortRole::Observation;
-    type Value = BodyRoom;
-
-    fn encode(v: &BodyRoom, out: &mut Vec<u8>) {
-        wire::put_opt(out, v.size, wire::put_vec2);
-    }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<BodyRoom, WireError> {
-        Ok(BodyRoom { size: r.opt(WireReader::vec2)? })
-    }
-}
+ambition_extension_sdk::script_port!(RidePort);
 
 /// Why a rider asks to leave its saddle.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -347,38 +200,40 @@ impl Port for DismountPort {
     }
 }
 
-/// The request port marker for a course a body holds.
-///
-/// Port card:
-///
-/// * **Operation** — the body steers for `velocity` (world units per second,
-///   +Y down) in place of what its brain asks, each tick, until a later
-///   request lets go (`None`). It is an intent, not a position: the body's
-///   own movement reaches the velocity, and walls stop it.
-/// * **Owner** — `ambition_abilities::ride` (`HeldCourse`, rollback state).
-/// * **Scope** — the body.
-/// * **Time** — `technique_execution`; the body steers by it from the next
-///   tick's movement. A non-finite velocity is refused.
-pub struct HoldCoursePort;
+/// Steer a body with its own movement law.
+pub struct DrivePort;
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct HoldCourse {
-    pub velocity: Option<[f32; 2]>,
+#[derive(Clone,Debug,PartialEq,Default)]
+pub struct Drive {
+    pub who: crate::Who,
+    pub velocity: [f32;2],
+    pub seconds: f32,
 }
 
-impl Port for HoldCoursePort {
-    const KEY: PortKey = PortKey::new("ambition.body.hold_course", 1);
-    const ROLE: PortRole = PortRole::Request;
-    type Value = HoldCourse;
-
-    fn encode(v: &HoldCourse, out: &mut Vec<u8>) {
-        wire::put_opt(out, v.velocity, wire::put_vec2);
-    }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<HoldCourse, WireError> {
-        Ok(HoldCourse { velocity: r.opt(WireReader::vec2)? })
+impl Drive {
+    pub fn step(velocity:[f32;2])->Self {
+        Self {velocity,..Self::default()}
     }
 }
+
+impl Port for DrivePort {
+    const KEY: PortKey=PortKey::new("ambition.motion.drive",1);
+    const ROLE: PortRole=PortRole::Request;
+    type Value=Drive;
+    fn encode(v:&Drive,out:&mut Vec<u8>) { ambition_extension_sdk::structure::put(v,out) }
+    fn decode(r:&mut WireReader<'_>)->Result<Drive,WireError> { ambition_extension_sdk::structure::read(r) }
+}
+
+ambition_extension_sdk::port_record! {
+    Drive {
+        who: crate::Who = crate::Who::Own,
+        /// World units per second.
+        velocity: [f32;2],
+        /// Zero drives for one step. Renew the drive to steer each step.
+        seconds: f32 = 0.0,
+    }
+}
+ambition_extension_sdk::script_port!(DrivePort);
 
 /// The request port marker for removing a summoned body.
 ///
@@ -437,23 +292,13 @@ mod tests {
             reply: None,
         };
         assert_eq!(round_trip::<SummonRidePort>(summon.clone()), summon);
-        for ride in [Ride::None, Ride::Awaiting, Ride::Aboard { mount_alive: false }, Ride::Aboard { mount_alive: true }] {
-            assert_eq!(round_trip::<RidePort>(ride), ride);
-        }
-        let saddle = Saddle { ridden: false, awaiting: true };
-        assert_eq!(round_trip::<SaddlePort>(saddle), saddle);
-        let presses = BodyPresses { jump: false, burst: true };
-        assert_eq!(round_trip::<BodyPressesPort>(presses), presses);
-        assert!(round_trip::<TumblingPort>(true));
-        for size in [None, Some([640.0, 480.0])] {
-            assert_eq!(round_trip::<BodyRoomPort>(BodyRoom { size }), BodyRoom { size });
-        }
+        let view = RideView { rides: Boarding::Aboard, mount_alive: false, ridden: true, saddle_waits: false };
+        assert_eq!(round_trip::<RidePort>(view), view);
         for why in [DismountWhy::Bailed, DismountWhy::Launched, DismountWhy::LeftPlay, DismountWhy::MountLost] {
             assert_eq!(round_trip::<DismountPort>(Dismount { why }), Dismount { why });
         }
-        for velocity in [None, Some([-1400.0, 0.0])] {
-            assert_eq!(round_trip::<HoldCoursePort>(HoldCourse { velocity }), HoldCourse { velocity });
-        }
+        let drive = Drive::step([-1400.0, 0.0]);
+        assert_eq!(round_trip::<DrivePort>(drive.clone()), drive);
         assert_eq!(round_trip::<DismissPort>(Dismiss), Dismiss);
     }
 }

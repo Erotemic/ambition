@@ -54,7 +54,7 @@ pub struct Wielder {
     pub names_spawns: bool,
     /// The shared movement-ability cooldown does not run (after it ticks
     /// this tick). A module that asked is never refused by
-    /// `ambition.abilities.movement_cooldown`.
+    /// `ambition.resources.spend`.
     pub cooldown_ready: bool,
     /// The body moves by the swept kernel (`MotionModel::AxisSwept`).
     pub swept: bool,
@@ -207,63 +207,6 @@ impl Port for MarkPort {
     }
 }
 
-/// How far the host casts along a body's aim for [`AimCastPort`]. A module
-/// that reaches less far reads [`AimHit::distance`].
-pub const AIM_CAST_REACH: f32 = 600.0;
-
-/// The observation port marker for what a line along a body's aim meets.
-///
-/// Port card:
-///
-/// * **Operation** — the first solid of the live room the body is in, along
-///   the body's aim (`Wielder::aim_local` in the world, made unit) from its
-///   position, within [`AIM_CAST_REACH`]: where the line meets it and how
-///   far that is. The composed walls: a moving platform or an ECS solid
-///   stops the line; a one-way platform does not. `body` is the first other
-///   body with health in the same room the line crosses before the wall
-///   (where it enters the body's box), and `item` the first loose item there
-///   (a held item lying in the world).
-/// * **Owner** — `ambition_abilities::extension` (the collision world).
-/// * **Time** — `wielded_use`, at the read cut. The host casts only for an
-///   entry that runs, so an idle tick costs nothing.
-/// * **Absence** — never absent for a body: `hit` is `None` when the aim has
-///   no direction or meets no solid within the reach; `body` and `item` are
-///   `None` when the line crosses none before the wall.
-pub struct AimCastPort;
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct AimHit {
-    pub at: [f32; 2],
-    pub distance: f32,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct AimCast {
-    pub hit: Option<AimHit>,
-    pub body: Option<AimHit>,
-    pub item: Option<AimHit>,
-}
-
-impl Port for AimCastPort {
-    const KEY: PortKey = PortKey::new("ambition.items.aim_cast", 2);
-    const ROLE: PortRole = PortRole::Observation;
-    type Value = AimCast;
-
-    fn encode(v: &AimCast, out: &mut Vec<u8>) {
-        for hit in [v.hit, v.body, v.item] {
-            wire::put_opt(out, hit, |out, hit| {
-                wire::put_vec2(out, hit.at);
-                wire::put_f32(out, hit.distance);
-            });
-        }
-    }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<AimCast, WireError> {
-        let mut hit = || r.opt(|r| Ok(AimHit { at: r.vec2()?, distance: r.f32()? }));
-        Ok(AimCast { hit: hit()?, body: hit()?, item: hit()? })
-    }
-}
-
 /// The request port marker for reeling a loose item in.
 ///
 /// Port card:
@@ -323,74 +266,69 @@ pub struct SetMarkPort;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct SetMark {
-    pub at: crate::motion::Place,
+    pub at: crate::Where,
 }
 
 impl Port for SetMarkPort {
-    const KEY: PortKey = PortKey::new("ambition.items.set_mark", 1);
+    const KEY: PortKey = PortKey::new("ambition.items.set_mark", 2);
     const ROLE: PortRole = PortRole::Request;
     type Value = SetMark;
 
     fn encode(v: &SetMark, out: &mut Vec<u8>) {
-        v.at.put(out);
+        ambition_extension_sdk::structure::put(&v.at, out);
     }
 
     fn decode(r: &mut WireReader<'_>) -> Result<SetMark, WireError> {
-        Ok(SetMark { at: crate::motion::Place::read(r)? })
+        Ok(SetMark { at: ambition_extension_sdk::structure::read(r)? })
     }
 }
 
-/// The request port marker for paying mana.
-///
-/// Port card:
-///
-/// * **Operation** — take `amount` from the body's mana pool.
-/// * **Owner** — `ambition_abilities::extension` (the bank's `pay`).
-/// * **Scope** — the body the invocation ran for.
-/// * **Time** — `wielded_use` and `technique_execution`, settled before any
-///   request of the phase is lowered.
-/// * **Result** — a COST: the invocation's costs are paid together or not at
-///   all. A body that cannot pay pays nothing, and the whole invocation is
-///   refused: none of its requests is lowered, and the refusal is logged.
-///   [`Wielder::mana`] is a snapshot, not a reservation: two entries bound to
-///   one item both read the same mana, and the bank pays them in invocation
-///   order.
-pub struct SpendManaPort;
+/// Pay the costs of one invocation together, before the host lowers any request.
+/// Each term names a resource. A cooldown also reserves the body's movement ability.
+pub struct SpendPort;
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct SpendMana {
+pub struct Spend {
+    pub resource: String,
     pub amount: f32,
+    pub cooldown: Option<f32>,
 }
 
-impl Port for SpendManaPort {
-    const KEY: PortKey = PortKey::new("ambition.resources.spend_mana", 1);
+impl Spend {
+    pub fn mana(amount: f32) -> Self {
+        Self { resource: "mana".into(), amount, cooldown: None }
+    }
+}
+
+impl Port for SpendPort {
+    const KEY: PortKey = PortKey::new("ambition.resources.spend", 1);
     const ROLE: PortRole = PortRole::Request;
-    type Value = SpendMana;
+    type Value = Spend;
 
-    fn encode(v: &SpendMana, out: &mut Vec<u8>) {
-        wire::put_f32(out, v.amount);
+    fn encode(v: &Spend, out: &mut Vec<u8>) {
+        ambition_extension_sdk::structure::put(v,out);
     }
 
-    fn decode(r: &mut WireReader<'_>) -> Result<SpendMana, WireError> {
-        Ok(SpendMana { amount: r.f32()? })
+    fn decode(r: &mut WireReader<'_>) -> Result<Spend, WireError> {
+        ambition_extension_sdk::structure::read(r)
     }
 }
-
 ambition_extension_sdk::port_record! {
-    SpendMana {
-        /// The mana this invocation pays before its requests are applied.
-        amount: f32,
+    Spend {
+        resource: String = "mana".to_string(),
+        amount: f32 = 0.0,
+        /// Omit this field to leave the cooldown alone. Zero tests it without starting it.
+        cooldown: Option<f32> = None,
     }
 }
-
-ambition_extension_sdk::script_port!(SpendManaPort);
+ambition_extension_sdk::script_port!(SpendPort);
 
 /// The request port marker for a sound a body makes.
 ///
 /// Port card:
 ///
 /// * **Operation** — play the cue `cue` (an authored sound id, for example
-///   `world.rock.hit`) at `at`, as the body's sound. `Place::Body` is where
+///   `world.rock.hit`) at `at`, as the body's sound. `Where::Body` is where
 ///   the body is when the request is lowered (after a transit of this tick).
 /// * **Owner** — `ambition_abilities::extension` (the body's sound writer).
 /// * **Time** — `wielded_use`. Presentation: no simulation state reads it.
@@ -399,11 +337,11 @@ pub struct BodySoundPort;
 #[derive(Clone, Debug, PartialEq)]
 pub struct BodySound {
     pub cue: String,
-    pub at: crate::motion::Place,
+    pub at: crate::Where,
 }
 
 impl Port for BodySoundPort {
-    const KEY: PortKey = PortKey::new("ambition.feedback.body_sound", 2);
+    const KEY: PortKey = PortKey::new("ambition.feedback.body_sound", 3);
     const ROLE: PortRole = PortRole::Request;
     type Value = BodySound;
 
@@ -422,7 +360,7 @@ ambition_extension_sdk::port_record! {
         /// (`world.rock.hit`).
         cue: String,
         /// Where it plays.
-        at: crate::motion::Place = crate::motion::Place::Body,
+        at: crate::Where = crate::Where::Body,
     }
 }
 
@@ -439,28 +377,12 @@ mod tests {
             assert_eq!(MarkPort::decode(&mut r).unwrap(), view);
             r.finish().unwrap();
         }
-        let set = SetMark { at: crate::motion::Place::World([1.0, 2.0]) };
+        let set = SetMark { at: crate::Where::World([1.0, 2.0]) };
         let mut out = Vec::new();
         SetMarkPort::encode(&set, &mut out);
         let mut r = WireReader::new(&out);
         assert_eq!(SetMarkPort::decode(&mut r).unwrap(), set);
         r.finish().unwrap();
-    }
-
-    #[test]
-    fn an_aim_cast_survives_the_wire() {
-        let at = |x: f32, distance: f32| Some(AimHit { at: [x, 300.0], distance });
-        for cast in [
-            AimCast { hit: at(380.0, 230.0), body: at(250.0, 100.0), item: None },
-            AimCast { hit: None, body: None, item: at(200.0, 50.0) },
-            AimCast { hit: None, body: None, item: None },
-        ] {
-            let mut out = Vec::new();
-            AimCastPort::encode(&cast, &mut out);
-            let mut r = WireReader::new(&out);
-            assert_eq!(AimCastPort::decode(&mut r).unwrap(), cast);
-            r.finish().unwrap();
-        }
     }
 
     #[test]

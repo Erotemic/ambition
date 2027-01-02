@@ -28,4 +28,4 @@ None. Each row that was here is done.
 
 ## Requests
 
-- Agent 4 asks to add two wall materials in the capital workshop and sound sources for machines and a forge in `frontier.ldtk` and `automaton.ldtk`. Tell agent 4 if you need either file.
+None.

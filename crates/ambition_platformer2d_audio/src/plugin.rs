@@ -243,7 +243,7 @@ fn publish_audio_readiness(
 #[derive(SystemParam)]
 struct AudioRequestState<'w> {
     radio: Option<ResMut<'w, ambition_audio::library::RadioStationState>>,
-    narrative: Option<ResMut<'w, ambition_conversation::NarrativeMusicRequest>>,
+    narrative: Option<ResMut<'w, ambition_encounter::music::NarrativeMusicRequest>>,
     sfx_playback: Option<ResMut<'w, ambition_audio::render::SfxPlaybackState>>,
 }
 

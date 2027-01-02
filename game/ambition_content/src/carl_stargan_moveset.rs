@@ -3,8 +3,6 @@
 //! The table is content: `assets/data/movesets/carl_stargan.ron`. These tests read it
 //! through [`crate::authored_movesets::shipped`], the table the pack loads.
 
-use ambition_entity_catalog::{MoveSpec, MovesetContract, WindowTag};
-
 /// The far end of his reach, in world units from his centre — the leading
 /// edge of `billions_and_billions`.
 
@@ -15,7 +13,6 @@ use ambition_entity_catalog::{MoveSpec, MovesetContract, WindowTag};
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use ambition_entity_catalog::MoveEventKind;
 
     // The verbs are checked when the cast is prepared: each one must be in

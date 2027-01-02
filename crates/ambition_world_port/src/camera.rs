@@ -487,6 +487,7 @@ pub fn module() -> ambition_extension_sdk::ModuleDescriptor {
             after: vec![],
             replies: vec![],
             asks: Vec::new(),
+            queries: Vec::new(),
             tables: Vec::new(),
             params: Vec::new(),
             limits: Limits { max_requests: 1 },

@@ -29,6 +29,7 @@ pub mod reload;
 pub mod save;
 mod store;
 pub mod tables;
+pub mod query;
 
 use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
@@ -197,7 +198,7 @@ struct ExtensionInstallation {
     /// The save roads whose adapters the composition installed.
     save_roads: BTreeSet<SaveRoad>,
     suppliers:
-        HashMap<ambition_extension_sdk::PortKey, (Supplier, ambition_extension_sdk::EncodeFn)>,
+        HashMap<Phase, HashMap<ambition_extension_sdk::PortKey, (Supplier, ambition_extension_sdk::EncodeFn)>>,
     view_suppliers: HashMap<ambition_extension_sdk::PortKey, (ViewSupplier, ambition_extension_sdk::EncodeFn)>,
     request_codecs: HashMap<ambition_extension_sdk::PortKey, exec::RequestCodec>,
     refuse_action: Option<ActionRefusalHandler>,
@@ -296,6 +297,7 @@ pub fn admit_world(world: &mut World) {
     )
     .and_then(|mut admitted| {
         ask::prepare(world, &mut admitted)?;
+        query::prepare(world, &mut admitted)?;
         tables::check(world, &admitted)?;
         Ok(admitted)
     })
@@ -321,6 +323,7 @@ pub fn admit_world(world: &mut World) {
         request_codecs: Arc::new(installation.request_codecs),
         refuse_action: installation.refuse_action,
     });
+    reload::publish_vocabulary(world,&admitted);
     world.insert_resource(AdmittedExtensions(Arc::new(admitted)));
 }
 
@@ -842,7 +845,7 @@ fn install_observation_values(
     let (schedule, mut installed) = installation(app);
     installed.offers.push(offer);
     ensure_phase(app, schedule, &phase);
-    app.world_mut().resource_mut::<ExtensionInstallation>().suppliers.insert(key, (supplier, encode));
+    app.world_mut().resource_mut::<ExtensionInstallation>().suppliers.entry(phase).or_default().insert(key, (supplier, encode));
     app
 }
 

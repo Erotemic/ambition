@@ -1,0 +1,10 @@
+(
+    schema: "ambition.slice.v1",
+    title: "Ambition",
+    start_profile: Some("story"),
+    entry_room: "intro_wake_room",
+    rooms: ["*"],
+    without_groups: ["Development"],
+    generated: ["hotel/*", "shifting_wing/*"],
+    closed_says: "This door is closed.",
+)

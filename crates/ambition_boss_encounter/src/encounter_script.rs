@@ -72,6 +72,7 @@ pub fn tick_encounter_scripts(
     )>,
     session_owners: Query<&SessionScopedEntity>,
     mut banner: ResMut<ambition_combat::GameplayBanner>,
+    names: Option<Res<ambition_encounter::music::MusicStates>>,
     mut music: ambition_platformer2d_shared_tangle::lifecycle::SessionWorldMut<
         ambition_encounter::EncounterMusicRequest,
     >,
@@ -136,7 +137,10 @@ pub fn tick_encounter_scripts(
                 }
                 EncounterEffect::Banner { text, secs } => banner.show_in(room, text.clone(), *secs),
                 EncounterEffect::SetMusic(track) => match track {
-                    Some(track) => music.claim_priority(room, source.clone(), track.clone(), now),
+                    Some(program) => match program.check(names.as_deref()) {
+                        Ok(()) => music.claim_program(room, source.clone(), program.clone(), now),
+                        Err(error) => bevy::log::warn!("encounter refused music request: {error}"),
+                    },
                     None => music.release_priority(room, source.clone()),
                 },
                 EncounterEffect::CommandMoveTo {

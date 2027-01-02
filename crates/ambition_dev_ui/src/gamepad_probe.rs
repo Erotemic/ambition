@@ -33,6 +33,9 @@
 //! pad — and not a weaker Smash threshold to suit one host. The right outer
 //! value is whatever this measures, which is why the measurement comes first.
 
+#[cfg(feature = "input")]
+mod routing;
+
 use bevy::prelude::*;
 
 use ambition_platformer2d::input::settings::ControlSettings;
@@ -65,6 +68,7 @@ pub fn raw_needed_for(post: f32, deadzone: f32) -> f32 {
 /// One pad's live reading and its peak-hold.
 #[derive(Clone, Debug, Default)]
 pub struct PadProbe {
+    pub slot: usize,
     pub name: String,
     pub vendor_id: Option<u16>,
     pub product_id: Option<u16>,
@@ -129,7 +133,8 @@ impl GamepadProbes {
             return "gamepad probe: no pads connected".to_string();
         }
         let mut out = String::from("gamepad probe (Shift+F6 toggles + resets)\n");
-        for (index, pad) in self.pads.iter().enumerate() {
+        for pad in &self.pads {
+            let index = pad.slot;
             out.push_str(&format!(
                 "pad {index}  {}  vendor {}  style {:?}  inner deadzone {:.3}\n\
                  \x20 raw   x {:+.3} y {:+.3}   mag {:.3}   PEAK {:.3}\n\
@@ -175,20 +180,22 @@ struct GamepadProbeText;
 /// gesture is not actually filtered by, which is the mistake this whole
 /// investigation is about.
 pub fn sample_gamepad_probes(
-    pads: Query<(&Gamepad, Option<&Name>)>,
+    pads: Query<(Entity, &Gamepad, Option<&Name>)>,
+    order: Option<Res<ambition_platformer2d::input::LocalDeviceOrder>>,
     settings: Option<Res<UserSettings>>,
     mut probes: ResMut<GamepadProbes>,
 ) {
     let controls: ControlSettings = settings
         .map(|settings| settings.controls.clone())
         .unwrap_or_default();
-    let peaks: Vec<(f32, f32)> = probes
+    let peaks: Vec<(usize, f32, f32)> = probes
         .pads
         .iter()
-        .map(|p| (p.peak_raw, p.peak_post))
+        .map(|p| (p.slot, p.peak_raw, p.peak_post))
         .collect();
     probes.pads.clear();
-    for (index, (pad, name)) in pads.iter().enumerate() {
+    for (index, (entity, pad, name)) in pads.iter().enumerate() {
+        let slot = order.as_ref().and_then(|o| o.slot_of(entity)).unwrap_or(index);
         let label = name
             .map(|name| name.as_str().to_string())
             .unwrap_or_default();
@@ -197,10 +204,11 @@ pub fn sample_gamepad_probes(
         let raw = pad.left_stick();
         let (px, py) = ControlSettings::apply_deadzone(raw.x, raw.y, deadzone);
         let post = Vec2::new(px, py);
-        let (mut peak_raw, mut peak_post) = peaks.get(index).copied().unwrap_or((0.0, 0.0));
+        let (mut peak_raw, mut peak_post) = peaks.iter().find(|p| p.0 == slot).map(|p| (p.1,p.2)).unwrap_or((0.0, 0.0));
         peak_raw = peak_raw.max(raw.length());
         peak_post = peak_post.max(post.length());
         probes.pads.push(PadProbe {
+            slot,
             name: label,
             vendor_id: pad.vendor_id(),
             product_id: pad.product_id(),
@@ -225,9 +233,12 @@ fn spawn_gamepad_probe_text(mut commands: Commands) {
         Node {
             position_type: PositionType::Absolute,
             top: Val::Px(48.0),
+            padding: UiRect::all(Val::Px(10.0)),
             left: Val::Px(8.0),
             ..default()
         },
+        BackgroundColor(Color::srgba(0.015, 0.025, 0.06, 0.92)),
+        GlobalZIndex(1000),
         Visibility::Hidden,
         GamepadProbeText,
         Name::new("gamepad probe overlay"),
@@ -236,6 +247,7 @@ fn spawn_gamepad_probe_text(mut commands: Commands) {
 
 fn refresh_gamepad_probe_text(
     probes: Res<GamepadProbes>,
+    #[cfg(feature = "input")] routes: routing::Routes,
     mut text: Query<(&mut Text, &mut Visibility), With<GamepadProbeText>>,
 ) {
     for (mut value, mut visibility) in &mut text {
@@ -245,7 +257,11 @@ fn refresh_gamepad_probe_text(
             Visibility::Hidden
         });
         if probes.visible {
-            value.0 = probes.report();
+            let mut report = String::new();
+            #[cfg(feature = "input")]
+            routes.write(&mut report);
+            report.push_str(&probes.report());
+            if value.0 != report { value.0 = report; }
         }
     }
 }
@@ -360,6 +376,7 @@ mod tests {
     fn probe_with(deadzone: f32, peak_raw: f32) -> PadProbe {
         let (x, y) = ControlSettings::apply_deadzone(peak_raw, 0.0, deadzone);
         PadProbe {
+            slot: 0,
             deadzone,
             peak_raw,
             peak_post: Vec2::new(x, y).length(),

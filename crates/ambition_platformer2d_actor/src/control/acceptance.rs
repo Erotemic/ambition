@@ -68,20 +68,30 @@ pub fn drive_commanded_moves(
 /// a body with both is driven. Its pattern still runs: a driven boss plays
 /// its moves, and its script moves it. A dead body is not driven.
 pub fn drive_commanded_velocities(
+    mut commands: Commands,
+    time: Res<ambition_time::WorldTime>,
     mut bodies: Query<(
+        Entity,
         &BodyKinematics,
-        &ambition_characters::control::CommandedVelocity,
+        &mut ambition_characters::control::CommandedVelocity,
         &mut ActorControl,
         Option<&ambition_platformer2d_core::MotionModel>,
         &ambition_platformer2d_core::BodyEffects,
         Option<&ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame>,
         Option<&BodyHealth>,
+        Has<ambition_mount::Mounted>,
     )>,
 ) {
-    for (kin, drive, mut control, motion_model, effects, frame, health) in &mut bodies {
-        if health.is_some_and(|health| !health.alive()) {
+    for (body, kin, mut drive, mut control, motion_model, effects, frame, health, mounted) in &mut bodies {
+        if drive.left < 0.0 || health.is_some_and(|health| !health.alive()) {
+            commands.entity(body).try_remove::<ambition_characters::control::CommandedVelocity>();
+            if mounted {
+                use ambition_platformer2d_core::{claim_pose_hold, PoseHold};
+                claim_pose_hold(&mut commands, body, PoseHold::Ride);
+            }
             continue;
         }
+        drive.left -= time.sim_dt();
         let walker = motion_model.map(|model| {
             (
                 model.commanded_top_speed(effects),

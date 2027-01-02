@@ -155,7 +155,7 @@ rl_sim = ["dep:ambition_sim_harness"]
 # The visible app as a hosted world's host or guest (`--host-world PORT`,
 # `--join-world ADDRESS`; NET-AUTHORITY-EXPERIMENT). Off by default: a shipped
 # build links no networking yet.
-hosted_world = ["dep:ambition_hosted_world", "ambition_tables/hosted_world"]
+hosted_world = ["dep:ambition_hosted_world", "ambition_dev_ui/hosted_world", "ambition_tables/hosted_world"]
 # The per-crate feature jobs kept the unit tests honest, which is why this looked
 # fine: `ambition_causal --features bevy` and the monolith's `causal` job both
 # pass. They exercise the substrate, never the app.

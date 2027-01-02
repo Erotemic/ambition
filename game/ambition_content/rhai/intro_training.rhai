@@ -1,3 +1,4 @@
+import "ambition/std.rhai" as std;
 // The workshop lesson advances on a landing and a real hit. It has no time limit.
 const LANDING_RADIUS = 34.0;
 const LANDING_TOLERANCE = 3.0;
@@ -28,7 +29,6 @@ fn declare() {
     }
 }
 
-fn command(line) { this.requests.push(request("story_command", #{ line: line })); }
 fn scene(id) { this.requests.push(request("play_cutscene", #{ id: id })); }
 
 // The visit follows live bodies. The room can load again during the visit.
@@ -46,7 +46,7 @@ fn visit(room, phase) {
         let desk = desks[0].position[0];
         let approach = abs(host.position[0] - desk) + global::SPEAKING_DISTANCE * 0.5;
         if abs(guest.position[0] - desk) > approach { return 0; }
-        this.command("actor.walk_to npc_creator intro_writing_station goes_on_its_way");
+        this.requests.push(std::command("actor.walk_to npc_creator intro_writing_station goes_on_its_way"));
         return 1;
     }
     if !("alice_at_the_workshop" in room.flags) { return phase; }
@@ -54,14 +54,14 @@ fn visit(room, phase) {
     if !host.on_ground || !guest.on_ground || distance < 36.0 || distance > 74.0 { return phase; }
     let sit = "alice_errand_accepted" in room.flags || "alice_errand_declined" in room.flags;
     if phase == 1 {
-        this.command("world.set_flag intro_greeting_started true");
-        this.command("actor.face npc_creator npc_alice");
-        this.command("actor.face npc_alice npc_creator");
+        this.requests.push(std::command("world.set_flag intro_greeting_started true"));
+        this.requests.push(std::command("actor.face npc_creator npc_alice"));
+        this.requests.push(std::command("actor.face npc_alice npc_creator"));
         return 2;
     }
     if phase == 2 && sit {
-        this.command("actor.sit npc_creator garrett_seat");
-        this.command("actor.sit npc_alice alice_seat");
+        this.requests.push(std::command("actor.sit npc_creator garrett_seat"));
+        this.requests.push(std::command("actor.sit npc_alice alice_seat"));
         return 3;
     }
     return phase;
@@ -75,7 +75,7 @@ fn lesson() {
         else { 0 };
     if state.dock != dock {
         let row = ["idle", "night", "ready"][dock];
-        this.command(`set_piece.play charger_dock ${row} 0`);
+        this.requests.push(std::command(`set_piece.play charger_dock ${row} 0`));
         state.dock = dock;
     }
     // The raid started (`intro_raiders_coming`, set inside the arrival
@@ -99,14 +99,14 @@ fn lesson() {
             let band = room.bodies.filter(|b| b.alive && b.form == "npc_lab_raider");
             if state.advance_left == 0.0 {
                 if band.len() == 3 {
-                    this.command("actor.form_up npc_lab_raider intro_bench_station -48 runs_where_sent");
+                    this.requests.push(std::command("actor.form_up npc_lab_raider intro_bench_station -48 runs_where_sent"));
                     state.advance_left = 5.0;
                 }
             } else {
                 state.advance_left -= this.dt;
                 let station = room.marks.filter(|mark| mark.name == "intro_bench_station")[0].position[0];
                 if state.advance_left <= 0.0 || band.filter(|b| b.position[0] > station + 12.0).is_empty() {
-                    if !band.is_empty() { this.command("actor.release npc_lab_raider"); }
+                    if !band.is_empty() { this.requests.push(std::command("actor.release npc_lab_raider")); }
                     state.advance_left = -1.0;
                 }
             }
@@ -115,7 +115,7 @@ fn lesson() {
         if raid_live && !state.defending {
             let foes = room.bodies.filter(|b| b.alive && (b.form == "npc_lab_raider" || b.form == "npc_raid_brute"));
             if !foes.is_empty() && !room.bodies.filter(|b| b.alive && b.form == "npc_creator").is_empty() {
-                this.command("actor.defend_against npc_creator " + foes[0].form + " 12");
+                this.requests.push(std::command("actor.defend_against npc_creator " + foes[0].form + " 12"));
                 state.defending = true;
             }
         }
@@ -145,7 +145,7 @@ fn lesson() {
     state.visit = 0;
     if state.phase == 0 {
         // A restored lesson can start without the invitation dialogue.
-        this.command("actor.walk_to npc_creator intro_practice_station goes_on_its_way");
+        this.requests.push(std::command("actor.walk_to npc_creator intro_practice_station goes_on_its_way"));
         state.phase = 1;
     }
     if state.phase == 1 {
@@ -156,7 +156,7 @@ fn lesson() {
         if learner.on_ground && abs(feet - mark[1]) <= global::LANDING_TOLERANCE
             && abs(learner.position[0] - mark[0]) <= global::LANDING_RADIUS {
             state.phase = 5;
-            this.command("world.set_flag intro_training_movement_done true");
+            this.requests.push(std::command("world.set_flag intro_training_movement_done true"));
         }
     }
     if state.phase == 5 && can_speak && !burst {

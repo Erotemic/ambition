@@ -391,6 +391,7 @@ pub struct ObservationContext<'a> {
     pub scope: Entity,
     pub state_scope: Entity,
     pub entry: &'a str,
+    pub(crate) admitted: &'a crate::AdmittedEntry,
     invocation: &'a PendingInvocation,
 }
 
@@ -475,7 +476,7 @@ impl RequestCodec {
 /// Port codecs and native refusal recording are fixed at admission.
 #[derive(Resource, Default, Clone)]
 pub struct InstalledPortCodecs {
-    pub(crate) suppliers: Arc<HashMap<PortKey, (Supplier, EncodeFn)>>,
+    pub(crate) suppliers: Arc<HashMap<Phase, HashMap<PortKey, (Supplier, EncodeFn)>>>,
     pub(crate) view_suppliers: Arc<HashMap<PortKey, (ViewSupplier, EncodeFn)>>,
     pub(crate) request_codecs: Arc<HashMap<PortKey, RequestCodec>>,
     pub(crate) refuse_action: Option<ActionRefusalHandler>,
@@ -540,7 +541,7 @@ pub(crate) fn reject_unpaid(phase: Phase) -> impl FnMut(&mut World) {
 /// old binding never serves a new entry.
 struct BoundReads {
     admitted: Arc<crate::admission::Admitted>,
-    suppliers: Arc<HashMap<PortKey, (Supplier, EncodeFn)>>,
+    suppliers: Arc<HashMap<Phase, HashMap<PortKey, (Supplier, EncodeFn)>>>,
     /// Indexed like `Admitted::entries`.
     reads: Vec<Vec<(PortKey, Supplier)>>,
 }
@@ -555,7 +556,7 @@ impl BoundReads {
                     .descriptor
                     .reads
                     .iter()
-                    .filter_map(|port| codecs.suppliers.get(port).map(|(supply, _)| (port.clone(), supply.clone())))
+                    .filter_map(|port| codecs.suppliers.get(&entry.descriptor.phase)?.get(port).map(|(supply, _)| (port.clone(), supply.clone())))
                     .collect()
             })
             .collect();
@@ -682,7 +683,7 @@ pub fn run_phase(phase: Phase) -> impl FnMut(&mut World) {
                 let result = read_state(world, &admitted, invocation.scope.state, session, &descriptor.writes)
                     .and_then(|state| {
                         let mut observations = entry_reads.iter().filter_map(|(port, supply)| {
-                            supply(world, ObservationContext { scope: invocation.scope.subject, state_scope: invocation.scope.state, entry: &entry.path, invocation })
+                            supply(world, ObservationContext { scope: invocation.scope.subject, state_scope: invocation.scope.state, entry: &entry.path, admitted: entry, invocation })
                                 .map(|value| Observation { port: port.clone(), value: OwnedPayload::Native(value) })
                         }).collect::<Vec<_>>();
                         if !entry.asks.is_empty() {
@@ -839,7 +840,8 @@ fn execute_entry(
                         OwnedPayload::Native(value) => {
                             let encode = codecs
                                 .suppliers
-                                .get(&observation.port)
+                                .get(&descriptor.phase)
+                                .and_then(|ports| ports.get(&observation.port))
                                 .map(|(_, encode)| encode)
                                 .or_else(|| {
                                     codecs

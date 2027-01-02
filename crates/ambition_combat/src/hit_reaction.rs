@@ -88,12 +88,16 @@ pub fn reaction_interrupts(
 /// Install a holding status (paralysis or freeze) for at least its time: a
 /// longer hold the body already has stands.
 fn hold_for(combat: &mut BodyCombat, status: ambition_hit_spec::HitStatus) {
+    // A direct sleep hit also pins the body. An area song permits movement.
+    if status.kind == ambition_hit_spec::HitStatusKind::Sleep {
+        combat.paralysis_timer = combat.paralysis_timer.max(status.duration_s);
+    }
+    hold_status(combat, status);
+}
+
+pub(crate) fn hold_status(combat: &mut BodyCombat, status: ambition_hit_spec::HitStatus) {
     match status.kind {
-        ambition_hit_spec::HitStatusKind::Sleep => {
-            // Direct sleep hits also pin the target. A later launch clears both timers.
-            combat.sleep_timer = combat.sleep_timer.max(status.duration_s);
-            combat.paralysis_timer = combat.paralysis_timer.max(status.duration_s);
-        }
+        ambition_hit_spec::HitStatusKind::Sleep => combat.sleep_timer = combat.sleep_timer.max(status.duration_s),
         ambition_hit_spec::HitStatusKind::Paralyze => combat.paralysis_timer = combat.paralysis_timer.max(status.duration_s),
         ambition_hit_spec::HitStatusKind::Freeze => combat.freeze_timer = combat.freeze_timer.max(status.duration_s),
         ambition_hit_spec::HitStatusKind::Bury | ambition_hit_spec::HitStatusKind::Crumple => {}

@@ -2,7 +2,7 @@
 //! `ambition_demo_smash_modules::spring` drops a module entity
 //! (`ambition.world.spawn_module_entity`) and ticks it
 //! (`ambition.world.module_entity_tick`), and a throw is
-//! `ambition.world.launch_toucher`.
+//! `ambition.motion.launch`.
 //!
 //! The plate's clocks and uses are a module record, so these tests read them
 //! as what the plate does: when it throws, and how often.
@@ -84,6 +84,7 @@ fn body(app: &mut App, seat: usize, at: ae::Vec2) -> Entity {
         .spawn((
             ae::BodyKinematics { pos: at, facing: 1.0, canonical_size: HALF * 2.0, ..Default::default() },
             ae::CenteredAabb::new(at, HALF),
+            ae::BodyFlightState::default(),
             ambition_platformer2d::actor::ActorFaction::Player,
             ambition_platformer2d::platformer::lifecycle::FeatureSimEntity,
             SimId::placement(&format!("seat{seat}")),
@@ -98,6 +99,7 @@ fn put(app: &mut App, who: Entity, at: ae::Vec2, vel: ae::Vec2) {
     let mut kin = world.get_mut::<ae::BodyKinematics>(who).unwrap();
     kin.pos = at;
     kin.vel = vel;
+    *world.get_mut::<ae::BodyFlightState>(who).unwrap() = Default::default();
     *world.get_mut::<ae::CenteredAabb>(who).unwrap() = ae::CenteredAabb::new(at, HALF);
 }
 
@@ -139,7 +141,7 @@ fn plates(app: &mut App) -> Vec<ae::Vec2> {
 }
 
 fn thrown(app: &App, who: Entity) -> bool {
-    app.world().get::<ae::BodyKinematics>(who).unwrap().vel.y < -800.0
+    app.world().get::<ae::BodyFlightState>(who).unwrap().pending_launch_state().velocity.y < -800.0
 }
 
 /// Hold `who` on the plate at rest for `ticks` ticks; the ticks (from 1) on
@@ -169,7 +171,7 @@ fn the_plate_lands_where_the_move_asked_and_throws_who_steps_on_it() {
     for _ in 0..20 {
         app.update();
     }
-    let vel = app.world().get::<ae::BodyKinematics>(walker).unwrap().vel;
+    let vel = app.world().get::<ae::BodyFlightState>(walker).unwrap().pending_launch_state().velocity;
     assert!(vel.y < -800.0, "the plate did not throw him: {vel:?}");
 }
 
@@ -229,7 +231,7 @@ fn the_launch_replaces_the_speed_you_arrived_with() {
     for _ in 0..20 {
         put(&mut app, faller, ae::Vec2::new(0.0, -182.0), ae::Vec2::new(0.0, 700.0));
         app.update();
-        let vel = app.world().get::<ae::BodyKinematics>(faller).unwrap().vel;
+        let vel = app.world().get::<ae::BodyFlightState>(faller).unwrap().pending_launch_state().velocity;
         if vel.y < 0.0 {
             throw = Some(vel);
             break;

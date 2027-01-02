@@ -5,7 +5,7 @@
 //! module flies it each tick by its caster's stick
 //! (`ambition.world.spawner_body`, `ambition.world.move_module_entity`),
 //! hits a rival it reaches (`ambition.combat.blast`) or carries its caster
-//! home (`ambition.world.launch_toucher`), telling the two apart by
+//! home (`ambition.motion.launch`), telling the two apart by
 //! identity (`ambition.world.toucher_credits`).
 //!
 //! What stays here are the tests of the bolt this game authors.

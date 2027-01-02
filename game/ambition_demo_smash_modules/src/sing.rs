@@ -10,10 +10,13 @@
 //! admission checked them (`check_sleep_params`), so a missing one is a fault
 //! and not a song that reaches nobody.
 
-use ambition_combat_port::{MoveEffect, MoveEffectPort, SleepArea, SleepAreaPort};
-use ambition_extension_sdk::{native_module, 
-    phases::TECHNIQUE_EXECUTION, EntryDescriptor, Fault, Invocation, Limits,
-    ModuleDescriptor, Port, TriggerBinding,
+use ambition_combat_port::{
+    Afflict, AfflictPort, MoveEffect, MoveEffectPort, Shape, Where,
+    afflict::{Area, Effect, On, Side},
+};
+use ambition_extension_sdk::{
+    EntryDescriptor, Fault, Invocation, Limits, ModuleDescriptor, Port, TriggerBinding,
+    native_module, phases::TECHNIQUE_EXECUTION,
 };
 
 /// The effect key a move authors for the song. The Smash crate installs this
@@ -24,12 +27,15 @@ pub const SLEEP: &str = "smash.sleep";
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
         entries: vec![EntryDescriptor {
-            requests: vec![SleepAreaPort::KEY],
+            requests: vec![AfflictPort::KEY],
             limits: Limits { max_requests: 1 },
             ..EntryDescriptor::new(
                 SLEEP,
                 TECHNIQUE_EXECUTION,
-                TriggerBinding { port: MoveEffectPort::KEY, selector: SLEEP.into() },
+                TriggerBinding {
+                    port: MoveEffectPort::KEY,
+                    selector: SLEEP.into(),
+                },
                 sing,
             )
         }],
@@ -39,19 +45,26 @@ pub fn module() -> ModuleDescriptor {
 
 /// The pulse a song's params ask for: centred on the singer, so its facing
 /// does not matter.
-pub fn pulse_of(special: &MoveEffect) -> Result<SleepArea, Fault> {
+pub fn pulse_of(special: &MoveEffect) -> Result<Afflict, Fault> {
     let number = |path: &'static str| special.need(path);
-    Ok(SleepArea {
-        forward: [0.0, 0.0],
-        half_extent: [number("half_extents[0]")?, number("half_extents[1]")?],
-        duration_s: number("duration_s")?,
+    Ok(Afflict {
+        on: On::Area(Area {
+            shape: Shape::Box([
+                2.0 * number("half_extents[0]")?,
+                2.0 * number("half_extents[1]")?,
+            ]),
+            at: Where::Ahead([0.0, 0.0]),
+            side: Side::Others,
+        }),
+        effect: Effect::Sleep,
+        seconds: number("duration_s")?,
     })
 }
 
 fn sing(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let special = inv.trigger::<MoveEffectPort>()?.clone();
     let pulse = pulse_of(&special)?;
-    inv.submit::<SleepAreaPort>(pulse)
+    inv.submit::<AfflictPort>(pulse)
 }
 
 #[cfg(test)]
@@ -63,7 +76,10 @@ mod tests {
         MoveEffect {
             position: [0.0, 0.0],
             facing: -1.0,
-            params: params.iter().map(|(path, n)| (path.to_string(), SpecialParam::Number(*n))).collect(),
+            params: params
+                .iter()
+                .map(|(path, n)| (path.to_string(), SpecialParam::Number(*n)))
+                .collect(),
             ..Default::default()
         }
     }
@@ -72,12 +88,27 @@ mod tests {
     /// a song with no time is a fault.
     #[test]
     fn the_pulse_is_what_the_move_authors() {
-        let mut params = vec![("duration_s", 1.4), ("half_extents[0]", 70.0), ("half_extents[1]", 40.0)];
+        let mut params = vec![
+            ("duration_s", 1.4),
+            ("half_extents[0]", 70.0),
+            ("half_extents[1]", 40.0),
+        ];
         assert_eq!(
             pulse_of(&special(&params)).unwrap(),
-            SleepArea { forward: [0.0, 0.0], half_extent: [70.0, 40.0], duration_s: 1.4 }
+            Afflict {
+                on: On::Area(Area {
+                    shape: Shape::Box([140.0, 80.0]),
+                    at: Where::Ahead([0.0, 0.0]),
+                    side: Side::Others
+                }),
+                effect: Effect::Sleep,
+                seconds: 1.4,
+            }
         );
         params.remove(0);
-        assert!(pulse_of(&special(&params)).is_err(), "a song with no time is a fault");
+        assert!(
+            pulse_of(&special(&params)).is_err(),
+            "a song with no time is a fault"
+        );
     }
 }

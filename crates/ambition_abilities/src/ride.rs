@@ -1,19 +1,10 @@
-//! The adapters of a summoned ride: `ambition.world.summon_ride`, the facts
-//! `ambition.body.ride`, `ambition.body.saddle`, `ambition.body.presses`,
-//! `ambition.body.tumbling` and `ambition.body.room`, and the requests
-//! `ambition.mount.dismount`, `ambition.body.hold_course` and
-//! `ambition.world.dismiss`. See the port cards in
-//! `ambition_combat_port::ride`.
-//!
-//! The mount system keeps riding; this keeps only the course a body holds,
-//! so the module that summons a ride needs no component of its own.
+//! A summoned ride and the movement orders of a script.
 
 mod motor;
 
-use ambition_characters::control::ActorControl;
 use ambition_combat_port::{
-    BodyPresses, BodyPressesPort, BodyRoom, BodyRoomPort, DismissPort, DismountPort, DismountWhy, HoldCoursePort, Ride,
-    RidePort, Saddle, SaddlePort, SummonRidePort, TumblingPort,
+    DismissPort, DismountPort, DismountWhy, DrivePort, Boarding,
+    RidePort, RideView, SummonRidePort,
 };
 use ambition_extension_host::{ExtensionAppExt, ExtensionOutbox};
 use ambition_extension_sdk::phases::TECHNIQUE_EXECUTION;
@@ -21,7 +12,7 @@ use ambition_mount::{DismountReason, DismountRequested, MountReservedFor, MountS
 use ambition_platformer2d_core::BodyKinematics;
 use ambition_platformer2d_shared_tangle::body::MountDied;
 use ambition_platformer2d_shared_tangle::construction::SpawnOrigin;
-use ambition_platformer2d_shared_tangle::schedule::{ActorDecisionSet, GameplayGated, PlayerInputSet, SimScheduleExt};
+use ambition_platformer2d_shared_tangle::schedule::{GameplayGated, SimScheduleExt};
 use bevy::prelude::*;
 
 /// What a summoned ride answers: admitted, then the summon executor's
@@ -36,8 +27,6 @@ const SUMMON_RIDE_OUTCOMES: &[ambition_platformer2d_shared_tangle::action_result
     ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("invalid_ride_entry", "an entry speed that is not positive, or a room with no edge"),
 ];
 
-/// Install the summoned ride's ports in `technique_execution`, and the steer
-/// of a held course.
 pub fn install_for_technique_execution(app: &mut App) {
     app.add_message::<ambition_characters::summon::SummonRequest>();
     app.add_message::<DismountRequested>();
@@ -47,17 +36,16 @@ pub fn install_for_technique_execution(app: &mut App) {
     ambition_platformer2d_shared_tangle::action_results::declare_action_domain(app,
         ambition_combat_port::ride::SUMMON_RIDE_DOMAIN,
         ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported, SUMMON_RIDE_OUTCOMES);
-    app.install_extension_observation::<RidePort>(TECHNIQUE_EXECUTION, "ambition_abilities", ride_of);
-    app.install_extension_observation::<SaddlePort>(TECHNIQUE_EXECUTION, "ambition_abilities", saddle_of);
-    app.install_extension_observation::<BodyPressesPort>(TECHNIQUE_EXECUTION, "ambition_abilities", presses_of);
-    app.install_extension_observation::<TumblingPort>(TECHNIQUE_EXECUTION, "ambition_abilities", tumbling_of);
-    app.install_extension_observation::<BodyRoomPort>(TECHNIQUE_EXECUTION, "ambition_abilities", room_of);
+    for phase in [TECHNIQUE_EXECUTION, ambition_extension_sdk::phases::ACTOR_THINK] {
+        app.install_extension_observation::<RidePort>(phase, "ambition_abilities", ride_of);
+    }
     app.install_extension_submitted_request::<DismountPort, _>(TECHNIQUE_EXECUTION, "ambition_abilities", lower_dismounts);
-    app.install_extension_submitted_request::<HoldCoursePort, _>(TECHNIQUE_EXECUTION, "ambition_abilities", lower_held_courses);
+    use ambition_extension_host::{InActorThink, InBossConduct, InTechniqueExecution};
+    use ambition_extension_sdk::phases::{ACTOR_THINK, BOSS_CONDUCT};
+    app.install_extension_submitted_request::<DrivePort, _>(TECHNIQUE_EXECUTION, "ambition_abilities", drive::<InTechniqueExecution>);
+    app.install_extension_submitted_request::<DrivePort, _>(BOSS_CONDUCT, "ambition_abilities", drive::<InBossConduct>);
+    app.install_extension_submitted_request::<DrivePort, _>(ACTOR_THINK, "ambition_abilities", drive::<InActorThink>);
     app.install_extension_submitted_request::<DismissPort, _>(TECHNIQUE_EXECUTION, "ambition_abilities", lower_dismissals);
-    // After the brains publish, so a brain cannot write over the course
-    // before movement, and before the control gate, so every restriction
-    // sees it.
     let sim = app.sim_schedule();
     app.add_systems(
         sim,
@@ -72,27 +60,6 @@ pub fn install_for_technique_execution(app: &mut App) {
             .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::WorldPrep)
             .in_set(GameplayGated),
     );
-    app.add_systems(
-        sim,
-        steer_held_courses
-            .run_if(any_with_component::<HeldCourse>)
-            .after(ActorDecisionSet::Publish)
-            .before(PlayerInputSet::ControlGate)
-            .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::WorldPrep)
-            .in_set(GameplayGated),
-    );
-}
-
-/// The course a body steers in place of its brain
-/// (`ambition.body.hold_course`).
-///
-/// Rollback state: it decides where the body goes each tick.
-#[derive(Component, Clone, Copy, Debug, PartialEq)]
-pub struct HeldCourse(pub Vec2);
-
-/// The rollback value projection: both axes of the velocity.
-pub fn held_course_probe(course: &HeldCourse) -> u64 {
-    ((course.0.x.to_bits() as u64) << 32) ^ course.0.y.to_bits() as u64
 }
 
 /// Summon each ride a module asked for, where its asker is.
@@ -173,48 +140,23 @@ fn lower_summon_rides(world: &mut World) {
 }
 
 /// What `scope` rides (`ambition.body.ride`).
-fn ride_of(world: &World, scope: Entity) -> Option<Ride> {
-    // In a saddle: the active ride, not a ride record a dead rider keeps for
-    // its revival.
-    if let Some(mount) = ambition_mount::active_mount_in(world, scope) {
-        let mount_alive = world.get::<ambition_characters::actor::BodyHealth>(mount).is_some_and(|health| health.alive());
-        return Some(Ride::Aboard { mount_alive });
-    }
-    let Some(mut reservations) = world.try_query::<&MountReservedFor>() else {
-        return Some(Ride::None);
+fn ride_of(world: &World, scope: Entity) -> Option<RideView> {
+    // A dead rider can keep a link for revival. Only an active link counts.
+    let mount = ambition_mount::active_mount_in(world, scope);
+    let rides = if mount.is_some() {
+        Boarding::Aboard
+    } else if world.try_query::<&MountReservedFor>()
+        .is_some_and(|mut reservations| reservations.iter(world).any(|r| r.rider == scope)) {
+        Boarding::Awaiting
+    } else {
+        Boarding::None
     };
-    let awaiting = reservations.iter(world).any(|reservation| reservation.rider == scope);
-    Some(if awaiting { Ride::Awaiting } else { Ride::None })
-}
-
-/// Who is in `scope`'s saddle, or coming (`ambition.body.saddle`).
-fn saddle_of(world: &World, scope: Entity) -> Option<Saddle> {
-    Some(Saddle {
+    Some(RideView {
+        rides,
+        mount_alive: mount.and_then(|id| world.get::<ambition_characters::actor::BodyHealth>(id)).is_some_and(|h| h.alive()),
         ridden: world.get::<MountSlot>(scope).is_some_and(|slot| slot.rider.is_some()),
-        awaiting: world.get::<MountReservedFor>(scope).is_some(),
+        saddle_waits: world.get::<MountReservedFor>(scope).is_some(),
     })
-}
-
-/// The edges `scope`'s control pressed (`ambition.body.presses`).
-fn presses_of(world: &World, scope: Entity) -> Option<BodyPresses> {
-    world
-        .get::<ActorControl>(scope)
-        .map(|control| BodyPresses { jump: control.0.jump_pressed(), burst: control.0.burst_pressed() })
-}
-
-/// Whether `scope` tumbles (`ambition.body.tumbling`).
-fn tumbling_of(world: &World, scope: Entity) -> Option<bool> {
-    world.get::<ambition_platformer2d_core::BodyMotionFacts>(scope).map(|facts| facts.tumbling)
-}
-
-/// The size of `scope`'s live room (`ambition.body.room`).
-fn room_of(world: &World, scope: Entity) -> Option<BodyRoom> {
-    let room = world.get::<ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>(scope);
-    let size = ambition_platformer2d_world::collision::with_room_in_world(world, room, |room| {
-        let size = room.base().size;
-        [size.x, size.y]
-    });
-    Some(BodyRoom { size })
 }
 
 /// Ask the mount system to take each rider off. The mount system ends each
@@ -231,22 +173,34 @@ fn lower_dismounts(mut outbox: ResMut<ExtensionOutbox>, mut dismounts: MessageWr
     }
 }
 
-/// Hold or let go of each body's course, in the order asked.
-fn lower_held_courses(mut commands: Commands, mut outbox: ResMut<ExtensionOutbox>, bodies: Query<(), With<BodyKinematics>>) {
-    for submitted in outbox.drain::<HoldCoursePort>(&TECHNIQUE_EXECUTION) {
-        if !bodies.contains(submitted.scope) {
+fn drive<L: ambition_extension_host::LowersIn>(
+    mut commands: Commands,
+    mut outbox: ResMut<ExtensionOutbox>,
+    who: ambition_combat::place::WhoReads,
+    mut bodies: Query<(Option<&mut ambition_characters::control::CommandedVelocity>, Has<ambition_mount::Mounted>), With<BodyKinematics>>,
+) {
+    use ambition_characters::control::CommandedVelocity;
+    use ambition_platformer2d_core::{release_pose_hold, PoseHold};
+    for request in outbox.drain::<DrivePort>(&L::PHASE) {
+        let Ok(body) = who.body(request.scope, &request.value.who) else {
+            warn!("{}: drive needs a body", request.entry);
+            continue;
+        };
+        let velocity = Vec2::from(request.value.velocity);
+        let left = request.value.seconds;
+        if !velocity.is_finite() || !left.is_finite() || left < 0.0 {
+            warn!("{}: drive needs a finite velocity and a nonnegative duration", request.entry);
             continue;
         }
-        match submitted.value.velocity {
-            Some(velocity) if velocity.iter().all(|v| v.is_finite()) => {
-                commands.entity(submitted.scope).try_insert(HeldCourse(Vec2::from(velocity)));
+        let Ok((held, mounted)) = bodies.get_mut(body) else { continue };
+        let drive = CommandedVelocity { velocity, left };
+        if let Some(mut held) = held {
+            *held = drive;
+        } else {
+            if mounted {
+                release_pose_hold(&mut commands, body, PoseHold::Ride);
             }
-            Some(velocity) => {
-                warn!("extension entry {} asked for the course {velocity:?}; refused", submitted.entry);
-            }
-            None => {
-                commands.entity(submitted.scope).try_remove::<HeldCourse>();
-            }
+            commands.entity(body).try_insert(drive);
         }
     }
 }
@@ -268,15 +222,6 @@ fn lower_dismissals(mut commands: Commands, mut outbox: ResMut<ExtensionOutbox>,
     gone.dedup();
     for body in gone {
         commands.entity(body).despawn();
-    }
-}
-
-/// Steer each body that holds a course by it: an intent, so one integrator
-/// owns the position.
-pub fn steer_held_courses(mut bodies: Query<(&HeldCourse, &mut ActorControl)>) {
-    for (course, mut control) in &mut bodies {
-        control.0.velocity_target = ambition_platformer2d_core::WorldVec2(course.0);
-        control.0.locomotion = Default::default();
     }
 }
 

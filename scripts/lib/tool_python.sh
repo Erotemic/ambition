@@ -29,7 +29,7 @@
 # carries a ⛔⛔ block about the silent damage when it is not bound. A `.venv` is
 # the same kind of object and got the opposite treatment.
 #
-# The store defaults to `$XDG_CACHE_HOME/ambition-tool-venvs/<tool>`; override
+# The store defaults to `$XDG_CACHE_HOME/ambition-tool-venvs/<tool>-<hash>`; override
 # with `AMBITION_TOOL_VENVS`. A single-user checkout is unaffected: no store
 # exists, so the in-repo `.venv` is still found.
 
@@ -42,11 +42,19 @@ ambition_python_exists() {
     fi
 }
 
-# This machine's venv for a tool: `<store>/<basename of the tool's directory>`.
+# Editable installs refer to one source directory. Use its physical path
+# so that two checkouts can have the same directory name.
 ambition_tool_venv_dir() {
-    printf '%s/%s\n' \
+    local project digest
+    project="$(cd -- "$1" && pwd -P)" || return 1
+    if command -v sha1sum >/dev/null 2>&1; then
+        digest="$(printf '%s' "$project" | sha1sum)" || return 1
+    else
+        digest="$(printf '%s' "$project" | shasum -a 1)" || return 1
+    fi
+    printf '%s/%s-%s\n' \
         "${AMBITION_TOOL_VENVS:-${XDG_CACHE_HOME:-$HOME/.cache}/ambition-tool-venvs}" \
-        "$(basename -- "$1")"
+        "${project##*/}" "${digest:0:10}"
 }
 
 # Print the interpreter for a tool. Arguments: the tool's project dir, its
@@ -73,35 +81,8 @@ ambition_resolve_tool_python() {
         override_value="${!override_name:-}"
     fi
 
-    local store tool_venv
+    local tool_venv
     tool_venv="$(ambition_tool_venv_dir "$project_dir")/bin/python"
-    store="$(dirname -- "$(dirname -- "$(dirname -- "$tool_venv")")")"
-
-    # ⛔⛔ THE STORE IS KEYED BY DIRECTORY BASENAME, AND A GIT WORKTREE'S
-    # BASENAME IS NOT THE REPOSITORY'S. In `.worktrees/agent-worktree1` this
-    # resolved `$store/agent-worktree1/bin/python`, which does not exist, so the
-    # runner fell back to a bare `python3` and REFUSED the whole suite: "this
-    # interpreter cannot run the Python lane … missing: soundfile,
-    # tree_sitter_rust". ⇒ The full gate could not run in ANY agent worktree,
-    # which is exactly where the agents work. Found 2026-09-03.
-    #
-    # ⚠ A FALLBACK, NOT A REPLACEMENT. A tool venv is legitimately keyed by its
-    # own directory (`tools/ambition_music_renderer` → that venv), so the
-    # basename lookup must stay first and win when it exists; this only fires
-    # when it does not. `--git-common-dir` names the MAIN worktree's `.git`
-    # whichever worktree you are in, so its parent is the repository.
-    if [[ ! -x "$tool_venv" ]] && command -v git >/dev/null 2>&1; then
-        local common_dir repo_name
-        if common_dir="$(git -C "$project_dir" rev-parse --git-common-dir 2>/dev/null)"; then
-            common_dir="$(cd -- "$project_dir" && cd -- "$common_dir" && pwd)" || common_dir=""
-            if [[ -n "$common_dir" ]]; then
-                repo_name="$(basename -- "$(dirname -- "$common_dir")")"
-                if [[ -x "$store/$repo_name/bin/python" ]]; then
-                    tool_venv="$store/$repo_name/bin/python"
-                fi
-            fi
-        fi
-    fi
 
     if [[ -n "$override_value" ]]; then
         AMBITION_RESOLVED_PYTHON="$override_value"

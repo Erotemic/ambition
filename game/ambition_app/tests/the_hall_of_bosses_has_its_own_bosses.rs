@@ -17,14 +17,7 @@ use std::collections::BTreeSet;
 
 const HALL: &str = "hall_of_bosses";
 
-fn shipped_rooms() -> ambition_platformer2d::world::rooms::RoomSet {
-    let world_manifest = ambition_content::worlds::world_manifest();
-    let project = ambition_platformer2d::ldtk_map::LdtkProject::load_default_for_dev(&world_manifest)
-        .expect("the shipped LDtk project loads");
-    project
-        .to_room_set(&world_manifest, &ambition_app::composed_ldtk_vocabulary())
-        .expect("it lowers to rooms")
-}
+use crate::common::shipped_rooms;
 
 /// The hall's Mockingbird, Warden and Wolfenstein are practice copies at their own
 /// placements; the main game's are neither.

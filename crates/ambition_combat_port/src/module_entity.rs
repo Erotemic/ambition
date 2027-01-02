@@ -10,7 +10,7 @@ use ambition_extension_sdk::wire::{self, WireError, WireReader};
 use ambition_extension_sdk::{Port, PortKey, PortRole};
 
 use crate::special::{number_at, put_params, read_params, text_at};
-use crate::{ContactBody, SpecialParam};
+use crate::SpecialParam;
 
 /// The request port marker for a new module-owned entity.
 ///
@@ -104,6 +104,17 @@ ambition_extension_sdk::script_port!(SpawnModuleEntityPort);
 /// * **Replay** — derived each tick from rollback state.
 pub struct ModuleEntityTickPort;
 
+#[derive(Clone,Debug,PartialEq)]
+pub struct ModuleToucher {
+    pub id: Option<String>,
+    pub position:[f32;2],
+    pub velocity:[f32;2],
+    pub size:[f32;2],
+}
+ambition_extension_sdk::port_record! {
+    ModuleToucher { id: Option<String>, position:[f32;2], velocity:[f32;2], size:[f32;2] }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct ModuleEntityTick {
     pub position: [f32; 2],
@@ -111,7 +122,7 @@ pub struct ModuleEntityTick {
     pub remaining_s: f32,
     pub nearest_enemy: Option<[f32; 2]>,
     pub params: Vec<(String, SpecialParam)>,
-    pub touchers: Vec<ContactBody>,
+    pub touchers: Vec<ModuleToucher>,
 }
 
 impl ModuleEntityTick {
@@ -132,7 +143,7 @@ impl ModuleEntityTick {
 }
 
 impl Port for ModuleEntityTickPort {
-    const KEY: PortKey = PortKey::new("ambition.world.module_entity_tick", 2);
+    const KEY: PortKey = PortKey::new("ambition.world.module_entity_tick", 3);
     const ROLE: PortRole = PortRole::Trigger;
     type Value = ModuleEntityTick;
 
@@ -158,7 +169,7 @@ ambition_extension_sdk::port_record! {
         params: Vec<(String, SpecialParam)> as crate::special::Params,
         /// The hittable bodies whose box meets the entity's, any side, in
         /// identity order.
-        touchers: Vec<ContactBody>,
+        touchers: Vec<ModuleToucher>,
     }
 }
 
@@ -248,54 +259,6 @@ impl Port for PullBodiesPort {
     }
 
     fn decode(r: &mut WireReader<'_>) -> Result<PullBodies, WireError> {
-        ambition_extension_sdk::structure::read(r)
-    }
-}
-
-/// The request port marker for a throw of one toucher.
-///
-/// Port card:
-///
-/// * **Operation** — the toucher at index `toucher` of this tick's
-///   [`ModuleEntityTick::touchers`] leaves at `velocity` (world units per
-///   second, +Y down). The velocity is set, not added: a body that falls fast
-///   onto the entity is thrown as far as one that walks onto it.
-/// * **Owner** — `ambition_abilities::extension`.
-/// * **Scope** — the module entity the invocation ran for, and only its
-///   touchers of this tick. An index that is not a toucher is refused, and
-///   the refusal is logged.
-/// * **Time** — `module_entity_tick`; the body integrates the velocity this
-///   tick.
-pub struct LaunchToucherPort;
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct LaunchToucher {
-    pub toucher: u32,
-    pub velocity: [f32; 2],
-}
-
-ambition_extension_sdk::port_record! {
-    LaunchToucher {
-        /// Which of this tick's `touchers` (its index in the trigger's list).
-        toucher: u32,
-        /// The velocity it leaves at (world units per second, +Y down); set,
-        /// not added.
-        velocity: [f32; 2],
-    }
-}
-
-ambition_extension_sdk::script_port!(LaunchToucherPort);
-
-impl Port for LaunchToucherPort {
-    const KEY: PortKey = PortKey::new("ambition.world.launch_toucher", 1);
-    const ROLE: PortRole = PortRole::Request;
-    type Value = LaunchToucher;
-
-    fn encode(v: &LaunchToucher, out: &mut Vec<u8>) {
-        ambition_extension_sdk::structure::put(v, out)
-    }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<LaunchToucher, WireError> {
         ambition_extension_sdk::structure::read(r)
     }
 }
@@ -559,63 +522,6 @@ impl Port for SpawnerBodyPort {
     }
 }
 
-/// The observation port marker for the foes of the body that spawned a
-/// module entity, each named durably.
-///
-/// Port card:
-///
-/// * **Operation** — each body the spawner may aim at (the relation
-///   `ambition.combat.foes` answers for the spawner), with its credit (the
-///   name [`crate::BlastPort`] and [`ToucherCreditsPort`] use, kept across a
-///   rewind and the same on every peer), its centre and its size, in identity
-///   order. A module that locks one foe keeps the credit and finds it here
-///   each tick; a foe that leaves is gone from the list.
-/// * **Owner** — `ambition_abilities::module_entity`, from
-///   `ambition_combat::extension::targets`.
-/// * **Scope** — the module entity the invocation ran for.
-/// * **Time** — offered in `module_entity_tick`.
-/// * **Read model** — world units, +Y down.
-/// * **Absence** — an empty list when the spawner is not in the world or has
-///   no foe; a foe with no simulation identity cannot be named and is left
-///   out.
-pub struct SpawnerFoesPort;
-
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct SpawnerFoes {
-    pub foes: Vec<MarkedFoe>,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct MarkedFoe {
-    pub credit: u64,
-    pub position: [f32; 2],
-    pub size: [f32; 2],
-}
-
-impl Port for SpawnerFoesPort {
-    const KEY: PortKey = PortKey::new("ambition.world.spawner_foes", 1);
-    const ROLE: PortRole = PortRole::Observation;
-    type Value = SpawnerFoes;
-
-    fn encode(v: &SpawnerFoes, out: &mut Vec<u8>) {
-        wire::put_u32(out, v.foes.len() as u32);
-        for foe in &v.foes {
-            wire::put_u64(out, foe.credit);
-            wire::put_vec2(out, foe.position);
-            wire::put_vec2(out, foe.size);
-        }
-    }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<SpawnerFoes, WireError> {
-        let count = r.read_len()?;
-        let mut foes = Vec::with_capacity(count);
-        for _ in 0..count {
-            foes.push(MarkedFoe { credit: r.u64()?, position: r.vec2()?, size: r.vec2()? });
-        }
-        Ok(SpawnerFoes { foes })
-    }
-}
-
 /// The observation port marker for who the touchers of a module entity are.
 ///
 /// Port card:
@@ -671,15 +577,6 @@ mod tests {
         assert_eq!(PullBodiesPort::decode(&mut r).unwrap(), pull);
         r.finish().unwrap();
 
-        let launch = LaunchToucher { toucher: 3, velocity: [120.0, -480.0] };
-        let (mut described, mut by_hand) = (Vec::new(), Vec::new());
-        LaunchToucherPort::encode(&launch, &mut described);
-        wire::put_u32(&mut by_hand, launch.toucher);
-        wire::put_vec2(&mut by_hand, launch.velocity);
-        assert_eq!(described, by_hand);
-        let mut r = WireReader::new(&described);
-        assert_eq!(LaunchToucherPort::decode(&mut r).unwrap(), launch);
-        r.finish().unwrap();
     }
     use super::*;
 
@@ -715,8 +612,6 @@ mod tests {
         let spawner = SpawnerBody { credit: u64::MAX, stick: [-1.0, 0.5] };
         assert_eq!(round_trip::<SpawnerBodyPort>(spawner), spawner);
         assert_eq!(round_trip::<ToucherCreditsPort>(vec![0, 7, u64::MAX]), vec![0, 7, u64::MAX]);
-        let foes = SpawnerFoes { foes: vec![MarkedFoe { credit: u64::MAX, position: [1.0, -2.0], size: [20.0, 48.0] }] };
-        assert_eq!(round_trip::<SpawnerFoesPort>(foes.clone()), foes);
     }
 
     #[test]
@@ -750,7 +645,7 @@ mod tests {
                 remaining_s: 0.5,
                 nearest_enemy,
                 params: spawn.params.clone(),
-                touchers: vec![ContactBody { position: [1.0, -10.0], size: [28.0, 40.0], velocity: [0.0, 90.0] }],
+                touchers: vec![ModuleToucher { id: Some("rival".into()), position: [1.0, -10.0], size: [28.0, 40.0], velocity: [0.0, 90.0] }],
             };
             assert_eq!(tick.number("uses"), Some(3.0));
             assert_eq!(tick.text("vfx"), Some("spring_pop"));
@@ -772,12 +667,6 @@ mod tests {
         assert_eq!(PullBodiesPort::decode(&mut r).unwrap(), pull);
         r.finish().unwrap();
 
-        let launch = LaunchToucher { toucher: 2, velocity: [0.0, -900.0] };
-        let mut out = Vec::new();
-        LaunchToucherPort::encode(&launch, &mut out);
-        let mut r = WireReader::new(&out);
-        assert_eq!(LaunchToucherPort::decode(&mut r).unwrap(), launch);
-        r.finish().unwrap();
     }
 }
 

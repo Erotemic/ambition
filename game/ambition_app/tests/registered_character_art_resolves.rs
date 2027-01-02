@@ -26,6 +26,26 @@ fn every_registered_character_resolves_the_art_it_declares() {
     );
 
     let mut complaints = Vec::new();
+    // An NPC can come from a different game pack than its room.
+    use ambition_platformer2d::entity_catalog::placements::{CharacterBrain, InteractionKindSpec, PlacementSchema};
+    for room in crate::common::shipped_rooms().rooms().iter() {
+        for placement in &room.placements {
+            let PlacementSchema::Interactable(spec) = &placement.schema else { continue };
+            if let InteractionKindSpec::Npc { character_id, .. } = &spec.kind {
+                if character_id.as_deref().and_then(|id| registry.get(id)).is_none() {
+                    complaints.push(format!("{} has an NPC outside the cast: {character_id:?}", room.id));
+                }
+            }
+        }
+        for enemy in &room.enemy_spawns {
+            // A built-in brain can use a plain body. A custom brain needs a blueprint.
+            if matches!(&enemy.payload.brain, CharacterBrain::Custom(_))
+                && !registry.get(enemy.payload.character_id.as_str()).is_some_and(|c| c.body_blueprint().is_ok())
+            {
+                complaints.push(format!("{}/{} has no body for {:?}", room.id, enemy.id, enemy.payload.character_id));
+            }
+        }
+    }
     for (id, prepared) in registry.iter() {
         for unresolved in prepared.unresolved_references() {
             // The resolver's own message already names the id, who declared it, and the closest

@@ -10,7 +10,11 @@ use bevy::prelude::App;
 
 /// The gate portals a pack states.
 pub(crate) fn lowered_gate_portals(pack: &ambition_content_pack::PreparedContentPack) -> GatePortalRows {
-    ambition_content_pack::lowered_rules::<GatePortalRows>(pack, GATE_PORTALS_SCHEMA).cloned().unwrap_or_default()
+    let mut rows = ambition_content_pack::lowered_rules::<GatePortalRows>(pack, GATE_PORTALS_SCHEMA).cloned().unwrap_or_default();
+    if let Some(selection) = crate::worlds::distribution() {
+        rows.retain(|zone, _| selection.zones.contains(zone));
+    }
+    rows
 }
 
 /// Register every gate portal the selected pack states.

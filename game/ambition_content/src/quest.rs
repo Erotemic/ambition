@@ -55,7 +55,7 @@ pub fn populate_quest_registry(
         return;
     }
     for mut spec in quest_specs_of(selected.get()) {
-        if let Some(distribution) = crate::worlds::distribution() {
+        if let Some(distribution) = crate::worlds::demo() {
             spec.auto_start &= distribution.spec.also.quests.contains(&spec.id);
         }
         registry.ensure(spec);
@@ -242,8 +242,9 @@ mod tests {
                 if path != "data/quests.ron" {
                     return text;
                 }
-                assert_eq!(text.matches(row).count(), 1, "the probe edits one reward row");
-                text.replace(row, replacement)
+                let start = text.find(r#"id: "pirate_treasure""#).expect("the pirate quest");
+                let (before, quest) = text.split_at(start);
+                format!("{before}{}", quest.replacen(row, replacement, 1))
             })
         };
         let edited = with(r#"(item: "manacell", count: 4),"#).expect("a changed count compiles");
@@ -305,10 +306,6 @@ mod tests {
     // thing to assert. ⇒ the test did not become redundant, its SUBJECT did.
     #[test]
     fn the_quests_that_should_greet_the_player_are_marked_auto_start() {
-        // ⛔ NOT a restatement of the deleted test. That one guarded a LIST
-        // against the specs; this guards the shipped CONTENT DECISION — that
-        // these seven are the ones with a HUD entry from the first frame — so a
-        // quest silently losing its `.auto_start()` is still caught.
         let specs = shipped_quest_specs();
         let mut marked: Vec<&str> = specs
             .iter()
@@ -319,6 +316,8 @@ mod tests {
         let mut expected: Vec<&str> = vec![
             "first_steps",
             "test_switch_quest",
+            "tad_break_in",
+            "fallen_stars",
             "quest_lab_visit",
             "pirate_treasure",
             "intro_first_system_boss",

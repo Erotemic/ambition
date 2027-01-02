@@ -1350,9 +1350,8 @@ impl KoProbe {
                     ambition_platformer2d::combat::capture::CaptureThrowRequested {
                         captor: attacker,
                         damage: params.damage,
-                        knockback: params.knockback,
-                        knockback_growth: params.knockback_growth,
-                        launch_dir: EVec2::new(params.launch_dir.0, params.launch_dir.1),
+                        knockback: ambition_platformer2d::combat::capture::Knockback::Speed { speed: params.knockback, growth: Some(params.knockback_growth) },
+                        launch: ambition_platformer2d::combat::capture::Launch::Ahead([params.launch_dir.0, params.launch_dir.1]),
                         // No move asked for this throw, so it is a fresh,
                         // unstaled throw: the envelope measures fresh moves.
                         move_instance: None,
@@ -2231,9 +2230,8 @@ fn run_throw_diag() {
         ambition_platformer2d::combat::capture::CaptureThrowRequested {
             captor: a,
             damage: 9,
-            knockback: 100.0,
-            knockback_growth: 0.0,
-            launch_dir: EVec2::new(1.0, -1.0),
+            knockback: ambition_platformer2d::combat::capture::Knockback::Speed { speed: 100.0, growth: Some(0.0) },
+            launch: ambition_platformer2d::combat::capture::Launch::Ahead([1.0, -1.0]),
             move_instance: None,
         },
     );

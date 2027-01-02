@@ -12,8 +12,8 @@
 //! uses are a record of the plate ([`Plate`]), so a rewind restores them.
 
 use ambition_combat_port::{
-    Effect, EffectPort, EndModuleEntity, EndModuleEntityPort, MoveEffect, MoveEffectPort, LaunchToucher,
-    LaunchToucherPort, ModuleEntitySpawn, ModuleEntityTick, ModuleEntityTickPort, Place, SpawnModuleEntityPort,
+    Effect, EffectPort, EndModuleEntity, EndModuleEntityPort, MoveEffect, MoveEffectPort, BodyLaunch, Who,
+    LaunchPort, ModuleEntitySpawn, ModuleEntityTick, ModuleEntityTickPort, Where, SpawnModuleEntityPort,
 };
 use ambition_extension_sdk::{native_module, 
     phases::{MODULE_ENTITY_TICK, TECHNIQUE_EXECUTION},
@@ -60,7 +60,7 @@ pub fn module() -> ModuleDescriptor {
             },
             EntryDescriptor {
                 writes: vec![Plate::KEY],
-                requests: vec![LaunchToucherPort::KEY, EffectPort::KEY, EndModuleEntityPort::KEY],
+                requests: vec![LaunchPort::KEY, EffectPort::KEY, EndModuleEntityPort::KEY],
                 limits: Limits { max_requests: 3 },
                 // A plate on the floor is never idle.
                 ..EntryDescriptor::new(
@@ -92,7 +92,7 @@ pub fn plate_of(special: &MoveEffect) -> Result<ModuleEntitySpawn, Fault> {
 /// The plate's cue, where it is: a plate nobody saw arrive is an ambush.
 fn announce(inv: &mut Invocation<'_>, fx: Option<&str>, at: [f32; 2]) -> Result<(), Fault> {
     match fx.filter(|fx| !fx.trim().is_empty()) {
-        Some(fx) => inv.submit::<EffectPort>(Effect { at: Place::World(at), fx: fx.to_owned(), scale: 1.0, angle: 0.0 }),
+        Some(fx) => inv.submit::<EffectPort>(Effect { at: Where::World(at), fx: fx.to_owned(), scale: 1.0, angle: 0.0 }),
         None => Ok(()),
     }
 }
@@ -121,7 +121,7 @@ fn plate(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     plate.rearm_s = (plate.rearm_s - dt).max(0.0);
     let ready = plate.arm_s <= 0.0 && plate.rearm_s <= 0.0;
     if ready && plate.uses_left > 0 && !tick.touchers.is_empty() {
-        inv.submit::<LaunchToucherPort>(LaunchToucher { toucher: 0, velocity: [n("launch[0]")?, n("launch[1]")?] })?;
+        inv.submit::<LaunchPort>(BodyLaunch { who: Who::Id(tick.touchers[0].id.clone().ok_or(Fault::Module("anonymous toucher".into()))?), flinchless:true, velocity: [n("launch[0]")?, n("launch[1]")?] })?;
         announce(inv, tick.text("vfx"), tick.position)?;
         plate.uses_left -= 1;
         plate.rearm_s = n("rearm_s")?;

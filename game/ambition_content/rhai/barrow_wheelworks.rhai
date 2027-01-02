@@ -1,3 +1,4 @@
+import "ambition/std.rhai" as std;
 const SECONDS = 0.85;
 
 fn declare() {
@@ -14,7 +15,6 @@ fn declare() {
     ]}
 }
 
-fn command(line) { this.requests.push(request("story_command", #{line: line})); }
 
 fn mechanism() {
     let turned = this.asks.counterweight;
@@ -28,18 +28,18 @@ fn mechanism() {
         let sheave = if turned { -250.0 } else { 0.0 };
         let capstan = if turned { -275.0 } else { 0.0 };
         let crank = if turned { -106.0 } else { 0.0 };
-        this.command(`set_piece.slide wheel_weight_west 0 ${travel} ${seconds}`);
-        this.command(`set_piece.slide wheel_weight_east 0 ${-travel} ${seconds}`);
-        this.command(`set_piece.turn wheel_sheave_west ${sheave} ${seconds}`);
-        this.command(`set_piece.turn wheel_sheave_east ${sheave} ${seconds}`);
-        this.command(`set_piece.turn wheel_capstan ${capstan} ${seconds}`);
-        this.command(`set_piece.turn wheel_crank ${crank} ${seconds}`);
-        this.command(`set_piece.scroll wheel_belt_west y ${travel} 6 ${seconds}`);
-        this.command(`set_piece.scroll wheel_belt_east y ${-travel} 6 ${seconds}`);
+        this.requests.push(std::command(`set_piece.slide wheel_weight_west 0 ${travel} ${seconds}`));
+        this.requests.push(std::command(`set_piece.slide wheel_weight_east 0 ${-travel} ${seconds}`));
+        this.requests.push(std::command(`set_piece.turn wheel_sheave_west ${sheave} ${seconds}`));
+        this.requests.push(std::command(`set_piece.turn wheel_sheave_east ${sheave} ${seconds}`));
+        this.requests.push(std::command(`set_piece.turn wheel_capstan ${capstan} ${seconds}`));
+        this.requests.push(std::command(`set_piece.turn wheel_crank ${crank} ${seconds}`));
+        this.requests.push(std::command(`set_piece.scroll wheel_belt_west y ${travel} 6 ${seconds}`));
+        this.requests.push(std::command(`set_piece.scroll wheel_belt_east y ${-travel} 6 ${seconds}`));
     }
     if !state.ready || state.sluice != sluice {
         let valve = if sluice { 135.0 } else { 0.0 };
-        this.command(`set_piece.turn wheel_sluice ${valve} ${seconds}`);
+        this.requests.push(std::command(`set_piece.turn wheel_sluice ${valve} ${seconds}`));
     }
     state.ready = true;
     state.counterweight = turned;

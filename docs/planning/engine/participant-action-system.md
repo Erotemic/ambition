@@ -40,18 +40,13 @@ This is not decided. A scene that needs it must state its policy, and a held ful
 circuit must prove it. Do not infer the policy from the angle of a tick. See
 [curved surfaces](curved-surfaces-and-local-gravity.md#cv4-a-round-world).
 
-## Controller routing debug view — OPEN
+## Controller routing debug view
 
-Jon asked for this on 2026-11-03: a developer view like PipeWire that shows
-controllers, participants and the connections between them.
-
-- Show the keyboard, shared sources, free channels, claims of disconnected pads,
-  local and remote ownership, and the body and context of each participant.
-- Show a device with no connection. Say why Start joins or pauses.
-- Read the existing tables. Do not add a routing table. The first version changes
-  nothing.
-- Check it with a primary pad, an unused pad, a disconnected claim and two
-  players. The graph must agree with the body and the menu that get the input.
+The stick probe did not show which seat heard Start. Commit `676c6f6e54`
+added live routes to [Shift+F6](../../systems/developer-hotkeys.md).
+It reads the assignments and uses the same claim selection as the input
+system. A two-pad check covered a free pad, a join and a lost connection.
+The two-seat rollback and item tests passed. Keep this view read-only.
 
 ## Known limit
 

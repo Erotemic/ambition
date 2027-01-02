@@ -3,8 +3,6 @@
 //! The table is content: `assets/data/movesets/goblin.ron`. These tests read it
 //! through [`crate::authored_movesets::shipped`], the table the pack loads.
 
-use ambition_entity_catalog::MovesetContract;
-
 #[cfg(test)]
 mod dirt_tests {
 
@@ -153,8 +151,6 @@ mod tests {
             charge.duration_s
         );
     }
-
-    use super::*;
 
     // The verbs are checked when the cast is prepared: each one must be in
     // the runtime verb vocabulary and name a move of this table, and

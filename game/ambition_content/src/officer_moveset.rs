@@ -3,14 +3,6 @@
 //! The table is content: `assets/data/movesets/officer.ron`. These tests read it
 //! through [`crate::authored_movesets::shipped`], the table the pack loads.
 
-use ambition_entity_catalog::MoveEventKind;
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-}
-
 /// Does the CPU actually press his gust?
 ///
 /// The option-list test in `options/tests.rs` uses a synthetic two-move kit.

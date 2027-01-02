@@ -51,15 +51,13 @@
 //! larger) from the frame's top left, and carried into the world by [`PX`]
 //! about the middle of his body box, which is his position.
 
+use ambition_combat_port::{Strike, StrikePort, Where, Knockback, Shape};
 use ambition_boss_special_port::{
-    BossConduct, BossConductPort, BossGuard, BossGuardPort, BossScale, BossScalePort, BossStage, BossStagePort,
+    BossConduct, BossConductPort, BodyState, BodyStatePort, BossStage, BossStagePort,
     BossSummon, BossSummonPort, ConductedPose, ConductedPosePort, DrawnRow, DrawnRowPort, Pose,
 };
 use ambition_combat_port::{
-    AttackMarkPort, BodySoundPort, BurstPort, CuePort, CameraShakePort, HeldDamageBox, HeldDamageBoxPort,
-    HeldRay, HeldRayPort, Lightning, LightningAura, LightningAuraPort, LightningPort, RidingHitbox,
-    RidingHitboxPort, RidingKnockback, Spot,
-};
+    AttackMarkPort, BodySoundPort, BurstPort, CuePort, CameraShakePort, HeldRay, HeldRayPort, Lightning, LightningAura, LightningAuraPort, LightningPort, };
 use crate::conduct_kit::{LivePart, ease, ease_out, play, burst, shake, riding};
 use crate::cues::{self, cue, cue_toward};
 use ambition_extension_sdk::{native_module, 
@@ -656,12 +654,10 @@ pub fn module() -> ModuleDescriptor {
                 LightningAuraPort::KEY,
                 CameraShakePort::KEY,
                 BossSummonPort::KEY,
-                RidingHitboxPort::KEY,
-                HeldDamageBoxPort::KEY,
+                StrikePort::KEY,
                 HeldRayPort::KEY,
                 BodySoundPort::KEY,
-                BossGuardPort::KEY,
-                BossScalePort::KEY,
+                BodyStatePort::KEY,
                 BossStagePort::KEY,
             ],
             limits: Limits { max_requests: 64 },
@@ -680,7 +676,7 @@ pub fn module() -> ModuleDescriptor {
 /// lands: a strike that shows (the transition's), not one that hurts (a ray).
 fn lightning(inv: &mut Invocation<'_>, x: f32, ceiling: f32, land: Vec2) -> Result<(), Fault> {
     let key = format!("strike@{}", x.round() as i32);
-    bolt(inv, &key, Spot::World([x, ceiling]), Spot::World(land.into()), "strike", STRIKE_HOLD_S)?;
+    bolt(inv, &key, Where::World([x, ceiling]), Where::World(land.into()), "strike", STRIKE_HOLD_S)?;
     burst(inv, land, 16, 300.0, SPARK, "spark")
 }
 const STRIKE_HOLD_S: f32 = 0.24;
@@ -698,7 +694,7 @@ const SERUM_THROW_DAMAGE: i32 = 1;
 
 /// A bolt of `look` from `from` to `to`, held `hold` seconds; asked again
 /// under the same `key`, the same bolt held on.
-fn bolt(inv: &mut Invocation<'_>, key: &str, from: Spot, to: Spot, look: &str, hold: f32) -> Result<(), Fault> {
+fn bolt(inv: &mut Invocation<'_>, key: &str, from: Where, to: Where, look: &str, hold: f32) -> Result<(), Fault> {
     inv.submit::<LightningPort>(Lightning { key: key.into(), from, to, look: look.into(), glow: None, hold_s: hold })
 }
 
@@ -804,7 +800,7 @@ fn neck_arc(inv: &mut Invocation<'_>, b: Body, side: f32, hold: f32) -> Result<(
 /// [`neck_arc`] with the near bolt at `near` from his position.
 fn arc_at(inv: &mut Invocation<'_>, b: Body, near: Vec2, side: f32, hold: f32) -> Result<(), Fault> {
     let far = near + Vec2::new(FAR_BOLT.x * side, FAR_BOLT.y) * b.grown();
-    bolt(inv, "neck", Spot::Body(near.into()), Spot::Body(far.into()), "spark_gap", hold)
+    bolt(inv, "neck", Where::Offset(near.into()), Where::Offset(far.into()), "spark_gap", hold)
 }
 
 /// Lightning crawling over his whole body, for `hold` seconds.
@@ -897,7 +893,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         if c.dead_for.is_none() {
             // The killing blow: both coils pour everything into him.
             for (i, coil) in coils.into_iter().enumerate() {
-                bolt(inv, &format!("death_overload_{i}"), Spot::World(coil.into()), Spot::World(bolt_at.into()), "strike", 0.45)?;
+                bolt(inv, &format!("death_overload_{i}"), Where::World(coil.into()), Where::World(bolt_at.into()), "strike", 0.45)?;
                 cue(inv, cues::ELECTRIC_ARC, coil, 0.74)?;
             }
             lightning(inv, at.x, ceiling, bolt_at)?;
@@ -921,7 +917,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             play(inv, SFX_HOWL, bolt_at)?;
             burst(inv, bolt_at, 12, 160.0, RING, "spark")?;
             let coil = coils[if side > 0.0 { 1 } else { 0 }];
-            bolt(inv, "death_reach", Spot::World(coil.into()), Spot::World(bolt_at.into()), "spark_gap", 0.2)?;
+            bolt(inv, "death_reach", Where::World(coil.into()), Where::World(bolt_at.into()), "spark_gap", 0.2)?;
             play(inv, SFX_ZAP, coil)?;
         }
         if crossed(DEATH_FALL_AT) {
@@ -935,7 +931,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             // The coils blow, and the lights go with them.
             for (i, coil) in coils.into_iter().enumerate() {
                 let up = Vec2::new(coil.x, ceiling + 2.0);
-                bolt(inv, &format!("death_blow_{i}"), Spot::World(coil.into()), Spot::World(up.into()), "strike", 0.2)?;
+                bolt(inv, &format!("death_blow_{i}"), Where::World(coil.into()), Where::World(up.into()), "strike", 0.2)?;
                 burst(inv, coil, 30, 340.0, SPARK, "spark")?;
             }
             play(inv, SFX_STRIKE, Vec2::new(c.leap_from, hall.floor - b.len(COIL_HIGH)))?;
@@ -978,7 +974,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         c.overreached = None;
         side = face(at.x);
         // No blow lands on him while he takes it: it is his beat.
-        inv.submit::<BossGuardPort>(BossGuard { guarded: true })?;
+        inv.submit::<BodyStatePort>(BodyState { guarded: Some(true), ..Default::default() })?;
         play(inv, SFX_HOWL, neck(at, side))?;
     }
 
@@ -1102,7 +1098,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             // Both ends ride him, so it stays upright as he staggers.
             let near = Vec2::new(b.bolts().x * side, b.bolts().y);
             let sky = Vec2::new(near.x, ceiling - at.y);
-            bolt(inv, "rearing", Spot::Body(sky.into()), Spot::Body(near.into()), "strike", HOLD_S)?;
+            bolt(inv, "rearing", Where::Offset(sky.into()), Where::Offset(near.into()), "strike", HOLD_S)?;
             aura(inv, b, 1.1, HOLD_S)?;
         }
         if t >= REAR_SHAKE_S && t - dt < REAR_SHAKE_S {
@@ -1132,7 +1128,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         if t >= surge_from {
             // The surge: green current all over him, and he grows.
             let u = ((t - surge_from) / SERUM_SURGE_S).min(1.0);
-            inv.submit::<BossScalePort>(BossScale { scale: 1.0 + (SERUM_GROWTH - 1.0) * ease(u) })?;
+            inv.submit::<BodyStatePort>(BodyState { scale: Some(1.0 + (SERUM_GROWTH - 1.0) * ease(u)), ..Default::default() })?;
             aura_of(inv, b, 1.0 + 0.3 * u, HOLD_S, Some(SERUM))?;
             if c.ticks % 4 == 0 {
                 burst(inv, at, 6, 220.0, SERUM, "spark")?;
@@ -1149,20 +1145,16 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         if let Some(you) = wolf.target.map(Vec2::from) {
             if c.keep_off <= 0.0 && (you - at).length() < b.len(SERUM_KEEP_OFF) {
                 c.keep_off = SERUM_THROW_EVERY_S;
-                bolt(inv, "keep_off", Spot::Body(Vec2::new(b.bolts().x * side, b.bolts().y).into()), Spot::World(you.into()), "strike", STRIKE_HOLD_S)?;
+                bolt(inv, "keep_off", Where::Offset(Vec2::new(b.bolts().x * side, b.bolts().y).into()), Where::World(you.into()), "strike", STRIKE_HOLD_S)?;
                 play(inv, SFX_ZAP, you)?;
                 burst(inv, you, 14, 260.0, SERUM, "spark")?;
-                inv.submit::<RidingHitboxPort>(RidingHitbox {
-                    offset: (you - at).into(),
-                    half_extent: [b.len(24.0), b.len(34.0)],
-                    circle_radius: None,
-                    damage: SERUM_THROW_DAMAGE,
-                    // `x` is away from him, whichever way he faces.
-                    knockback: RidingKnockback::LaunchSpeed { base: SERUM_THROW.0, growth: None },
-                    launch_dir: Some(ambition_combat_port::LaunchDirection::AwayFromSource([1.0, SERUM_THROW.1])),
-                    lifetime_s: 0.1,
-                    name: "wolf_keep_off".into(),
-                    follows_owner: true,
+                inv.submit::<StrikePort>(Strike {
+                    name: Some("wolf_keep_off".into()),
+                    shown_by_body: true,
+                    knockback: Knockback::Speed { speed: SERUM_THROW.0, growth: None },
+                    launch: ambition_combat_port::Launch::AwayFrom([1.0, SERUM_THROW.1]),
+                    seconds: 0.1,
+                    ..Strike::new(Where::Offset((you - at).into()), Shape::from_half_extent([b.len(24.0), b.len(34.0)]), SERUM_THROW_DAMAGE)
                 })?;
             }
         }
@@ -1176,8 +1168,8 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             burst(inv, bolt_at, 24, 300.0, RING, "spark")?;
         }
         if t >= surge_from + SERUM_SURGE_S {
-            inv.submit::<BossScalePort>(BossScale { scale: SERUM_GROWTH })?;
-            inv.submit::<BossGuardPort>(BossGuard { guarded: false })?;
+            inv.submit::<BodyStatePort>(BodyState { scale: Some(SERUM_GROWTH), ..Default::default() })?;
+            inv.submit::<BodyStatePort>(BodyState { guarded: Some(false), ..Default::default() })?;
             c.serum = None;
             c.serumed = true;
         } else {
@@ -1394,7 +1386,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                     slot: 2 + slot as u32,
                     generation: c.bolt_generation,
                     // Just under the ceiling, so the cast does not start in it.
-                    from: Spot::World([x, ceiling + 2.0]),
+                    from: Where::World([x, ceiling + 2.0]),
                     toward: [0.0, 1.0],
                     reach: CEILING + 8.0,
                     width: b.len(BOLT_WIDTH),
@@ -1438,7 +1430,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                 inv.submit::<HeldRayPort>(HeldRay {
                     slot: 5,
                     generation: c.lash_generation,
-                    from: Spot::Body(Vec2::new(b.bolts().x * side, b.bolts().y).into()),
+                    from: Where::Offset(Vec2::new(b.bolts().x * side, b.bolts().y).into()),
                     toward: dir.into(),
                     reach: LASH_REACH,
                     width: b.len(LASH_WIDTH),
@@ -1476,14 +1468,12 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         if c.ticks % 2 == 0 {
             cue(inv, cues::GROUND_WAVE, Vec2::new(x, hall.floor - 8.0), 1.0)?;
         }
-        inv.submit::<HeldDamageBoxPort>(HeldDamageBox {
-            slot,
+        inv.submit::<StrikePort>(Strike {
+            knockback: Knockback::Feel(SHOCK_KNOCKBACK),
+            slot: Some(slot),
             generation: c.shock_generation,
-            center: [x, hall.floor - b.len(SHOCK_HALF.y)],
-            half_extent: (SHOCK_HALF * b.grown()).into(),
-            damage: SHOCK_DAMAGE,
-            knockback: SHOCK_KNOCKBACK,
-            lifetime_s: SHOCK_LIFETIME_S,
+            seconds: SHOCK_LIFETIME_S,
+            ..Strike::new(Where::World([x, hall.floor - b.len(SHOCK_HALF.y)]), Shape::from_half_extent((SHOCK_HALF * b.grown()).into()), SHOCK_DAMAGE)
         })?;
     }
 
@@ -1796,7 +1786,7 @@ fn intro(inv: &mut Invocation<'_>, c: &mut Conductor, wolf: &BossConduct, b: Bod
         if (c.clock / DORMANT_ARC_S).floor() != (was / DORMANT_ARC_S).floor() {
             let coil = coils[(c.clock / DORMANT_ARC_S) as usize % 2];
             let up = coil + Vec2::new(0.0, -b.len(22.0));
-            bolt(inv, "coil", Spot::World(coil.into()), Spot::World(up.into()), "spark_gap", 0.08)?;
+            bolt(inv, "coil", Where::World(coil.into()), Where::World(up.into()), "spark_gap", 0.08)?;
             cue(inv, cues::ELECTRIC_ARC, coil, 0.18)?;
         }
         let pos = Vec2::new(at.x, stand_y);
@@ -1836,7 +1826,7 @@ fn intro(inv: &mut Invocation<'_>, c: &mut Conductor, wolf: &BossConduct, b: Bod
         let from = coils[k % 2];
         let to = if k == 0 || k == 3 { coils[1 - k % 2] } else { Vec2::new(from.x, ceiling + 2.0) };
         let key = format!("intro_flash_{k}");
-        bolt(inv, &key, Spot::World(from.into()), Spot::World(to.into()), "strike", 0.12 + 0.1 * bright)?;
+        bolt(inv, &key, Where::World(from.into()), Where::World(to.into()), "strike", 0.12 + 0.1 * bright)?;
         cue(inv, cues::ELECTRIC_ARC, from, 0.25 + 0.4 * bright)?;
         if bright > 0.8 {
             play(inv, SFX_STRIKE, from)?;
@@ -1855,7 +1845,7 @@ fn intro(inv: &mut Invocation<'_>, c: &mut Conductor, wolf: &BossConduct, b: Bod
         if (t / every).floor() != (was / every).floor() {
             let coil = coils[(t / every) as usize % 2];
             let up = coil + Vec2::new(0.0, -b.len(30.0));
-            bolt(inv, "coil", Spot::World(coil.into()), Spot::World(up.into()), "spark_gap", 0.12)?;
+            bolt(inv, "coil", Where::World(coil.into()), Where::World(up.into()), "spark_gap", 0.12)?;
             cue(inv, cues::ELECTRIC_ARC, coil, 0.26)?;
             play(inv, SFX_ZAP, coil)?;
         }
@@ -1868,7 +1858,7 @@ fn intro(inv: &mut Invocation<'_>, c: &mut Conductor, wolf: &BossConduct, b: Bod
             // Both coils strike his bolts.
             for (i, coil) in coils.into_iter().enumerate() {
                 let key = format!("coil_strike_{k}_{i}");
-                bolt(inv, &key, Spot::World(coil.into()), Spot::World(bolt_at.into()), "strike", 0.3)?;
+                bolt(inv, &key, Where::World(coil.into()), Where::World(bolt_at.into()), "strike", 0.3)?;
             }
             play(inv, SFX_STRIKE, bolt_at)?;
             shake(inv, SHAKE_BOLT)?;

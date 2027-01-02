@@ -14,6 +14,12 @@ and delivery.
 
 ## Rules to keep
 
+- Each tool environment uses the directory name and a hash of its physical
+  path. Run `scripts/setup/python_tools.sh` after a move or a new checkout.
+  Explicit interpreter settings still take priority.
+- Before the typography tests, run `python3 scripts/regen/grab_font_assets.py`
+  if the shared library lacks a bundled font.
+
 - Change a development `opt-level` only with a measured rebuild gain and a measured
   runtime cost.
 - Do not turn on optimized incremental builds again. They made wrong links. A
@@ -46,16 +52,8 @@ and delivery.
 
 ### B4 — generated-content/bootstrap contract
 
-- **Tool environment names collide.** `ambition_tool_venv_dir` uses only the
-  directory name. Two checkouts with one name share a `scripts/` environment. Use
-  the name and a path hash, as `target_bindmount.sh` does.
 - **`.ipfs` sidecars.** Six ignored directories need a manual `ipfs get`. Give
   setup one command that restores them or states why it did not.
-
-### B5 — platform prerequisites
-
-A missing font shows as a read error in the typography test. Name the font
-prerequisite and print the fetch command, as the web job does.
 
 ### B6 — packaging/distribution
 

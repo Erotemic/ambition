@@ -32,6 +32,14 @@ const KEY: ParamSpec = ParamSpec {
 /// Publish this domain's authored verbs. Called by
 /// [`EncounterRegistryPlugin`](crate::EncounterRegistryPlugin).
 pub(crate) fn publish_authored_commands(app: &mut App) {
+    app.publish_command(
+        CommandDescriptor {
+            id: CommandId::new("music", "play"),
+            summary: "request a track or a cue state in the room of the caller",
+            params: &[ParamSpec { name: "program", kind: ParamKind::Name, summary: "a track, cue:id:state, or an empty name to release the request" }],
+        },
+        play_music,
+    );
     // The encounter's reducer takes each command later in the tick, and
     // checks its ticket first.
     let deferred = ambition_authored_logic::Deferred {
@@ -100,6 +108,28 @@ const RESET_TARGET: ParamSpec = ParamSpec {
     kind: ParamKind::Reference,
     summary: "the encounter occurrence to make inactive, as `encounter:<id>`",
 };
+
+fn play_music(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
+    use crate::music::{MusicProgram, MusicStates, NarrativeMusicRequest};
+    let Some(name) = args[0].as_name() else { return CommandOutcome::refused("expected a music program") };
+    let program = if let Some(cue) = name.strip_prefix("cue:") {
+        let Some((id, state)) = cue.split_once(':') else {
+            return CommandOutcome::refused("use cue:id:state");
+        };
+        let program = MusicProgram::Cue { id: id.into(), state: state.into() };
+        if let Err(error) = program.check(world.get_resource::<MusicStates>()) {
+            return CommandOutcome::refused(error);
+        }
+        Some(program)
+    } else {
+        (!name.is_empty()).then(|| MusicProgram::Track(name.to_owned()))
+    };
+    let Some(mut music) = world.get_resource_mut::<NarrativeMusicRequest>() else {
+        return CommandOutcome::refused("music is not available");
+    };
+    music.request(context.room.map(|room| room.ordinal()), context.caller.as_ref().map(|body| body.sim_id.clone()), program);
+    CommandOutcome::Done
+}
 
 /// Start, win or reset one live encounter (`kind`, for the command `verb`).
 ///

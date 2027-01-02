@@ -108,6 +108,38 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.challenge",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction/interactions.rs",
+      "summary": "ask the named body to fight the caller"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.defeat",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction/defeat.rs",
+      "summary": "defeat the named body without a hit"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "actor.defend_against",
       "kind": "command",
       "outcomes": [],
@@ -915,6 +947,22 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.pet",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction/interactions.rs",
+      "summary": "pet the named body with the body of the caller"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "actor.plane",
       "kind": "command",
       "outcomes": [],
@@ -1016,6 +1064,22 @@
       ],
       "published_at": "crates/ambition_platformer2d_actor/src/body/erasure.rs",
       "summary": "restore an erased placement; it is built again with its room"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.restore_brain",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction/interactions.rs",
+      "summary": "end provocation and restore the normal brain"
     },
     {
       "answers": "at once",
@@ -1304,6 +1368,27 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.transform",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "form",
+          "summary": "the character id of the new form"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction/interactions.rs",
+      "summary": "change the form of one body"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "actor.travel_to",
       "kind": "command",
       "outcomes": [],
@@ -1377,6 +1462,27 @@
       ],
       "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "walk to a ring and wait for a link to the destination room before crossing"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.use_brain",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "brain",
+          "summary": "the brain preset the body walks with (`keeps_to_its_tasks` walks)"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction/interactions.rs",
+      "summary": "assign a brain preset to one body"
     },
     {
       "answers": "at once",
@@ -2008,6 +2114,79 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "item.buy",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "item",
+          "summary": "an item name or alias"
+        },
+        {
+          "kind": "Number",
+          "name": "price",
+          "summary": "a whole number of coins"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_items/src/item_commands.rs",
+      "summary": "buy one item"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "item.give",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "item",
+          "summary": "an item name or alias"
+        },
+        {
+          "kind": "Number",
+          "name": "count",
+          "summary": "how many items to grant"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_items/src/item_commands.rs",
+      "summary": "give items to the caller"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "item.sell",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "item",
+          "summary": "an item name or alias"
+        },
+        {
+          "kind": "Number",
+          "name": "price",
+          "summary": "a whole number of coins"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_items/src/item_commands.rs",
+      "summary": "sell one item"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "item.sell_valuables",
+      "kind": "command",
+      "outcomes": [],
+      "params": [],
+      "published_at": "crates/ambition_platformer2d_items/src/item_commands.rs",
+      "summary": "sell all valuables at their catalog prices"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "law.jail",
       "kind": "command",
       "outcomes": [],
@@ -2158,6 +2337,22 @@
       ],
       "published_at": "game/ambition_content/src/room_look_state.rs",
       "summary": "move a two-state room to its next state: balanced, corrupt, pure"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "music.play",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "program",
+          "summary": "a track, cue:id:state, or an empty name to release the request"
+        }
+      ],
+      "published_at": "crates/ambition_encounter/src/authored_commands.rs",
+      "summary": "request a track or a cue state in the room of the caller"
     },
     {
       "answers": "at once",
@@ -2703,7 +2898,17 @@
       "outcomes": [],
       "params": [],
       "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
-      "summary": "request a checkpoint at the lowest occupied seat in this room or the primary seat for a world command"
+      "summary": "request a checkpoint for the caller, the lowest seat in this room, or the primary seat"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "world.defeat_players",
+      "kind": "command",
+      "outcomes": [],
+      "params": [],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction/defeat.rs",
+      "summary": "defeat each participant in the asking room"
     },
     {
       "answers": "at once",
@@ -4542,11 +4747,11 @@
         {
           "kind": "Name",
           "name": "state",
-          "summary": "the weather: dry, rain (a storm is rain too) or storm"
+          "summary": "the weather: dry, rain, storm or dust (a storm also gives rain)"
         }
       ],
       "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
-      "summary": "true while the climate has the named weather. Use `world.set_region weather_<climate> <clear|drizzle|rain|storm|after|drizzle_in|storm_in|storm_intro>` to hold it. Use `free` to release it"
+      "summary": "true while the climate has the named weather. Use `world.set_region weather_<climate> <clear|drizzle|rain|storm|dust|after|drizzle_in|storm_in|storm_intro>` to hold it. Use `free` to release it"
     }
   ],
   "regenerate": "cargo run -p ambition_app_tools --features game --bin operation_reference -- docs/sdk",
@@ -4554,36 +4759,39 @@
     "crates/ambition_abilities/src/body_conditions.rs": "2be70a1063279f34",
     "crates/ambition_boss_encounter/src/conditions.rs": "68b916e96e1b9b5a",
     "crates/ambition_breakables/src/lib.rs": "589c01e3ca60e36e",
-    "crates/ambition_conversation/src/plugin.rs": "bad7cdf01b1c8068",
-    "crates/ambition_encounter/src/authored_commands.rs": "76c441b136b01893",
+    "crates/ambition_conversation/src/plugin.rs": "01e8d41bcbf2c2a7",
+    "crates/ambition_encounter/src/authored_commands.rs": "8423206320a4ba25",
     "crates/ambition_encounter_features/src/conditions.rs": "7edaf000ce6904cc",
     "crates/ambition_held_items/src/lib.rs": "33d371b5257f5b4c",
-    "crates/ambition_npc_lives/src/expedition.rs": "63e5bdd7db046eca",
+    "crates/ambition_npc_lives/src/expedition.rs": "c11b68236bf6bdcb",
     "crates/ambition_npc_lives/src/gathering.rs": "78e52eff39d1d908",
     "crates/ambition_npc_lives/src/knowledge.rs": "eecf282c24aa14fc",
-    "crates/ambition_npc_lives/src/law/commands.rs": "13b0347a69b981a3",
+    "crates/ambition_npc_lives/src/law/commands.rs": "4733b490f749865a",
     "crates/ambition_npc_lives/src/office.rs": "5cfa598030ef0365",
     "crates/ambition_npc_lives/src/performance/calls.rs": "6be695be11a4f343",
-    "crates/ambition_npc_lives/src/property.rs": "c9fcc52be22f9488",
+    "crates/ambition_npc_lives/src/property.rs": "9426a7af0382dde4",
     "crates/ambition_npc_lives/src/social.rs": "9fe2a088bb4d4cfb",
     "crates/ambition_platformer2d_actor/src/body/delight.rs": "e2e413b64e495302",
-    "crates/ambition_platformer2d_actor/src/body/direction.rs": "297a5d2452ad19d8",
-    "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "3349431492c1435f",
+    "crates/ambition_platformer2d_actor/src/body/direction.rs": "4eb0377f7a8ab35b",
+    "crates/ambition_platformer2d_actor/src/body/direction/defeat.rs": "f6b23e8cbb8309df",
+    "crates/ambition_platformer2d_actor/src/body/direction/interactions.rs": "ee3d3196b262d39c",
+    "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "8d5195377d969fa6",
     "crates/ambition_platformer2d_actor/src/body/erasure.rs": "7300ba875a4db68a",
     "crates/ambition_platformer2d_actor/src/body/follow.rs": "3fc94e20b99190fd",
     "crates/ambition_platformer2d_actor/src/body/instrument.rs": "1db9c755f18f0229",
     "crates/ambition_platformer2d_actor/src/body/riding.rs": "f9a5ca5648331de1",
-    "crates/ambition_platformer2d_actor/src/body/watch.rs": "ab35ddc4d83bc1a4",
+    "crates/ambition_platformer2d_actor/src/body/watch.rs": "04edb3eb62df9895",
     "crates/ambition_platformer2d_items/src/conditions.rs": "eed6ce2a83e3cd16",
-    "crates/ambition_platformer2d_items/src/costumes.rs": "fca26272055133b1",
-    "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "f68ea8d94544acb1",
-    "crates/ambition_platformer2d_runtime/src/activities.rs": "2d377ee4b2843b8e",
+    "crates/ambition_platformer2d_items/src/costumes.rs": "8bd566e68855be55",
+    "crates/ambition_platformer2d_items/src/item_commands.rs": "c53452560cae3f7f",
+    "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "b016ab359787fbba",
+    "crates/ambition_platformer2d_runtime/src/activities.rs": "bacb00c03be4e12c",
     "crates/ambition_platformer2d_runtime/src/chest_commands.rs": "cece4fad9289f4fb",
     "crates/ambition_platformer2d_runtime/src/milestones.rs": "1902254601c516a8",
-    "crates/ambition_platformer2d_runtime/src/panels.rs": "15a300819013dfb4",
+    "crates/ambition_platformer2d_runtime/src/panels.rs": "749d2cbe5f17df2b",
     "crates/ambition_platformer2d_runtime/src/room_fires.rs": "6e73f0ff054a1b23",
-    "crates/ambition_platformer2d_runtime/src/world_facts.rs": "4367f0d22afc1dbd",
-    "crates/ambition_platformer2d_runtime/src/world_values.rs": "cc5b2f87a55acfd8",
+    "crates/ambition_platformer2d_runtime/src/world_facts.rs": "0734a86b5f4887df",
+    "crates/ambition_platformer2d_runtime/src/world_values.rs": "b8d01f9c6db0fd75",
     "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "bdb4c6fbca8a5a8c",
     "game/ambition_content/src/quests/conditions.rs": "9a3f19ae7a1fcefd",
     "game/ambition_content/src/room_look_state.rs": "b9f737563af7734d",

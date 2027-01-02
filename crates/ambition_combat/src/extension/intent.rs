@@ -25,7 +25,7 @@ pub fn install_for_actor_think(app: &mut App) {
     app.install_extension_submitted_request::<IntentPort, _>(ACTOR_THINK, "ambition_combat", lower_intents);
 }
 
-fn body_verb(verb: Verb) -> BodyVerb {
+pub(super) fn body_verb(verb: Verb) -> BodyVerb {
     match verb {
         Verb::Jump => BodyVerb::Jump,
         Verb::Burst => BodyVerb::Burst,

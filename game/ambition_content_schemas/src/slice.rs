@@ -8,6 +8,11 @@ pub struct Slice {
     pub schema: String,
     pub title: String,
     pub entry_room: String,
+    /// Use a complete game profile instead of a demo kit.
+    pub start_profile: Option<String>,
+    /// Omit a map group and all the worlds below it.
+    #[serde(default)]
+    pub without_groups: Vec<String>,
     #[serde(default)]
     pub worlds: Vec<String>,
     #[serde(default)]

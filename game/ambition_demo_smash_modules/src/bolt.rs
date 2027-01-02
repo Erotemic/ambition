@@ -20,8 +20,8 @@
 
 use ambition_combat_port::{
     Blast, BlastPort, CreditPort, Effect, EffectPort, EndModuleEntity, EndModuleEntityPort, MoveEffect,
-    MoveEffectPort, LaunchToucher, LaunchToucherPort, ModuleEntitySpawn, ModuleEntityTick, ModuleEntityTickPort,
-    MoveModuleEntity, MoveModuleEntityPort, Place, SpawnModuleEntityPort, SpawnerBody, SpawnerBodyPort, SpecialParam,
+    MoveEffectPort, BodyLaunch, LaunchPort, Who, ModuleEntitySpawn, ModuleEntityTick, ModuleEntityTickPort,
+    MoveModuleEntity, MoveModuleEntityPort, Where, SpawnModuleEntityPort, SpawnerBody, SpawnerBodyPort, SpecialParam,
     ToucherCreditsPort,
 };
 use ambition_extension_sdk::{native_module, 
@@ -77,7 +77,7 @@ pub fn module() -> ModuleDescriptor {
                     MoveModuleEntityPort::KEY,
                     EffectPort::KEY,
                     BlastPort::KEY,
-                    LaunchToucherPort::KEY,
+                    LaunchPort::KEY,
                     EndModuleEntityPort::KEY,
                 ],
                 limits: Limits { max_requests: 2 },
@@ -185,7 +185,7 @@ pub fn advance(
     let mark = if flight.trail_in_s <= 0.0 {
         flight.trail_in_s = number("trail_every_s")?;
         let fx = tick.text("trail_vfx").ok_or(Fault::Module("trail_vfx".into()))?.to_owned();
-        Some(Effect { at: Place::World(to), fx, scale: 1.0, angle: 0.0 })
+        Some(Effect { at: Where::World(to), fx, scale: 1.0, angle: 0.0 })
     } else {
         None
     };
@@ -245,7 +245,7 @@ fn fly(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             inv.submit::<EndModuleEntityPort>(EndModuleEntity)
         }
         Tick::Home { toucher, velocity } => {
-            inv.submit::<LaunchToucherPort>(LaunchToucher { toucher, velocity })?;
+            inv.submit::<LaunchPort>(BodyLaunch { who: Who::Id(tick.touchers[toucher as usize].id.clone().ok_or(Fault::Module("anonymous caster".into()))?), velocity, flinchless: true })?;
             inv.submit::<EndModuleEntityPort>(EndModuleEntity)
         }
     }
@@ -296,7 +296,7 @@ mod tests {
             panic!("a new bolt did not fly");
         };
         assert_eq!((to, flight.velocity, flight.clear_of_caster), ([25.0, 0.0], [-300.0, 0.0], false));
-        assert_eq!(mark, Some(Effect { at: Place::World([25.0, 0.0]), fx: "trail".into(), scale: 1.0, angle: 0.0 }));
+        assert_eq!(mark, Some(Effect { at: Where::World([25.0, 0.0]), fx: "trail".into(), scale: 1.0, angle: 0.0 }));
         assert_eq!(flight.trail_in_s, 0.5);
     }
 

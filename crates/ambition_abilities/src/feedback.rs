@@ -7,17 +7,16 @@
 
 use ambition_combat_port::{
     AttackMarkPort, BodySoundPort, BurstPort, CameraShakePort, CaptionPort, CuePort, EffectPort, LightningAuraPort,
-    LightningPort, SpeechBubblePort, Spot,
+    LightningPort, SpeechBubblePort, Where,
 };
 use ambition_extension_host::{ExtensionAppExt, ExtensionOutbox, LowersIn};
-use ambition_platformer2d_core::{self as ae, BodyKinematics};
+use ambition_platformer2d_core as ae;
 use ambition_platformer2d_shared_tangle::camera_ease::CameraShakeRequest;
 use ambition_platformer2d_shared_tangle::lifecycle::LiveRooms;
 use ambition_time::WorldTime;
 use ambition_vfx::vfx::{AttackMarks, ParticleKind, VfxMessage, VfxWriter};
 use bevy::prelude::*;
 
-use crate::extension::resolve_place;
 
 const OWNER: &str = "ambition_abilities";
 
@@ -62,11 +61,11 @@ fn lower_effects<L: LowersIn>(
     mut outbox: ResMut<ExtensionOutbox>,
     mut vfx: VfxWriter,
     rooms: LiveRooms,
-    bodies: Query<&BodyKinematics>,
+    places: ambition_combat::place::WhereReads,
 ) {
     for submitted in outbox.drain::<EffectPort>(&L::PHASE) {
         let effect = submitted.value;
-        let Some(pos) = resolve_place(effect.at, bodies.get(submitted.scope).ok()) else {
+        let Ok(pos) = places.point(submitted.scope, &effect.at, None) else {
             warn!("extension entry {} asked for an effect at a body with no position; refused", submitted.entry);
             continue;
         };
@@ -130,12 +129,12 @@ fn lower_cues<L: LowersIn>(
 fn lower_body_sounds<L: LowersIn>(
     mut outbox: ResMut<ExtensionOutbox>,
     mut sfx: ambition_sfx::BodySfxWriter,
-    bodies: Query<&BodyKinematics>,
+    places: ambition_combat::place::WhereReads,
     rooms: LiveRooms,
 ) {
     for submitted in outbox.drain::<BodySoundPort>(&L::PHASE) {
         let sound = submitted.value;
-        let Some(pos) = resolve_place(sound.at, bodies.get(submitted.scope).ok()) else {
+        let Ok(pos) = places.point(submitted.scope, &sound.at, None) else {
             warn!("extension entry {} asked for a sound at a body with no position; refused", submitted.entry);
             continue;
         };
@@ -212,6 +211,7 @@ fn lower_captions<L: LowersIn>(
 /// asking body, and the lease key is scoped to it. A room script has no body:
 /// its bolts have world ends, and the key is scoped to the room.
 fn lower_lightning<L: LowersIn>(
+    places: ambition_combat::place::WhereReads,
     mut outbox: ResMut<ExtensionOutbox>,
     mut vfx: VfxWriter,
     rooms: LiveRooms,
@@ -227,10 +227,11 @@ fn lower_lightning<L: LowersIn>(
             look = look.tinted(glow);
         }
         let owner = submitted.scope;
-        let end = |end: Spot| match end {
-            Spot::World(at) => Some(LightningEnd::World(ae::Vec2::from(at))),
-            Spot::Body(offset) => Some(LightningEnd::Body { owner, offset: ae::Vec2::from(offset) }),
-            Spot::Part(_) => None,
+        let end = |end: Where| match end {
+            Where::World(at) => Some(LightningEnd::World(ae::Vec2::from(at))),
+            Where::Offset(offset) => Some(LightningEnd::Body { owner, offset: ae::Vec2::from(offset) }),
+            Where::Body => Some(LightningEnd::Body { owner, offset: ae::Vec2::ZERO }),
+            at => places.point(owner, &at, None).ok().map(LightningEnd::World),
         };
         let (Some(from), Some(to)) = (end(bolt.from), end(bolt.to)) else {
             warn!("extension lightning needs world or body endpoints");

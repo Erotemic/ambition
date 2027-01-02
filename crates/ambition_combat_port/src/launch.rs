@@ -1,56 +1,108 @@
-//! The axes of an authored hit's launch direction.
+//! The direction of a blow. A side changes only the horizontal sign of a normal hit.
 
-use ambition_extension_sdk::wire::{self, WireError, WireReader};
+use ambition_extension_sdk::script::ScriptValue;
+use ambition_extension_sdk::structure::{CaseShape, Field, Shape, put, read, record_fields};
+use ambition_extension_sdk::wire::{WireError, WireReader};
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum LaunchDirection {
-    /// A world direction, with positive Y down.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum Launch {
+    #[default]
+    Away,
     World([f32; 2]),
-    /// X points away from the source; positive Y points down.
-    AwayFromSource([f32; 2]),
+    AwayFrom([f32; 2]),
+    Ahead([f32; 2]),
+    Side(f32),
 }
 
-impl LaunchDirection {
-    pub(crate) fn put(self, out: &mut Vec<u8>) {
-        let (tag, direction) = match self {
-            Self::World(direction) => (0, direction),
-            Self::AwayFromSource(direction) => (1, direction),
-        };
-        wire::put_u8(out, tag);
-        wire::put_vec2(out, direction);
-    }
-
-    pub(crate) fn read(r: &mut WireReader<'_>) -> Result<Self, WireError> {
-        match r.u8()? {
-            0 => Ok(Self::World(r.vec2()?)),
-            1 => Ok(Self::AwayFromSource(r.vec2()?)),
-            tag => Err(WireError::BadTag(tag)),
-        }
-    }
-}
-
-impl ambition_extension_sdk::structure::Field<LaunchDirection> for LaunchDirection {
-    fn shape() -> ambition_extension_sdk::structure::Shape {
-        use ambition_extension_sdk::structure::{CaseShape, Shape};
+impl Field<Launch> for Launch {
+    fn shape() -> Shape {
         Shape::Choice(vec![
-            CaseShape { name: "world", payload: Some(Shape::Vec2), script: "#{ world: [x, y] }" },
-            CaseShape { name: "away", payload: Some(Shape::Vec2), script: "#{ away: [x, y] }: x points away from the source" },
+            CaseShape {
+                name: "default",
+                payload: None,
+                script: "()",
+            },
+            CaseShape {
+                name: "world",
+                payload: Some(Shape::Vec2),
+                script: "[x, y]",
+            },
+            CaseShape {
+                name: "away",
+                payload: Some(Shape::Vec2),
+                script: "#{away: [x, y]}",
+            },
+            CaseShape {
+                name: "ahead",
+                payload: Some(Shape::Vec2),
+                script: "#{ahead: [x, y]}",
+            },
+            CaseShape {
+                name: "side",
+                payload: Some(f32::shape()),
+                script: "#{side: -1.0}",
+            },
         ])
     }
-    fn put(v: &LaunchDirection, out: &mut Vec<u8>) { (*v).put(out); }
-    fn read(r: &mut WireReader<'_>) -> Result<LaunchDirection, WireError> { LaunchDirection::read(r) }
-    fn to_script(v: &LaunchDirection) -> ambition_extension_sdk::script::ScriptValue {
-        use ambition_extension_sdk::script::ScriptValue;
+
+    fn put(v: &Self, out: &mut Vec<u8>) {
         match v {
-            LaunchDirection::World(at) => ScriptValue::map([("world", ScriptValue::vec2(*at))]),
-            LaunchDirection::AwayFromSource(at) => ScriptValue::map([("away", ScriptValue::vec2(*at))]),
+            Self::World(at) => {
+                out.push(0);
+                put(at, out);
+            }
+            Self::AwayFrom(at) => {
+                out.push(1);
+                put(at, out);
+            }
+            Self::Ahead(at) => {
+                out.push(2);
+                put(at, out);
+            }
+            Self::Side(side) => {
+                out.push(3);
+                put(side, out);
+            }
+            Self::Away => out.push(4),
         }
     }
-    fn from_script(v: &ambition_extension_sdk::script::ScriptValue) -> Result<LaunchDirection, String> {
-        use ambition_extension_sdk::structure::record_fields;
-        let fields = record_fields(v, &["world", "away"])?;
-        let [(kind, value)] = fields else { return Err("a launch needs exactly one of world or away".into()); };
-        let direction = <[f32; 2]>::from_script(value)?;
-        Ok(match kind.as_str() { "world" => Self::World(direction), "away" => Self::AwayFromSource(direction), _ => unreachable!() })
+
+    fn read(r: &mut WireReader<'_>) -> Result<Self, WireError> {
+        Ok(match r.u8()? {
+            0 => Self::World(read(r)?),
+            1 => Self::AwayFrom(read(r)?),
+            2 => Self::Ahead(read(r)?),
+            3 => Self::Side(read(r)?),
+            4 => Self::Away,
+            tag => return Err(WireError::BadTag(tag)),
+        })
+    }
+
+    fn to_script(v: &Self) -> ScriptValue {
+        match v {
+            Self::Away => ScriptValue::Unit,
+            Self::World(at) => ScriptValue::vec2(*at),
+            Self::AwayFrom(at) => ScriptValue::map([("away", ScriptValue::vec2(*at))]),
+            Self::Ahead(at) => ScriptValue::map([("ahead", ScriptValue::vec2(*at))]),
+            Self::Side(side) => ScriptValue::map([("side", f32::to_script(side))]),
+        }
+    }
+
+    fn from_script(v: &ScriptValue) -> Result<Self, String> {
+        match v {
+            ScriptValue::Unit => Ok(Self::Away),
+            ScriptValue::List(_) => <[f32; 2]>::from_script(v).map(Self::World),
+            _ => {
+                let [(key, value)] = record_fields(v, &["away", "ahead", "side"])? else {
+                    return Err("select one launch direction".into());
+                };
+                match key.as_str() {
+                    "away" => <[f32; 2]>::from_script(value).map(Self::AwayFrom),
+                    "ahead" => <[f32; 2]>::from_script(value).map(Self::Ahead),
+                    "side" => f32::from_script(value).map(Self::Side),
+                    _ => unreachable!(),
+                }
+            }
+        }
     }
 }

@@ -236,7 +236,7 @@
             manifest: "sprites/full/mary_o_v2_tall_spritesheet.ron",
             color_shift: Some((swaps: [
                 (from: "#b43054", to: "#c42c24", reach: 18.0, saturation: (0.25, 1.0), value: (0.3, 1.0)),
-                (from: "#24849c", to: "#e8dcc4", reach: 20.0, saturation: (0.5, 1.0), value: (0.2, 1.0)),
+                (from: "#24849c", to: "#38343f", reach: 20.0, saturation: (0.5, 1.0), value: (0.2, 1.0)),
             ])),
             tier: MainHall,
             body_kind: Standard,
@@ -635,6 +635,64 @@
                 hall: ["This flight is hiss-class only.", "Please keep your scales inside the aircraft.", "We folded under pressure."],
             ),
             hall_dialogue_id: Some("hall_npc_snakes_on_a_paper_plane"),
+        ),
+        // The skins of Smash that are drawings of their own, in the colours of the red and
+        // the blue team. `<skin>_<palette>` and the tag `smash_team`: a team puts it on a
+        // fighter that wears the skin, and the skin button does not offer it. A skin that is
+        // red or blue as drawn has no look for that team.
+        "mary_o_tall_fire_crimson": (
+            display_name: "Mary-O (Fire Fighter, Crimson)",
+            manifest: "sprites/full/mary_o_v2_fire_fighter_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#e45430", to: "#c01c2c", reach: 20.0, saturation: (0.72, 1.0), value: (0.3, 1.0)),
+                (from: "#fcf0e4", to: "#f8c8b8", reach: 180.0, saturation: (0.0, 0.12), value: (0.72, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("mary_o_tall"),
+            generation: Some((lineage: "mary_o", era: "team_mary_o_tall_fire_crimson")),
+            tags: ["smash_team"],
+        ),
+        "mary_o_tall_fire_sapphire": (
+            display_name: "Mary-O (Fire Fighter, Sapphire)",
+            manifest: "sprites/full/mary_o_v2_fire_fighter_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#e45430", to: "#2c78e8", reach: 20.0, saturation: (0.72, 1.0), value: (0.3, 1.0)),
+                (from: "#fcf0e4", to: "#e4f0fc", reach: 180.0, saturation: (0.0, 0.12), value: (0.72, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("mary_o_tall"),
+            generation: Some((lineage: "mary_o", era: "team_mary_o_tall_fire_sapphire")),
+            tags: ["smash_team"],
+        ),
+        "mary_o_tall_cosmic_crimson": (
+            display_name: "Mary-O (Cosmic Fighter, Crimson)",
+            manifest: "sprites/full/mary_o_v2_cosmic_fighter_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#5038b4", to: "#a01c38", reach: 24.0, saturation: (0.45, 1.0), value: (0.2, 1.0)),
+                (from: "#ff80c4", to: "#ff9a5c", reach: 20.0, saturation: (0.3, 1.0), value: (0.5, 1.0)),
+                (from: "#b2edfb", to: "#ffb8b0", reach: 45.0, saturation: (0.1, 0.6), value: (0.6, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("mary_o_tall"),
+            generation: Some((lineage: "mary_o", era: "team_mary_o_tall_cosmic_crimson")),
+            tags: ["smash_team"],
+        ),
+        "mary_o_tall_cosmic_sapphire": (
+            display_name: "Mary-O (Cosmic Fighter, Sapphire)",
+            manifest: "sprites/full/mary_o_v2_cosmic_fighter_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#5038b4", to: "#1c54c0", reach: 24.0, saturation: (0.45, 1.0), value: (0.2, 1.0)),
+                (from: "#ff80c4", to: "#58c8f0", reach: 20.0, saturation: (0.3, 1.0), value: (0.5, 1.0)),
+                (from: "#b2edfb", to: "#9cc8fc", reach: 45.0, saturation: (0.1, 0.6), value: (0.6, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("mary_o_tall"),
+            generation: Some((lineage: "mary_o", era: "team_mary_o_tall_cosmic_sapphire")),
+            tags: ["smash_team"],
         ),
     },
 )

@@ -158,7 +158,7 @@ impl Platformer2dSimHarness {
         // room. Inserting it later would make every measurement a measurement of
         // the CORRECTION road instead of the construction.
         if let Some(save) = options.save.clone() {
-            app.insert_resource(ambition_platformer2d::session::AmbitionGameSave(save));
+            app.insert_resource(ambition_platformer2d::session::AmbitionGameSave::opened(save));
         }
 
         // First update runs Startup. In rollback mode there is deliberately no

@@ -19,6 +19,8 @@ fn declare() {
            #{ tag: 5, name: "admitted", kind: "u32" },
            #{ tag: 6, name: "submitted", kind: "u32" },
        ] }],
+       commands: [#{name: "action_probe.call", runs: "call_round",
+           args: [#{name: "round", kind: "number"}], requests: ["story_command"]}],
        entries: [
            #{ key: "tick", phase: "actor_think",
               trigger: #{ port: "story_tick", selector: "intro_wake_room" },
@@ -40,10 +42,16 @@ fn tick() {
         reply: #{ request: 0, selector: "action_probe::commands/result" } }));
     this.requests.push(request("story_command", #{ line: "world.set_flag",
         reply: #{ request: 1, selector: "action_probe::commands/result" } }));
+    this.requests.push(request("story_command", #{ line: "action_probe.call 3",
+        reply: #{ request: 2, selector: "action_probe::commands/result" } }));
+}
+fn call_round() {
+    if this.trigger.args.round != 3.0 { throw "wrong round"; }
+    this.requests.push(request("story_command", #{ line: "world.set_flag action_probe_ran true" }));
 }
 fn result() {
     let state = this.state.results;
-    if this.trigger.stage == "applied" { state.applied += 1; }
+    if this.trigger.stage == "applied" || this.trigger.code == "ran" { state.applied += 1; }
     if this.trigger.stage == "rejected" { state.rejected += 1; }
     if this.trigger.stage == "admitted" { state.admitted += 1; }
     if this.trigger.stage == "submitted" { state.submitted += 1; }
@@ -560,17 +568,18 @@ fn scripts_receive_native_application_and_refusal_in_the_asking_scope_after_rewi
         .iter(world)
         .find_map(|records| records.get(&RECORD))
         .expect("the room root owns the script state");
-    assert_eq!(record.get(FieldRef(1)).unwrap(), &Value::U32(1));
+    assert_eq!(record.get(FieldRef(1)).unwrap(), &Value::U32(2));
     assert_eq!(record.get(FieldRef(2)).unwrap(), &Value::U32(1));
     assert_eq!(
         record.get(FieldRef(3)).unwrap(),
         &Value::U32(0),
         "shared selectors do not broadcast directed replies"
     );
-    assert_eq!(record.get(FieldRef(4)).unwrap(), &Value::U32(1));
-    assert_eq!(record.get(FieldRef(5)).unwrap(), &Value::U32(2));
+    assert_eq!(record.get(FieldRef(4)).unwrap(), &Value::U32(2));
+    assert_eq!(record.get(FieldRef(5)).unwrap(), &Value::U32(3));
     let save = world.resource::<ambition_platformer2d::session::AmbitionGameSave>();
     assert!(save.data().flag("action_probe_applied"));
+    assert!(save.data().flag("action_probe_ran"));
     assert!(!save.data().flag("action_probe_redirected"));
     assert_eq!(world.resource::<ExtensionFaults>().total, 0);
     sim.rollback_health().unwrap();

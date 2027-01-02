@@ -100,6 +100,7 @@ fn entry(key: &'static str, after: Vec<&'static str>) -> EntryDescriptor {
     EntryDescriptor {
         replies: Vec::new(),
         asks: Vec::new(),
+        queries: Vec::new(),
         tables: Vec::new(),
         params: Vec::new(),
         key: key.into(),
@@ -741,6 +742,7 @@ fn each_phase_lowers_only_the_requests_its_own_invocations_submitted() {
     let entry_in = |key: &'static str, phase: Phase| EntryDescriptor {
         replies: Vec::new(),
         asks: Vec::new(),
+        queries: Vec::new(),
         tables: Vec::new(),
         params: Vec::new(),
         key: key.into(),

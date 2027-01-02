@@ -17,16 +17,15 @@
 //! (`ambition.portal.held_pair`), and for each look line each tick it is
 //! there (`ambition.portal.light_line`).
 
+use ambition_combat_port::{WalkTo, WalkToPort, Who, Drive, DrivePort, Strike, StrikePort, Where, Knockback, Shape};
 use ambition_boss_special_port::{
-    BossConduct, BossConductPort, BossDrive, BossDrivePort, BossGuard, BossGuardPort, BossYield, BossYieldPort, ConductedPose, ConductedPosePort, DrawnPart, DrawnRow, DrawnRowPort,
+    BossConduct, BossConductPort, BodyState, BodyStatePort, BossYield, BossYieldPort, ConductedPose, ConductedPosePort, DrawnPart, DrawnRow, DrawnRowPort,
     LimbBond, LimbBondPort, LimbHold, LimbOpening, LimbOpeningPort, LimbPose, LimbPosePort, LimbStrike,
-    LimbStrikePort, MountWalk, MountWalkPort,
+    LimbStrikePort,
     MountView, MountViewPort, Pose as BodyPose,
 };
 use ambition_combat_port::{
-    BodySound, BodySoundPort, Burst, BurstPort, CuePort, CameraShake, CameraShakePort, Effect, EffectPort, HeldDamageBox, HeldDamageBoxPort,
-    Place, RidingHitbox,
-    RidingHitboxPort, RidingKnockback, SpeechBubble, SpeechBubblePort,
+    BodySound, BodySoundPort, Burst, BurstPort, CuePort, CameraShake, CameraShakePort, Effect, EffectPort, SpeechBubble, SpeechBubblePort,
 };
 use ambition_portal_port::{HeldPairOutcome, HeldPortalPair, HeldPortalPairPort, HeldPortalPairsPort, LightLine, LightLinePort, LineOnLimb, PortalEnd};
 use crate::cues;
@@ -777,22 +776,21 @@ pub fn module() -> ModuleDescriptor {
             writes: vec![Conductor::KEY],
             requests: vec![
                 ConductedPosePort::KEY,
-                BossDrivePort::KEY,
+                DrivePort::KEY,
                 BossYieldPort::KEY,
                 EffectPort::KEY,
-                BossGuardPort::KEY,
+                BodyStatePort::KEY,
                 DrawnRowPort::KEY,
                 LimbPosePort::KEY,
                 LimbOpeningPort::KEY,
                 LimbBondPort::KEY,
                 LimbStrikePort::KEY,
-                MountWalkPort::KEY,
+                WalkToPort::KEY,
                 CameraShakePort::KEY,
-                HeldDamageBoxPort::KEY,
+                StrikePort::KEY,
                 HeldPortalPairPort::KEY,
                 ProjectileSpawnPort::KEY,
                 LightLinePort::KEY,
-                RidingHitboxPort::KEY,
                 BurstPort::KEY,
                 CuePort::KEY,
                 BodySoundPort::KEY,
@@ -845,7 +843,7 @@ fn spark(inv: &mut Invocation<'_>, at: Vec2, color: [f32; 4], count: u32, speed:
 /// An authored effect at `at`, at `scale` of the effect square, its +X
 /// turned along `way` (world units, +y down).
 fn effect(inv: &mut Invocation<'_>, fx: &str, at: Vec2, scale: f32, way: Vec2) -> Result<(), Fault> {
-    inv.submit::<EffectPort>(Effect { at: Place::World(a(at)), fx: fx.into(), scale, angle: way.y.atan2(way.x) })
+    inv.submit::<EffectPort>(Effect { at: Where::World(a(at)), fx: fx.into(), scale, angle: way.y.atan2(way.x) })
 }
 
 /// Report a solid surface in the path out of the portal.
@@ -903,7 +901,7 @@ fn impact(
 }
 
 fn play(inv: &mut Invocation<'_>, cue: &str, at: Vec2) -> Result<(), Fault> {
-    inv.submit::<BodySoundPort>(BodySound { cue: cue.into(), at: Place::World(a(at)) })
+    inv.submit::<BodySoundPort>(BodySound { cue: cue.into(), at: Where::World(a(at)) })
 }
 
 fn draw(inv: &mut Invocation<'_>, on: DrawnPart, row: Option<(&[&str], f32, bool)>) -> Result<(), Fault> {
@@ -940,26 +938,23 @@ fn arm_sweep(inv: &mut Invocation<'_>, scholar: Vec2, shoulder: Vec2, near: Vec2
     let pad = limb.strike_half;
     let (lo, hi) = (shoulder.min(near) - pad, shoulder.max(near) + pad);
     let center = (lo + hi) * 0.5;
-    inv.submit::<RidingHitboxPort>(RidingHitbox {
-        offset: a(center - scholar),
-        half_extent: a((hi - lo) * 0.5),
-        circle_radius: None,
-        damage: limb.damage,
-        knockback: RidingKnockback::LaunchSpeed { base: BUCK_THROW_SPEED, growth: None },
-        launch_dir: Some(ambition_combat_port::LaunchDirection::AwayFromSource(BUCK_THROW_DIR)),
-        lifetime_s,
-        name: "gnu_ton_arm_sweep".into(),
-        follows_owner: true,
+    inv.submit::<StrikePort>(Strike {
+        name: Some("gnu_ton_arm_sweep".into()),
+        shown_by_body: true,
+        knockback: Knockback::Speed { speed: BUCK_THROW_SPEED, growth: None },
+        launch: ambition_combat_port::Launch::AwayFrom(BUCK_THROW_DIR),
+        seconds: lifetime_s,
+        ..Strike::new(Where::Offset(a(center - scholar)), Shape::from_half_extent(a((hi - lo) * 0.5)), limb.damage)
     })
 }
 
 /// The buck's throw: a light hit over each half of the gnu's back, the moment
 /// it bucks, throwing outward along that half. It is the giant's strike, so it
-/// stays over the back (`follows_owner: false`): riding the scholar, it flew
+/// stays over the back at a world point: riding the scholar, it flew
 /// off the back with him when the same blow launched him. It reaches from the
 /// back at rest, where a rider stands, up past the back as it rears: a rising
 /// shoulder does not carry its rider up with it.
-fn buck(inv: &mut Invocation<'_>, scholar: Vec2, giant: &MountView) -> Result<(), Fault> {
+fn buck(inv: &mut Invocation<'_>, giant: &MountView) -> Result<(), Fault> {
     let (Some([min_x, lifted, max_x, _]), Some([_, rest, _, _])) = (back_now(giant), giant.back) else {
         return Ok(());
     };
@@ -968,16 +963,13 @@ fn buck(inv: &mut Invocation<'_>, scholar: Vec2, giant: &MountView) -> Result<()
     let half = Vec2::new((max_x - min_x) * 0.25, (bottom - top) * 0.5);
     for side in [-1.0, 1.0] {
         let center = Vec2::new(middle + side * half.x, (top + bottom) * 0.5);
-        inv.submit::<RidingHitboxPort>(RidingHitbox {
-            offset: a(center - scholar),
-            half_extent: a(half),
-            circle_radius: None,
-            damage: BUCK_DAMAGE,
-            knockback: RidingKnockback::LaunchSpeed { base: BUCK_THROW_SPEED, growth: None },
-            launch_dir: Some(ambition_combat_port::LaunchDirection::World([side * 0.9, -0.45])),
-            lifetime_s: BUCK_WINDOW,
-            name: "gnu_ton_buck_throw".into(),
-            follows_owner: false,
+        inv.submit::<StrikePort>(Strike {
+            name: Some("gnu_ton_buck_throw".into()),
+            shown_by_body: true,
+            knockback: Knockback::Speed { speed: BUCK_THROW_SPEED, growth: None },
+            launch: ambition_combat_port::Launch::World([side * 0.9, -0.45]),
+            seconds: BUCK_WINDOW,
+            ..Strike::new(Where::World(a(center)), Shape::from_half_extent(a(half)), BUCK_DAMAGE)
         })?;
     }
     Ok(())
@@ -1031,7 +1023,6 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let limb = |fist: Fist| giant.limbs.iter().find(|l| l.slot == FIST_SLOTS[fist.index()]);
     if !scholar.alive {
         if c.escape_driving {
-            inv.submit::<BossDrivePort>(BossDrive::default())?;
             c.escape_driving = false;
         }
         c.escape_t = None;
@@ -1219,7 +1210,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                     // The strike's own onset.
                     match mv {
                         Move::Buck => {
-                            buck(inv, scholar_pos, &giant)?;
+                            buck(inv, &giant)?;
                             play(inv, SFX_SNORT, giant_pos)?;
                         }
                         Move::Stomp => {
@@ -1722,7 +1713,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             && c.reflex.is_none()
             && !escape
             && (c.duel_move as usize).checked_sub(1).and_then(|i| ch::arms::DUEL_MOVES.get(i)).is_some_and(|(_, gap, open)| gap - c.duel_wait >= *open)));
-    inv.submit::<BossGuardPort>(BossGuard { guarded: c.guard })?;
+    inv.submit::<BodyStatePort>(BodyState { guarded: Some(c.guard), ..Default::default() })?;
     // The duel cut a punch short: the giant takes its arm back.
     if c.dueling && !was_dueling && previous.is_some_and(|p| matches!(p.mv, Move::PortalPunch | Move::PortalKick) && p.striking) {
         c.pull = Some(0.0);
@@ -1751,7 +1742,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         let next = t + dt;
         if t < REFLEX_TELL && next >= REFLEX_TELL {
             // The throw rides him where he is: on a shoulder, or between them.
-            buck(inv, shoulder_pose.unwrap_or(scholar_pos), &giant)?;
+            buck(inv, &giant)?;
         }
         c.reflex = (next < REFLEX_LEN).then_some(next);
         if c.reflex.is_none() {
@@ -1800,9 +1791,9 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     match c.walk_to {
         Some(to) => {
             c.walk_t += dt;
-            inv.submit::<MountWalkPort>(MountWalk { to_x: to, speed: ch::stride::SPEED })?;
+            inv.submit::<WalkToPort>(WalkTo { who: giant.id.clone().map(Who::Id).unwrap_or(Who::Mount), x: to, speed: ch::stride::SPEED, reply: None })?;
         }
-        None => inv.submit::<MountWalkPort>(MountWalk { to_x: giant_pos.x, speed: 0.0 })?,
+        None => inv.submit::<WalkToPort>(WalkTo { who: giant.id.clone().map(Who::Id).unwrap_or(Who::Mount), x: giant_pos.x, speed: 0.0, reply: None })?,
     }
     c.look_t = if foe_on_back { c.look_t + dt } else { 0.0 };
 
@@ -2043,14 +2034,12 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                 c.armed_at[i] = clock;
                 c.fist_generation[i] = c.fist_generation[i].wrapping_add(1);
             }
-            inv.submit::<HeldDamageBoxPort>(HeldDamageBox {
-                slot: FIST_BOX_SLOT + i as u32,
+            inv.submit::<StrikePort>(Strike {
+                knockback: Knockback::Feel(FIST_KNOCKBACK),
+                slot: Some(FIST_BOX_SLOT + i as u32),
                 generation: c.fist_generation[i],
-                center: a(pose.pos),
-                half_extent: a(v(body.size) * 0.5 * FIST_HIT_SCALE),
-                damage: FIST_DAMAGE,
-                knockback: FIST_KNOCKBACK,
-                lifetime_s: REARM + 0.5,
+                seconds: REARM + 0.5,
+                ..Strike::new(Where::World(a(pose.pos)), Shape::from_half_extent(a(v(body.size) * 0.5 * FIST_HIT_SCALE)), FIST_DAMAGE)
             })?;
         } else {
             c.armed[i] = false;
@@ -2215,14 +2204,12 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         }
         c.wave_x[slot] = Some(x);
         let center = Vec2::new(x, hall.floor - WAVE_HALF.y);
-        inv.submit::<HeldDamageBoxPort>(HeldDamageBox {
-            slot: WAVE_BOX_SLOT + slot as u32,
+        inv.submit::<StrikePort>(Strike {
+            knockback: Knockback::Feel(WAVE_KNOCKBACK),
+            slot: Some(WAVE_BOX_SLOT + slot as u32),
             generation: c.wave_generation[slot],
-            center: a(center),
-            half_extent: a(WAVE_HALF),
-            damage: WAVE_DAMAGE,
-            knockback: WAVE_KNOCKBACK,
-            lifetime_s: WAVE_LIFETIME_S,
+            seconds: WAVE_LIFETIME_S,
+            ..Strike::new(Where::World(a(center)), Shape::from_half_extent(a(WAVE_HALF)), WAVE_DAMAGE)
         })?;
         if ticks % 2 == 0 {
             cues::cue(inv, cues::GROUND_WAVE, center + Vec2::new(0.0, WAVE_HALF.y * 0.5), 0.6)?;
@@ -2420,7 +2407,6 @@ fn recover_through_portal(
             let landed = c.escape_crossed && shoulder_top(ledges, back, at.x)
                 .is_some_and(|top| at.y + half.y >= top - 2.0);
             if landed || next >= 1.4 || scholar.between_phases {
-                inv.submit::<BossDrivePort>(BossDrive::default())?;
                 c.escape_driving = false;
                 c.off = Some(a(at - saddle));
                 if landed {
@@ -2431,9 +2417,10 @@ fn recover_through_portal(
                 }
                 return Ok(true);
             }
-            if c.escape_crossed && clear {
-                inv.submit::<BossDrivePort>(BossDrive { velocity: Some([0.0, 295.0]) })?;
-            }
+            let velocity = if c.escape_crossed && clear { [0.0, 295.0] }
+                else if c.recovery_fall { [0.0, RECOVERY_FALL_SPEED] }
+                else { [c.escape_dir * 215.0, 0.0] };
+            inv.submit::<DrivePort>(Drive::step(velocity))?;
             return Ok(true);
         }
         if t < ESCAPE_TELL && next >= ESCAPE_TELL && !scholar.between_phases {
@@ -2443,7 +2430,7 @@ fn recover_through_portal(
                 return Ok(false);
             }
             let velocity = if c.recovery_fall { [0.0, RECOVERY_FALL_SPEED] } else { [c.escape_dir * 215.0, 0.0] };
-            inv.submit::<BossDrivePort>(BossDrive { velocity: Some(velocity) })?;
+            inv.submit::<DrivePort>(Drive::step(velocity))?;
             c.escape_driving = true;
             return Ok(true);
         }
@@ -2509,7 +2496,6 @@ fn shoulder_escape(
         }
         let through = c.escape_crossed && (actual.x - exit.x) * c.escape_dir >= scholar.size[0] * 0.5 + 2.0;
         if c.escape_driving && (through || t >= ESCAPE_TIMEOUT || scholar.between_phases) {
-            inv.submit::<BossDrivePort>(BossDrive::default())?;
             c.escape_driving = false;
             if through {
                 c.on_escort = c.escape_to_escort;
@@ -2534,8 +2520,10 @@ fn shoulder_escape(
                 c.escape_ready_at = c.clock + 0.7;
                 return Ok(false);
             }
-            inv.submit::<BossDrivePort>(BossDrive { velocity: Some([c.escape_dir * 215.0, 0.0]) })?;
             c.escape_driving = true;
+        }
+        if c.escape_driving {
+            inv.submit::<DrivePort>(Drive::step([c.escape_dir * 215.0, 0.0]))?;
         }
         return Ok(t < ESCAPE_TELL || c.escape_driving);
     }
@@ -2763,7 +2751,7 @@ fn finale(
     }
     draw(inv, DrawnPart::Body, Some(fin::scholar_rows(t)))?;
     draw(inv, DrawnPart::Mount, Some(fin::gnu_rows(t)))?;
-    inv.submit::<MountWalkPort>(MountWalk { to_x: giant_pos.x, speed: 0.0 })?;
+    inv.submit::<WalkToPort>(WalkTo { who: giant.id.clone().map(Who::Id).unwrap_or(Who::Mount), x: giant_pos.x, speed: 0.0, reply: None })?;
     // His fists: he lets them go as he falls; then the giant draws them back
     // into its arms, which hold him.
     let falling = matches!(fin::part(t), FinalePart::Fall(_));

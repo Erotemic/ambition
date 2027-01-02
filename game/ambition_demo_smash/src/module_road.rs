@@ -36,6 +36,7 @@ pub fn app_with(road: Road, modules: &[fn() -> ModuleDescriptor]) -> App {
     app.add_plugins(ExtensionHostPlugin::new(Update))
         .init_resource::<ambition_platformer2d::time::SimTick>()
         .insert_resource(ambition_platformer2d::time::WorldTime::new(0.0, 1.0 / 60.0));
+    ambition_platformer2d::combat::extension::install(&mut app);
     ambition_platformer2d::combat::extension::special::install_for_specials(&mut app);
     ambition_platformer2d::abilities::extension::install_for_technique_execution(&mut app);
     ambition_platformer2d::combat::extension::install_for_hit_reaction(&mut app);

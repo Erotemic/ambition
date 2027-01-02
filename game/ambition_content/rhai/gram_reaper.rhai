@@ -46,9 +46,9 @@ fn declare() {
             trigger: #{ port: "boss_conduct", selector: "gram_reaper_boss" },
             reads: ["boss_roster"],
             writes: ["gram_reaper.beat", "gram_reaper.cut", "gram_reaper.basis"],
-            requests: ["attack_mark", "held_damage_box", "held_art_strike", "held_ray", "drawn_row",
-                       "conducted_pose", "boss_drive",
-                       "boss_guard", "sound", "burst", "camera_shake", "lightning", "effect",
+            requests: ["attack_mark", "strike", "held_art_strike", "held_ray", "drawn_row",
+                       "conducted_pose", "drive",
+                       "body_state", "sound", "burst", "camera_shake", "lightning", "effect",
                        "boss_summon", "dismiss_summon", "place_summon", "lightning_aura"],
             limit: 128,
         }],
@@ -160,7 +160,7 @@ fn constellations(frame, regions) {
 }
 
 fn link(key, from, to, glow) {
-    request("lightning", #{ key: key, from: #{ world: from }, to: #{ world: to },
+    request("lightning", #{ key: key, from: from, to: to,
                            glow: glow, look: "tether", hold_s: 0.05 })
 }
 
@@ -191,7 +191,7 @@ fn volley(frame, cut, positions) {
         if distance < 16.0 { continue; }
         if live && i == firing {
             requests.push(request("held_ray", #{ slot: i, generation: frame.beat.generation,
-                from: #{ world: at }, toward: toward, reach: distance+18.0,
+                from: at, toward: toward, reach: distance+18.0,
                 width: 14.0, damage: 5, knockback: 0.7, lifetime_s: 0.09, look: "force" }));
             if frame.entered || firing != beats::slice_at(frame.previous_progress, positions.len()) {
                 requests.push(request("sound", #{ cue: "boss.gram_reaper.edge_fire", at: at }));
@@ -677,7 +677,7 @@ fn clip_hall(p, a, b) {
 
 // A basis line: ghostly, not lightning. Lightning is the fight's attacks.
 fn ghost_link(key, from, to, glow) {
-    request("lightning", #{ key: key, from: #{ world: from }, to: #{ world: to },
+    request("lightning", #{ key: key, from: from, to: to,
                            glow: glow, look: "ghost", hold_s: 0.05 })
 }
 
@@ -706,7 +706,7 @@ fn collapse_line(boss, points, c, range) {
     if !reachable(pair[0], pair[1], c, range) {
         return [ghost_link("basis.out_of_reach", from, to, [0.50, 0.74, 1.0, 0.20])];
     }
-    [request("lightning", #{ key: "basis.collapse_line", from: #{ world: from }, to: #{ world: to },
+    [request("lightning", #{ key: "basis.collapse_line", from: from, to: to,
         glow: [0.55, 0.86, 1.0, 0.85], look: "ghost_surge", hold_s: 0.05 })]
 }
 
@@ -903,7 +903,7 @@ fn basis_links(boss, slots, basis, stand_core) {
     for i in 0..slots.len() {
         if slots[i] == () { continue; }
         requests.push(request("lightning", #{ key: "basis.feed."+i.to_string(),
-            from: #{ world: slots[i] }, to: #{ body: at_core },
+            from: slots[i], to: #{ offset: at_core },
             look: "ghost", glow: [0.56,0.86,1.0,0.60], hold_s: 0.05 }));
     }
     let points = live_points(slots);
@@ -1095,7 +1095,7 @@ fn glide(boss, slots, dt, cut) {
     let vx = max(-speed, min(speed, dx*4.0));
     let vy = max(-116.0, min(116.0, (y-boss.position[1])*4.0));
     let requests = [
-        request("boss_drive", #{ velocity: [vx,vy] }),
+        request("drive", #{ velocity: [vx,vy] }),
         request("conducted_pose", #{ side: side }),
     ];
     cut.held = false;
@@ -1130,7 +1130,7 @@ fn perform() {
     let guard = basis_step(this.state.basis, boss, roster, new_phase, cut.stand_core, this.dt);
     this.state.basis = guard.basis;
     requests += guard.requests;
-    requests.push(request("boss_guard", #{ guarded: guard.guarded }));
+    requests.push(request("body_state", #{ guarded: guard.guarded }));
     // The heart's clock runs only while the guard is down.
     if !(guard.active && !guard.guarded) { cut.open_s = 0.0; }
     // A phase lock plays its transition row through: `phase_shift` into
@@ -1149,7 +1149,6 @@ fn perform() {
         }
         cut.shift_s += this.dt;
         if cut.drive {
-            requests.push(request("boss_drive", #{}));
             cut.drive = false;
         }
         requests.push(beats::pose(shift, min(cut.shift_s, 1.075)));
@@ -1192,7 +1191,6 @@ fn perform() {
         return;
     }
     if cut.drive {
-        requests.push(request("boss_drive", #{}));
         cut.drive = false;
     }
     if guard.active && !guard.guarded {

@@ -18,11 +18,11 @@
 use ambition_characters::control::ActorControl;
 use ambition_combat::held_items::HeldItem;
 use ambition_combat_port::{
-    AimCast, AimCastPort, AimHit, EndModuleEntityPort, HitMarkPort,
-    LaunchToucherPort, MarkPort, MarkView, ModuleEntityTickPort, MovementCooldownPort, PullBodiesPort, SetMarkPort,
+    EndModuleEntityPort, HitMarkPort,
+    MarkPort, MarkView, ModuleEntityTickPort, PullBodiesPort, SetMarkPort,
     SetVelocityPort, HangOnRopePort, LetGoOfRopePort,
-    SpawnModuleEntityPort, SpendManaPort, TechniqueUse, TechniqueUsePort, WieldedAlternatePort, WieldedUsePort,
-    Wielder, AIM_CAST_REACH,
+    SpawnModuleEntityPort, SpendPort, TechniqueUse, TechniqueUsePort, WieldedAlternatePort, WieldedUsePort,
+    Wielder,
 };
 /// The composition orders this port's lowering as a carry of the travelled
 /// path.
@@ -66,14 +66,13 @@ pub fn install(app: &mut App) {
         queue_wielded_alternates,
     );
     app.install_extension_observation::<MarkPort>(WIELDED_USE, "ambition_abilities", mark_of);
-    app.install_extension_observation::<AimCastPort>(WIELDED_USE, "ambition_abilities", aim_cast_of);
+    rays::install(app);
     // The costs, settled before any request is lowered.
-    app.install_extension_cost::<MovementCooldownPort>(WIELDED_USE, "ambition_abilities");
-    app.install_extension_cost::<SpendManaPort>(WIELDED_USE, "ambition_abilities");
+    app.install_extension_cost::<SpendPort>(WIELDED_USE, "ambition_abilities");
     app.settle_extension_costs(WIELDED_USE, settle_costs::<InWieldedUse>);
     // First of the phase's request ports: the host lowers them in install
-    // order, so a `Place::Body` of a later port is the arrival.
-    app.install_extension_submitted_request::<TransitPort, _>(WIELDED_USE, "ambition_abilities", lower_transits);
+    // order, so a `Where::Body` of a later port is the arrival.
+    crate::pending_transit::install(app);
     app.add_message::<ambition_vfx::vfx::VfxInRoom>();
     app.install_extension_submitted_request::<HitMarkPort, _>(WIELDED_USE, "ambition_abilities", lower_hit_marks);
     app.install_extension_submitted_request::<SetVelocityPort, _>(WIELDED_USE, "ambition_abilities", lower_velocities::<InWieldedUse>);
@@ -98,13 +97,16 @@ pub fn install(app: &mut App) {
 /// reach what it placed (a mine), see a ledge ahead and whether it stands,
 /// show a line (a tether), and summon a ride and end it ([`crate::ride`]).
 pub fn install_for_technique_execution(app: &mut App) {
+    app.install_extension_submitted_request::<ambition_combat_port::ForceFieldPort, _>(
+        TECHNIQUE_EXECUTION, "ambition_abilities", lower_force_fields::<InTechniqueExecution>,
+    );
     // A technique on a body's control slot, and the mana it costs.
     app.install_extension_trigger::<TechniqueUsePort, _>(
         TECHNIQUE_EXECUTION,
         "ambition_abilities",
         queue_technique_uses.run_if(ambition_extension_host::trigger_is_bound::<TechniqueUsePort>),
     );
-    app.install_extension_cost::<SpendManaPort>(TECHNIQUE_EXECUTION, "ambition_abilities");
+    app.install_extension_cost::<SpendPort>(TECHNIQUE_EXECUTION, "ambition_abilities");
     app.settle_extension_costs(TECHNIQUE_EXECUTION, settle_costs::<InTechniqueExecution>);
     // A special's line (a Smash tether that swings): the same held rope a
     // wielded grapple hangs on. Registered BEFORE the velocity, because the
@@ -151,18 +153,14 @@ pub fn install_for_technique_execution(app: &mut App) {
         "ambition_abilities",
         ledge_ahead_of,
     );
-    app.install_extension_observation::<ambition_combat_port::OnGroundPort>(
-        TECHNIQUE_EXECUTION,
-        "ambition_abilities",
-        on_ground_of,
-    );
     app.install_extension_submitted_request::<ambition_combat_port::BodyLinePort, _>(
         TECHNIQUE_EXECUTION,
         "ambition_abilities",
         lower_body_lines,
     );
     crate::ride::install_for_technique_execution(app);
-    crate::pending_transit::install_for_technique_execution(app);
+    crate::orders::install(app);
+    crate::pending_transit::install_deferred(app);
     crate::body_path::install(app);
     crate::observer_slow::install_for_technique_execution(app);
 }
@@ -189,7 +187,7 @@ pub fn install_module_entities(app: &mut App) {
         "ambition_abilities",
         crate::module_entity::spawner_body_of,
     );
-    app.install_extension_observation::<ambition_combat_port::SpawnerFoesPort>(
+    app.install_extension_observation::<ambition_combat_port::FoesPort>(
         MODULE_ENTITY_TICK,
         "ambition_abilities",
         crate::module_entity::spawner_foes_of,
@@ -204,11 +202,7 @@ pub fn install_module_entities(app: &mut App) {
         "ambition_abilities",
         crate::module_entity::lower_module_entity_moves,
     );
-    app.install_extension_submitted_request::<LaunchToucherPort, _>(
-        MODULE_ENTITY_TICK,
-        "ambition_abilities",
-        lower_toucher_launches,
-    );
+    crate::orders::install_for_entities(app);
     app.install_extension_submitted_request::<PullBodiesPort, _>(
         MODULE_ENTITY_TICK,
         "ambition_abilities",
@@ -223,26 +217,26 @@ pub fn install_module_entities(app: &mut App) {
 
 /// Install the held force (a wind, a well) in `boss_conduct`.
 pub fn install_for_boss_conduct(app: &mut App) {
-    app.install_extension_submitted_request::<ambition_combat_port::HeldForcePort, _>(
+    app.install_extension_submitted_request::<ambition_combat_port::ForceFieldPort, _>(
         BOSS_CONDUCT,
         "ambition_abilities",
-        lower_held_forces::<InBossConduct>,
+        lower_force_fields::<InBossConduct>,
     );
 }
 
-/// Lower `ambition.world.held_force`: each body of the requester's live room
+/// Lower `ambition.world.force_field`: each body of the requester's live room
 /// whose box overlaps the field's box loses the field's `lift` of its own
-/// gravity, takes its `force` over its mass, and falls toward its `well`, for
+/// gravity, takes its `force` over its mass, and falls toward its `pull`, for
 /// this tick, as a change of its velocity.
 ///
 /// The field has no entity or stored lifetime. The request changes
 /// `BodyKinematics::vel`, which is rollback state, in this tick.
 /// A body whose pose another authority owns is not moved.
-pub fn lower_held_forces<L: LowersIn>(
+pub fn lower_force_fields<L: LowersIn>(
     mut outbox: ResMut<ExtensionOutbox>,
     time: Res<ambition_time::WorldTime>,
     live: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
-    mut bodies: Query<
+    mut field_reads: ParamSet<(ambition_combat::place::WhereReads, Query<
         (
             Entity,
             &mut BodyKinematics,
@@ -250,27 +244,32 @@ pub fn lower_held_forces<L: LowersIn>(
             Option<&ambition_platformer2d_shared_tangle::body::Mass>,
         ),
         Without<ambition_platformer2d_core::PoseOwnedExternally>,
-    >,
+    >)>,
     freeze: ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
 ) {
     use ambition_platformer2d_core::Vec2;
     let shared_dt = time.sim_dt();
-    for submitted in outbox.drain::<ambition_combat_port::HeldForcePort>(&L::PHASE) {
+    for submitted in outbox.drain::<ambition_combat_port::ForceFieldPort>(&L::PHASE) {
         let field = submitted.value;
         let room = live.of(submitted.scope);
         let dt = shared_dt * freeze.scale_in(room);
-        let (min, max) = (Vec2::from(field.min), Vec2::from(field.max));
-        let area = ambition_platformer2d_core::Aabb::new((min + max) * 0.5, ((max - min) * 0.5).abs());
+        let places = field_reads.p0();
+        let point = |place| places.point(submitted.scope, place, None);
+        let Ok(center) = point(&field.at) else { continue };
+        let Ok(pull) = field.pull.as_ref().map(|well| point(&well.at).map(|at| (well, at))).transpose() else {
+            continue;
+        };
+        let area = ambition_platformer2d_core::Aabb::new(center, Vec2::from(field.size).abs() * 0.5);
         let lift = field.lift.clamp(0.0, 1.0);
         let force = Vec2::from(field.force);
-        for (body, mut kin, frame, mass) in &mut bodies {
+        for (body, mut kin, frame, mass) in &mut field_reads.p1() {
             if live.of(body) != room || !ambition_platformer2d_core::AabbExt::strict_intersects(kin.aabb(), area) {
                 continue;
             }
             let gravity = frame.map_or(Vec2::ZERO, |f| f.get().gravity_acceleration());
             let mass = mass.map_or(1.0, |m| m.0).max(0.05);
             // A well is gravity: the same acceleration on any mass.
-            let well = field.well.map_or(Vec2::ZERO, |well| Vec2::from(well.acceleration(kin.pos.into())));
+            let well = pull.map_or(Vec2::ZERO, |(well, at)| Vec2::from(well.acceleration(at.into(), kin.pos.into())));
             kin.vel += (force / mass + well - gravity * lift) * dt;
         }
     }
@@ -278,6 +277,9 @@ pub fn lower_held_forces<L: LowersIn>(
 
 /// Install the velocity request in `body_contact`.
 pub fn install_for_body_contact(app: &mut App) {
+    app.install_extension_submitted_request::<ambition_combat_port::ForceFieldPort, _>(
+        BODY_CONTACT, "ambition_abilities", lower_force_fields::<InBodyContact>,
+    );
     // A contact rule that drives its body (a kicked shell's slide): the body
     // moves by it on the next tick, as a native writer after integration.
     app.install_extension_submitted_request::<SetVelocityPort, _>(
@@ -290,6 +292,9 @@ pub fn install_for_body_contact(app: &mut App) {
 /// Install the velocity request in `actor_think`: a custom brain's hop. The
 /// body integrates it this tick.
 pub fn install_for_actor_think(app: &mut App) {
+    app.install_extension_submitted_request::<ambition_combat_port::ForceFieldPort, _>(
+        ACTOR_THINK, "ambition_abilities", lower_force_fields::<InActorThink>,
+    );
     app.install_extension_submitted_request::<SetVelocityPort, _>(
         ACTOR_THINK,
         "ambition_abilities",
@@ -560,75 +565,6 @@ fn mark_of(world: &World, scope: Entity) -> Option<MarkView> {
     })
 }
 
-/// The first solid of the body's live room along its aim, within
-/// [`AIM_CAST_REACH`], and the first body and loose item the line crosses
-/// before it. The aim is the one a native held item reads
-/// (`ability_aim_world`), and the walls are the composed walls of the room.
-fn aim_cast_of(world: &World, scope: Entity) -> Option<AimCast> {
-    let (Some(control), Some(kin), Some(frame)) = (
-        world.get::<ActorControl>(scope),
-        world.get::<BodyKinematics>(scope),
-        world.get::<ResolvedMotionFrame>(scope),
-    ) else {
-        return Some(AimCast { hit: None, body: None, item: None });
-    };
-    let dir = ambition_held_items::ability_aim_world(&control.0, kin.facing, frame.down()).normalize_or_zero();
-    let room = world.get::<ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>(scope);
-    let hit = ambition_platformer2d_world::collision::with_room_in_world(world, room, |room| {
-        room.solids().and_then(|walls| {
-            ambition_platformer2d_core::cast::raycast_solids_far(&*walls, kin.pos, dir, AIM_CAST_REACH, false)
-        })
-    })
-    .flatten()
-    .map(|(distance, at, _normal)| AimHit { at: [at.x, at.y], distance });
-    if dir == Vec2::ZERO {
-        return Some(AimCast { hit, body: None, item: None });
-    }
-    let before = hit.map_or(AIM_CAST_REACH, |hit| hit.distance);
-    // Which live room an entity is in, by the rule every pairing reads
-    // (`LiveRooms::of`): its stamp, its root identity, or the sole live room.
-    use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance, RoomInstanceRoot};
-    let sole = world
-        .try_query_filtered::<&LiveRoomInstance, With<RoomInstanceRoot>>()
-        .and_then(|mut roots| roots.single(world).ok().copied());
-    let room_of = |entity: Entity| {
-        world
-            .get::<InRoomInstance>(entity)
-            .map(|stamp| stamp.0)
-            .or_else(|| world.get::<RoomInstanceRoot>(entity).and(world.get::<LiveRoomInstance>(entity).copied()))
-            .or(sole)
-    };
-    let here = room_of(scope);
-    let in_room = |entity: Entity| room_of(entity) == here;
-    // The nearest crossing; two at one distance are told apart by identity,
-    // so every peer names the same one.
-    let first = |crossings: &mut dyn Iterator<Item = (Entity, ambition_platformer2d_core::Aabb)>| -> Option<AimHit> {
-        crossings
-            .filter(|(entity, _)| *entity != scope && in_room(*entity))
-            .filter_map(|(entity, aabb)| {
-                let (distance, _) = ambition_platformer2d_core::cast::ray_aabb(kin.pos, dir, aabb)?;
-                (distance < before).then(|| (distance, world.get::<SimId>(entity).map(|id| id.as_str().to_owned()), entity.to_bits()))
-            })
-            .min_by(|a, b| a.0.total_cmp(&b.0).then_with(|| (&a.1, a.2).cmp(&(&b.1, b.2))))
-            .map(|(distance, ..)| {
-                let at = kin.pos + dir * distance;
-                AimHit { at: [at.x, at.y], distance }
-            })
-    };
-    let body = world
-        .try_query_filtered::<(Entity, &BodyKinematics), (
-            With<ambition_characters::actor::BodyHealth>,
-            Without<ambition_combat::death_rules::OutOfPlay>,
-        )>()
-        .and_then(|mut bodies| first(&mut bodies.iter(world).map(|(entity, body)| (entity, body.aabb()))));
-    let item = world
-        .try_query_filtered::<(Entity, &BodyKinematics, &ambition_held_items::ItemCustody), With<ambition_held_items::GroundItem>>()
-        .and_then(|mut items| {
-            first(&mut items.iter(world).filter(|(_, _, custody)| custody.in_world()).map(|(entity, body, _)| (entity, body.aabb())))
-        });
-    Some(AimCast { hit, body, item })
-}
-
 /// Lower `ambition.items.reel_in`: the loose item whose box holds the point
 /// flies back to the body on an arc under its own gravity, arriving in the
 /// asked time.
@@ -733,11 +669,6 @@ fn ledge_ahead_of(world: &World, scope: Entity) -> Option<ambition_combat_port::
     Some(LedgeAhead { ledge })
 }
 
-/// Whether `scope` stands on the ground (`ambition.body.on_ground`).
-fn on_ground_of(world: &World, scope: Entity) -> Option<bool> {
-    world.get::<ambition_platformer2d_core::BodyGroundState>(scope).map(|ground| ground.on_ground)
-}
-
 /// Show or clear each body's line (`ambition.feedback.body_line`).
 fn lower_body_lines(mut outbox: ResMut<ExtensionOutbox>, mut commands: Commands) {
     for submitted in outbox.drain::<ambition_combat_port::BodyLinePort>(&TECHNIQUE_EXECUTION) {
@@ -754,6 +685,7 @@ fn lower_body_lines(mut outbox: ResMut<ExtensionOutbox>, mut commands: Commands)
 /// Put each body's mark where the module asked, in the live room the body is
 /// in, in place of any mark it had.
 fn lower_set_marks(
+    places: ambition_combat::place::WhereReads,
     mut outbox: ResMut<ExtensionOutbox>,
     mut commands: Commands,
     mut bodies: Query<(
@@ -763,10 +695,10 @@ fn lower_set_marks(
     )>,
 ) {
     for submitted in outbox.drain::<SetMarkPort>(&WIELDED_USE) {
-        let Ok((kin, mark, room)) = bodies.get_mut(submitted.scope) else {
+        let Ok((_kin, mark, room)) = bodies.get_mut(submitted.scope) else {
             continue;
         };
-        let at = submitted.value.at.resolve([kin.pos.x, kin.pos.y]);
+        let Ok(at) = places.point(submitted.scope, &submitted.value.at, None) else { continue };
         let dropped = crate::traversal::mark_recall::PlayerMark {
             pos: Some(at.into()),
             room: room.map(|stamp| stamp.0),
@@ -791,75 +723,19 @@ pub type TransitBodies<'w, 's> = Query<
     ),
 >;
 
-/// Move each body along its line, walls of its own live room permitting, by
-/// the discrete-transit authority (ADR 0024): its velocity is kept, and its
-/// departure contacts and attachment are reconciled.
-pub fn lower_transits(
-    mut outbox: ResMut<ExtensionOutbox>,
-    world: ambition_platformer2d_world::collision::CollisionWorld,
-    mut bodies: TransitBodies,
-    // Optional diagnostic Class-B ledger, so a minimal test app still moves.
-    mut class_b: Option<ResMut<ambition_platformer2d_shared_tangle::class_b::ClassBRemapLog>>,
-) {
-    for submitted in outbox.drain::<TransitPort>(&WIELDED_USE) {
-        transit(&world, &mut bodies, class_b.as_deref_mut(), submitted.scope, &submitted.value);
-    }
-}
-
-/// Move `scope` as `transit` asks: the one movement of a transit, now
-/// (`wielded_use`) or a tick later (a technique's, [`crate::pending_transit`]).
-pub(crate) fn transit(
-    world: &ambition_platformer2d_world::collision::CollisionWorld,
-    bodies: &mut TransitBodies,
-    class_b: Option<&mut ambition_platformer2d_shared_tangle::class_b::ClassBRemapLog>,
-    scope: Entity,
-    transit: &ambition_combat_port::Transit,
-) {
-    use ambition_platformer2d_core as ae;
-    let Ok((mut cluster_item, mut model, room)) = bodies.get_mut(scope) else {
-        return;
-    };
-    let mut clusters = cluster_item.as_clusters_mut();
-    let from = clusters.kinematics.pos;
-    let target = match transit.to {
-        ambition_combat_port::Destination::To(at) => ae::Vec2::from(at),
-        ambition_combat_port::Destination::Along { direction, distance } => {
-            let dir = ae::Vec2::from(direction);
-            let half = clusters.kinematics.half_extent();
-            match world.room(room).and_then(|room| room.solids()).as_ref() {
-                Some(w) => ae::movement::blink_target(&**w, from, dir, distance, half),
-                // No collision world (a minimal test app): the full distance.
-                None => from + dir * distance,
-            }
-        }
-    };
-    ae::movement::transit_body(&mut model, &mut clusters, target, ae::movement::TransitVelocity::Keep);
-    if let Some(facing) = transit.facing {
-        clusters.kinematics.facing = facing;
-    }
-    // A transit is a scripted teleport, ranked weakest
-    // (`docs/concepts/movement-collision.md`): dying in one is a death.
-    if let Some(log) = class_b {
-        log.record(scope, ambition_platformer2d_shared_tangle::class_b::ClassBRemap::ScriptedTeleport);
-    }
-}
-
 /// What one invocation asks to pay.
 struct Costs {
     scope: Entity,
     entry: std::sync::Arc<str>,
-    mana: f32,
+    prices: Vec<ambition_resource_spec::ResourceCost>,
     cooldown: Option<f32>,
-    /// A term no price may hold: a negative or NaN mana amount (the bank's
-    /// own rule, `ActorResources::can_pay`) or a negative or non-finite
-    /// cooldown. Checked on each term before the sum, so a bad term cannot
-    /// cancel a valid price or reach the stored cooldown.
+    /// Reject a bad term before combining costs.
     invalid: Option<&'static str>,
 }
 
 /// Pay each invocation's costs, in the order the host ran the invocations,
 /// all of them or none: an invocation with an invalid term, whose cooldown
-/// runs, or whose body cannot pay its mana, is refused whole
+/// runs, or whose body cannot pay its price, is refused whole
 /// ([`ExtensionOutbox::refuse_invocation`]) before anything is paid or armed.
 /// A zero price spends nothing; a zero cooldown arms nothing (the action still
 /// waits for a cooldown already running). A negative spend is not a refund.
@@ -881,20 +757,16 @@ pub fn settle_costs<P: LowersIn>(
         scope: Entity,
         entry: &std::sync::Arc<str>,
     ) -> &'a mut Costs {
-        costs.entry(invocation).or_insert_with(|| Costs { scope, entry: entry.clone(), mana: 0.0, cooldown: None, invalid: None })
+        costs.entry(invocation).or_insert_with(|| Costs { scope, entry: entry.clone(), prices: Vec::new(), cooldown: None, invalid: None })
     }
-    for submitted in outbox.drain::<SpendManaPort>(&P::PHASE) {
+    for submitted in outbox.drain::<SpendPort>(&P::PHASE) {
         let cost = of(&mut costs, submitted.invocation, submitted.scope, &submitted.entry);
-        let amount = submitted.value.amount;
-        // Also refuses NaN, which no comparison would.
-        if !(amount >= 0.0) {
-            cost.invalid.get_or_insert("a mana term is negative or not a number");
+        let price = submitted.value;
+        if price.amount != 0.0 {
+            use ambition_resource_spec::{ResourceCost, ResourceId};
+            cost.prices.push(ResourceCost::new(ResourceId::new(price.resource), price.amount));
         }
-        cost.mana += amount;
-    }
-    for submitted in outbox.drain::<MovementCooldownPort>(&P::PHASE) {
-        let cost = of(&mut costs, submitted.invocation, submitted.scope, &submitted.entry);
-        let seconds = submitted.value.seconds;
+        let Some(seconds) = price.cooldown else { continue };
         if !(seconds >= 0.0 && seconds.is_finite()) {
             cost.invalid.get_or_insert("a cooldown is negative or not finite");
             continue;
@@ -912,7 +784,7 @@ pub fn settle_costs<P: LowersIn>(
             );
             outbox.refuse_invocation(invocation);
         };
-        if let Some(why) = cost.invalid.or((!cost.mana.is_finite()).then_some("its mana price is not finite")) {
+        if let Some(why) = cost.invalid {
             refuse(&mut outbox, why);
             continue;
         }
@@ -926,8 +798,8 @@ pub fn settle_costs<P: LowersIn>(
             refuse(&mut outbox, "its movement cooldown runs");
             continue;
         }
-        if cost.mana > 0.0 && !crate::mana::spend(bank.map(|b| b.into_inner()), cost.mana) {
-            refuse(&mut outbox, "it has not the mana");
+        if !cost.prices.is_empty() && !bank.is_some_and(|mut bank| bank.pay(&cost.prices)) {
+            refuse(&mut outbox, "it cannot pay the resource costs");
             continue;
         }
         if let Some(seconds) = cost.cooldown.filter(|seconds| *seconds > 0.0) {
@@ -937,61 +809,20 @@ pub fn settle_costs<P: LowersIn>(
     }
 }
 
-/// Where the body is now: a `Place::Body` request lowered after a transit is
-/// at the arrival.
-pub(crate) fn resolve_place(
-    place: ambition_combat_port::Place,
-    body: Option<&BodyKinematics>,
-) -> Option<ambition_platformer2d_core::Vec2> {
-    match (place, body) {
-        (ambition_combat_port::Place::Body, None) => None,
-        (place, body) => Some(place.resolve(body.map_or([0.0; 2], |kin| [kin.pos.x, kin.pos.y])).into()),
-    }
-}
-
 fn lower_hit_marks(
+    places: ambition_combat::place::WhereReads,
     mut outbox: ResMut<ExtensionOutbox>,
     mut vfx: ambition_vfx::vfx::VfxWriter,
     bodies: Query<(Option<&BodyKinematics>, Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>)>,
 ) {
     for submitted in outbox.drain::<HitMarkPort>(&WIELDED_USE) {
-        let (kin, room) = bodies.get(submitted.scope).unwrap_or((None, None));
-        let Some(pos) = resolve_place(submitted.value.at, kin) else {
+        let (_, room) = bodies.get(submitted.scope).unwrap_or((None, None));
+        let Ok(pos) = places.point(submitted.scope, &submitted.value.at, None) else {
             warn!("extension entry {} asked for a hit mark at a body with no position; refused", submitted.entry);
             continue;
         };
         // Drawn in the live room of the body.
         vfx.for_room(room.map(|stamp| stamp.0)).write(ambition_vfx::vfx::VfxMessage::Impact { pos, blow: ambition_vfx::ImpactBlow::PLAIN });
-    }
-}
-
-/// Lower `ambition.world.launch_toucher`: the named toucher of the entity's
-/// tick leaves at the asked velocity, set and not added. A body in the air over
-/// a train keeps the train's motion, as in each launch.
-fn lower_toucher_launches(
-    mut outbox: ResMut<ExtensionOutbox>,
-    table: Res<crate::module_entity::ModuleEntityTouchers>,
-    mut bodies: Query<&mut BodyKinematics>,
-    support: ambition_platformer2d_shared_tangle::frame_env::SupportMotion,
-) {
-    for submitted in outbox.drain::<LaunchToucherPort>(&MODULE_ENTITY_TICK) {
-        let launch = submitted.value;
-        let toucher = table
-            .0
-            .iter()
-            .find(|(entity, _)| *entity == submitted.scope)
-            .and_then(|(_, touchers)| touchers.get(launch.toucher as usize).copied());
-        let Some(toucher) = toucher else {
-            warn!(
-                "extension entry {} asked toucher {} of {:?} to leave, which is not a toucher of its tick; refused",
-                submitted.entry, launch.toucher, submitted.scope
-            );
-            continue;
-        };
-        match bodies.get_mut(toucher) {
-            Ok(mut kin) => kin.vel = Vec2::from(launch.velocity) + support.in_velocity(toucher),
-            Err(_) => warn!("extension entry {} asked {:?} to leave, which has no kinematics; refused", submitted.entry, toucher),
-        }
     }
 }
 
@@ -1120,18 +951,6 @@ mod tests {
         world.entity_mut(toward).remove::<super::ResolvedMotionFrame>();
         assert_eq!(super::ledge_ahead_of(&world, toward).unwrap().ledge, None, "a body with no frame saw a ledge");
     }
-
-    /// Whether a body stands is its ground state; a body with none has no
-    /// answer.
-    #[test]
-    fn a_body_reads_whether_it_stands() {
-        let mut world = bevy::prelude::World::new();
-        let standing = world.spawn(ambition_platformer2d_core::BodyGroundState { on_ground: true, ..Default::default() }).id();
-        let falling = world.spawn(ambition_platformer2d_core::BodyGroundState::default()).id();
-        let nothing = world.spawn_empty().id();
-        assert_eq!(
-            [standing, falling, nothing].map(|body| super::on_ground_of(&world, body)),
-            [Some(true), Some(false), None]
-        );
-    }
 }
+
+mod rays;

@@ -72,6 +72,7 @@ pub struct RoadTask {
 #[derive(Clone, Debug)]
 pub struct Expedition {
     pub departure: Departure,
+    pub helps_blocked_to: Vec<String>,
     pub hours: (u8, u8),
     pub rendezvous: String,
     pub rally: BTreeMap<String, String>,
@@ -158,6 +159,9 @@ pub(crate) struct Commitment {
     // A companion controls its own actions. Only members owe the group a stop.
     #[serde(default)]
     companions: BTreeSet<String>,
+    /// A guard asked by a traveler can turn back if the traveler leaves.
+    #[serde(default)]
+    traveler: Option<String>,
     #[serde(default)]
     setback: Option<Setback>,
     #[serde(default)]
@@ -183,6 +187,7 @@ ambition_persistence::canonical_encoding!(Commitment {
     brain,
     party,
     companions,
+    traveler,
     setback,
     site_ready_since
 });
@@ -839,6 +844,7 @@ fn admit(
         deadline: minute + u64::from(if prepared { spec.leg_minutes } else { spec.prep_minutes }),
         surveyed: false,
         brain: spec.brain.clone(),
+        traveler: None,
         companions: requester.into_iter().map(|id| id.as_str().to_owned()).collect(),
         party: ready.into_iter().map(|(_, _, _, member)| member).collect(),
         setback: None,
@@ -923,6 +929,22 @@ fn step(
     site_minutes: u64,
     spec: Option<&Expedition>,
 ) {
+    if let Some(key) = trip.traveler.as_ref().filter(|_| !matches!(trip.phase, Phase::Returning | Phase::AtSite)) {
+        let id = SimId::from_snapshot(key.clone());
+        let traveling = world.resource::<Journeys>().records.get(&id).is_some_and(|road| {
+            road.commitment.is_none() && spec.is_some_and(|s| s.helps_blocked_to.contains(&road.place))
+        });
+        if !trip.companions.contains(key) || !traveling {
+            trip.companions.remove(key);
+            trip.setback = Some(Setback::MemberUnavailable);
+            if matches!(trip.phase, Phase::Finishing | Phase::Preparing) {
+                trip.phase = Phase::TurnedBack;
+                return;
+            }
+            trip.phase = Phase::Returning;
+            trip.deadline = minute + leg_minutes;
+        }
+    }
     let setting_out = trip.phase == Phase::Preparing && minute >= trip.deadline;
     let accompanied = !trip.companions.is_empty();
     let road = spec.filter(|_| !accompanied).and_then(|spec| spec.open_road.as_ref());
@@ -1202,6 +1224,48 @@ fn step(
     }
 }
 
+const TRIP_INTERVAL: u32 = 15;
+
+fn blocked_residents(
+    residents: Query<(Entity, &SimId, &Journey), With<crate::life::Life>>,
+    book: Res<LifeBook>,
+    specs: ambition_platformer2d_world::rooms::LiveRoomSpecs,
+) -> Vec<(SimId, Entity, String)> {
+    let mut asks = Vec::new();
+    for (body, id, journey) in &residents {
+        if !journey.is_blocked() || journey.commitment.is_some() || !(1..=TRIP_INTERVAL).contains(&journey.wait) {
+            continue;
+        }
+        let Some(here) = specs.spec_of(body) else { continue };
+        if let Some((name, _)) = book.expeditions.iter().find(|(_, spec)| {
+            spec.departure == Departure::GuardRequest && spec.helps_blocked_to.contains(&journey.place)
+                && room_of(specs.rooms(), &spec.rendezvous) == Some(here.id.as_str())
+        }) {
+            asks.push((id.clone(), body, name.clone()));
+        }
+    }
+    asks.sort_by(|a, b| a.0.cmp(&b.0));
+    asks
+}
+
+/// Ask once in the last interval of a blocked leg. A trip with a party
+/// already has a leader who decides when to turn back.
+fn ask_on_the_road(world: &mut World) {
+    use ambition_platformer2d_actor::body::journey::{JourneyOutcome, JourneyRefusal};
+    let Ok(asks) = world.run_system_cached(blocked_residents) else { return };
+    for (id, body, name) in asks {
+        if world.resource::<LifeLedger>().companions_of(&id).next().is_some() {
+            continue;
+        }
+        if matches!(request(world, &name, Some(&id)), CommandOutcome::Done) {
+            let mut ledger = world.resource_mut::<LifeLedger>();
+            ledger.expeditions.0.get_mut(&name).expect("admitted guard").traveler = Some(id.as_str().into());
+        } else if let Some(mut journey) = world.get_mut::<Journey>(body) {
+            journey.outcome = JourneyOutcome::Refused(JourneyRefusal::NoEscort);
+        }
+    }
+}
+
 /// Admit a group together. Advance only while the whole session is running.
 pub fn advance_expeditions(world: &mut World) {
     let (Some(book), Some(ledger), Some(clock), Some(cycle), Some(tick)) = (
@@ -1213,7 +1277,7 @@ pub fn advance_expeditions(world: &mut World) {
     ) else {
         return;
     };
-    if tick.0 % 15 != 0 || clock.day == 0 || cycle.day_length_s <= 0.0 {
+    if tick.0 % u64::from(TRIP_INTERVAL) != 0 || clock.day == 0 || cycle.day_length_s <= 0.0 {
         return;
     }
     let tick_now = tick.0;
@@ -1248,6 +1312,9 @@ pub fn advance_expeditions(world: &mut World) {
         })
         .map(|(name, spec)| (name.clone(), spec.clone()))
         .collect();
+    if world.get_resource::<Journeys>().is_some_and(|j| !j.records.is_empty()) {
+        ask_on_the_road(world);
+    }
     if active.is_empty() && open.is_empty() {
         return;
     }

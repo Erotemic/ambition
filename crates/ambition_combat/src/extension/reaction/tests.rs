@@ -67,6 +67,7 @@ fn app() -> App {
             EntryDescriptor {
                 replies: Vec::new(),
                 asks: Vec::new(),
+                queries: Vec::new(),
                 tables: Vec::new(),
                 params: Vec::new(),
                 key: "answer".into(),
@@ -83,6 +84,7 @@ fn app() -> App {
             EntryDescriptor {
                 replies: Vec::new(),
                 asks: Vec::new(),
+                queries: Vec::new(),
                 tables: Vec::new(),
                 params: Vec::new(),
                 key: "struck".into(),

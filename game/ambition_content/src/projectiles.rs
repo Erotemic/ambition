@@ -16,52 +16,52 @@ pub(super) fn register(app: &mut App) {
     ambition_platformer2d::extension::add_shipped_script(
         app,
         "game/ambition_content/rhai/lightning.rhai",
-        include_str!("../rhai/lightning.rhai"),
+        include_str!("../rhai/lightning.rhai"), &[],
     );
     ambition_platformer2d::extension::add_shipped_script(
         app,
         "game/ambition_content/rhai/shuriken.rhai",
-        include_str!("../rhai/shuriken.rhai"),
+        include_str!("../rhai/shuriken.rhai"), &[],
     );
     ambition_platformer2d::extension::add_shipped_script(
         app,
         "game/ambition_content/rhai/bossofthegame.rhai",
-        include_str!("../rhai/bossofthegame.rhai"),
+        include_str!("../rhai/bossofthegame.rhai"), &[],
     );
     ambition_platformer2d::extension::add_shipped_script(
         app,
         "game/ambition_content/rhai/boss_stage_pyro.rhai",
-        include_str!("../rhai/boss_stage_pyro.rhai"),
+        include_str!("../rhai/boss_stage_pyro.rhai"), &[],
     );
     ambition_platformer2d::extension::add_shipped_script(
         app,
         "game/ambition_content/rhai/boss_stage_feedback.rhai",
-        include_str!("../rhai/boss_stage_feedback.rhai"),
+        include_str!("../rhai/boss_stage_feedback.rhai"), &[],
     );
     ambition_platformer2d::extension::add_shipped_script(
         app,
         "game/ambition_content/rhai/marshal_gallus.rhai",
-        include_str!("../rhai/marshal_gallus.rhai"),
+        include_str!("../rhai/marshal_gallus.rhai"), &[],
     );
     ambition_platformer2d::extension::add_shipped_script(
         app,
         "game/ambition_content/rhai/mother_lode.rhai",
-        include_str!("../rhai/mother_lode.rhai"),
+        include_str!("../rhai/mother_lode.rhai"), &[],
     );
     ambition_platformer2d::extension::add_shipped_script(
         app,
         "game/ambition_content/rhai/great_puppy_slug.rhai",
-        include_str!("../rhai/great_puppy_slug.rhai"),
+        include_str!("../rhai/great_puppy_slug.rhai"), &[],
     );
     ambition_platformer2d::extension::add_shipped_script(
         app,
         "game/ambition_content/rhai/barrow_king.rhai",
-        include_str!("../rhai/barrow_king.rhai"),
+        include_str!("../rhai/barrow_king.rhai"), &[],
     );
     ambition_platformer2d::extension::add_shipped_script(
         app,
         "game/ambition_content/rhai/overflow.rhai",
-        include_str!("../rhai/overflow.rhai"),
+        include_str!("../rhai/overflow.rhai"), &[],
     );
     let pack = crate::pack::select(app.world_mut());
     let looks = ambition_projectiles::content_schema::lowered_projectile_looks(&pack).cloned().unwrap_or_default();

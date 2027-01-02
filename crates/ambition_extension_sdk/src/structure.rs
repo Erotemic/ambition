@@ -393,7 +393,7 @@ macro_rules! port_record {
             fn shape() -> $crate::structure::Shape {
                 $crate::structure::Shape::Record(vec![$(
                     $crate::structure::FieldShape {
-                        name: stringify!($field),
+                        name: stringify!($field).trim_start_matches("r#"),
                         shape: <$crate::port_record!(@codec $fty $(, $codec)?) as $crate::structure::Field<$fty>>::shape(),
                         doc: concat!($($doc, "\n",)*),
                         default: $crate::port_record!(@default $fty, $crate::port_record!(@codec $fty $(, $codec)?) $(, $default)?),
@@ -416,18 +416,18 @@ macro_rules! port_record {
             fn to_script(v: &$ty) -> $crate::script::ScriptValue {
                 $crate::script::ScriptValue::Map(vec![$(
                     (
-                        stringify!($field).to_owned(),
+                        stringify!($field).trim_start_matches("r#").to_owned(),
                         <$crate::port_record!(@codec $fty $(, $codec)?) as $crate::structure::Field<$fty>>::to_script(&v.$field),
                     ),
                 )*])
             }
 
             fn from_script(v: &$crate::script::ScriptValue) -> Result<$ty, String> {
-                let fields = $crate::structure::record_fields(v, &[$(stringify!($field)),*])?;
+                let fields = $crate::structure::record_fields(v, &[$(stringify!($field).trim_start_matches("r#")),*])?;
                 Ok($ty {
-                    $($field: match fields.iter().find(|(k, _)| k == stringify!($field)) {
+                    $($field: match fields.iter().find(|(k, _)| k == stringify!($field).trim_start_matches("r#")) {
                         Some((_, value)) => <$crate::port_record!(@codec $fty $(, $codec)?) as $crate::structure::Field<$fty>>::from_script(value)
-                            .map_err(|e| format!("`{}`: {e}", stringify!($field)))?,
+                            .map_err(|e| format!("`{}`: {e}", stringify!($field).trim_start_matches("r#")))?,
                         None => $crate::port_record!(@missing $field $($default)?),
                     },)*
                 })
@@ -440,7 +440,7 @@ macro_rules! port_record {
     (@default $fty:ty, $codec:ty, $default:expr) => {
         Some(<$codec as $crate::structure::Field<$fty>>::to_script(&$default).literal())
     };
-    (@missing $field:ident) => { return Err(format!("`{}`: missing", stringify!($field))) };
+    (@missing $field:ident) => { return Err(format!("`{}`: missing", stringify!($field).trim_start_matches("r#"))) };
     (@missing $field:ident $default:expr) => { $default };
 }
 

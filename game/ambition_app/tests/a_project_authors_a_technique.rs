@@ -366,6 +366,7 @@ fn a_project_technique_keeps_last_good_code_then_reloads_and_leaves() {
     let original = source();
     let project = ScratchProject::new("reload", &original);
     let mut sim = project.sim(false);
+    ambition_platformer2d::dev_tools::apply_saved_edits(sim.world_mut(), true);
     ready(&mut sim);
     let generation = sim.world().resource::<ExtensionGeneration>().clone();
     project.edit("fn declare() { syntax error");
@@ -483,8 +484,8 @@ fn ignition_feedback_is_current_on_the_technique_press_and_release_cuts() {
     use ambition_platformer2d::vfx::ignition_leases::IgnitionLeases;
 
     let spec = source().replace(
-        r#"requests: ["spend_mana", "spawn_module_entity", "hud_value"], limit: 3"#,
-        r#"requests: ["spend_mana", "spawn_module_entity", "hud_value", "ignition"], limit: 4"#,
+        r#"requests: ["spend", "spawn_module_entity", "hud_value"], limit: 3"#,
+        r#"requests: ["spend", "spawn_module_entity", "hud_value", "ignition"], limit: 4"#,
     ).replace("    let c = this.state.charge;", r#"    let c = this.state.charge;
     let intensity = if this.trigger.released { 0.0 } else { 1.25 };
     this.requests.push(request("ignition", #{key: "charge", intensity: intensity}));"#);

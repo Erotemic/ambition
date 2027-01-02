@@ -353,109 +353,6 @@ impl Port for MoveEffectPort {
     }
 }
 
-/// The request port marker for a strike that follows its body.
-///
-/// Port card:
-///
-/// * **Operation** — put a damage box on the body the invocation ran for,
-///   `forward` from its centre (`x` along its facing, `y` toward its feet),
-///   which follows the body for `lifetime_s`. It is the body's own strike: the
-///   body is not hit, and its side decides whom the strike hurts. `knockback`
-///   is a share of the victim's feel-tuned launch. `hit_sound` is the cue a
-///   hit plays (`"player.slash"`); without one, the victim's own hurt sound
-///   plays. `launch` is where the hit throws, in the same axes as `forward`;
-///   without one, it throws away from the body.
-/// * **Owner** — `ambition_combat::extension::special`, which spawns it as a
-///   move's own volume (`strike::spawn_body_strike`).
-/// * **Scope** — the body the invocation ran for.
-/// * **Time** — `technique_execution`, this tick: the strike exists before
-///   this tick's hit resolution.
-/// * **Read model** — world units, in the body's own frame: a body in turned
-///   gravity strikes in its turned frame.
-pub struct BodyStrikePort;
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct BodyStrike {
-    pub forward: [f32; 2],
-    pub half_extent: [f32; 2],
-    pub damage: i32,
-    pub knockback: f32,
-    pub lifetime_s: f32,
-    pub hit_sound: Option<String>,
-    pub launch: Option<[f32; 2]>,
-}
-
-impl Port for BodyStrikePort {
-    const KEY: PortKey = PortKey::new("ambition.combat.body_strike", 2);
-    const ROLE: PortRole = PortRole::Request;
-    type Value = BodyStrike;
-
-    fn encode(v: &BodyStrike, out: &mut Vec<u8>) {
-        wire::put_vec2(out, v.forward);
-        wire::put_vec2(out, v.half_extent);
-        wire::put_i32(out, v.damage);
-        wire::put_f32(out, v.knockback);
-        wire::put_f32(out, v.lifetime_s);
-        wire::put_opt(out, v.hit_sound.as_deref(), wire::put_str);
-        wire::put_opt(out, v.launch, wire::put_vec2);
-    }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<BodyStrike, WireError> {
-        Ok(BodyStrike {
-            forward: r.vec2()?,
-            half_extent: r.vec2()?,
-            damage: r.i32()?,
-            knockback: r.f32()?,
-            lifetime_s: r.f32()?,
-            hit_sound: r.opt(|r| r.str().map(str::to_owned))?,
-            launch: r.opt(WireReader::vec2)?,
-        })
-    }
-}
-
-/// The request port marker for a sleep over an area around the body.
-///
-/// Port card:
-///
-/// * **Operation** — every other body of the invoking body's live room whose
-///   box meets the area falls asleep for at least `duration_s`: it cannot
-///   act until the time runs out or its own presses buy the time back (the
-///   game's mash rule). A body that already sleeps longer keeps its time, so
-///   two pulses do not add up to a sleep nobody wakes from. The area is
-///   `forward` from the body's centre (`x` along its facing, `y` toward its
-///   feet) with the half extents `half_extent`.
-/// * **Owner** — `ambition_combat::extension::special`, which writes
-///   `BodyCombat::sleep_timer`.
-/// * **Scope** — the body the invocation ran for. It never falls asleep.
-/// * **Time** — `technique_execution`, this tick: a body caught now cannot
-///   act from this tick.
-/// * **Read model** — world units, in the body's own frame: a body in turned
-///   gravity sings into its turned frame.
-pub struct SleepAreaPort;
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct SleepArea {
-    pub forward: [f32; 2],
-    pub half_extent: [f32; 2],
-    pub duration_s: f32,
-}
-
-impl Port for SleepAreaPort {
-    const KEY: PortKey = PortKey::new("ambition.combat.sleep_area", 1);
-    const ROLE: PortRole = PortRole::Request;
-    type Value = SleepArea;
-
-    fn encode(v: &SleepArea, out: &mut Vec<u8>) {
-        wire::put_vec2(out, v.forward);
-        wire::put_vec2(out, v.half_extent);
-        wire::put_f32(out, v.duration_s);
-    }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<SleepArea, WireError> {
-        Ok(SleepArea { forward: r.vec2()?, half_extent: r.vec2()?, duration_s: r.f32()? })
-    }
-}
-
 /// The request port marker for a strike that seizes the body it struck.
 ///
 /// Port card:
@@ -739,40 +636,6 @@ impl Port for ParryWindowPort {
 }
 ambition_extension_sdk::script_port!(ParryWindowPort);
 
-/// The observation port marker for the stick a fighter's move aimed with.
-///
-/// Port card:
-///
-/// * **Operation** — the stick direction the fighter's playing move latched
-///   (an aimed special): world space, as the screen shows it, not mirrored
-///   by facing. The live stick of an aimed special is neutral, because the
-///   move roots the body, so the latched one is the aim.
-/// * **Owner** — `ambition_combat::extension::special`.
-/// * **Scope** — the fighter.
-/// * **Time** — `technique_execution`.
-/// * **Absence** — never absent: `stick` is `None` when no playing move
-///   latched one.
-pub struct AimedStickPort;
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct AimedStick {
-    pub stick: Option<[f32; 2]>,
-}
-
-impl Port for AimedStickPort {
-    const KEY: PortKey = PortKey::new("ambition.fighter.aimed_stick", 1);
-    const ROLE: PortRole = PortRole::Observation;
-    type Value = AimedStick;
-
-    fn encode(v: &AimedStick, out: &mut Vec<u8>) {
-        wire::put_opt(out, v.stick, wire::put_vec2);
-    }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<AimedStick, WireError> {
-        Ok(AimedStick { stick: r.opt(WireReader::vec2)? })
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -788,16 +651,6 @@ mod tests {
 
     /// An aimed stick decodes to what was encoded.
     #[test]
-    fn an_aimed_stick_crosses_the_wire_unchanged() {
-        for stick in [None, Some([-0.5, 1.0])] {
-            let mut bytes = Vec::new();
-            AimedStickPort::encode(&AimedStick { stick }, &mut bytes);
-            assert_eq!(AimedStickPort::decode(&mut WireReader::new(&bytes)).unwrap(), AimedStick { stick });
-        }
-    }
-
-    /// A refill decodes to what was encoded.
-    #[test]
     fn a_refill_crosses_the_wire_unchanged() {
         let refill = RefillResource { resource: "smash.limit".into(), amount: 12.5 };
         let mut bytes = Vec::new();
@@ -805,18 +658,9 @@ mod tests {
         assert_eq!(RefillResourcePort::decode(&mut WireReader::new(&bytes)).unwrap(), refill);
     }
 
-    /// A sleep area decodes to what was encoded.
-    #[test]
-    fn a_sleep_area_crosses_the_wire_unchanged() {
-        let area = SleepArea { forward: [12.0, -3.0], half_extent: [70.0, 40.0], duration_s: 1.4 };
-        let mut bytes = Vec::new();
-        SleepAreaPort::encode(&area, &mut bytes);
-        assert_eq!(SleepAreaPort::decode(&mut WireReader::new(&bytes)).unwrap(), area);
-    }
-
     /// A special and a strike decode to what was encoded.
     #[test]
-    fn a_special_and_a_strike_cross_the_wire_unchanged() {
+    fn a_special_crosses_the_wire_unchanged() {
         let special = MoveEffect {
             position: [10.0, -4.0],
             facing: -1.0,
@@ -845,36 +689,6 @@ mod tests {
         assert_eq!(scripted.field("cloud").unwrap().text("tint"), Ok("red"));
         assert_eq!(Params::from_script(&scripted).unwrap(), special.params);
 
-        for hit_sound in [Some("player.slash".to_owned()), None] {
-            let strike = BodyStrike {
-                forward: [30.0, 0.0],
-                half_extent: [18.0, 12.0],
-                damage: 9,
-                knockback: 1.2,
-                lifetime_s: 0.15,
-                launch: hit_sound.is_some().then_some([-1.0, -0.4]),
-                hit_sound,
-            };
-            let mut bytes = Vec::new();
-            BodyStrikePort::encode(&strike, &mut bytes);
-            assert_eq!(BodyStrikePort::decode(&mut WireReader::new(&bytes)).unwrap(), strike);
-        }
-    }
-}
 
-/// The occurrence of the move that currently owns the body.
-pub struct PlayingMovePort;
-
-impl Port for PlayingMovePort {
-    const KEY: PortKey = PortKey::new("ambition.fighter.playing_move", 1);
-    const ROLE: PortRole = PortRole::Observation;
-    type Value = Option<u32>;
-
-    fn encode(value: &Self::Value, out: &mut Vec<u8>) {
-        wire::put_opt(out, *value, wire::put_u32);
-    }
-
-    fn decode(reader: &mut WireReader<'_>) -> Result<Self::Value, WireError> {
-        reader.opt(WireReader::u32)
     }
 }

@@ -7,7 +7,6 @@
 
 #[cfg(test)]
 mod tests {
-    use ambition_entity_catalog::{MoveSpec, WindowTag};
 
     const FIGHTER: &str = "npc_ramen_nujan";
 

@@ -18,7 +18,20 @@ use bevy::prelude::*;
 
 use ambition_world_port::*;
 
+mod commands;
+mod clock;
+mod defeats;
+mod blocks;
+
+/// Each key is a command domain. Its value names the provider that owns it.
+#[derive(Resource, Clone, Default)]
+pub struct CommandDomains(pub std::collections::BTreeMap<String, String>);
+
 pub fn install(app: &mut App) {
+    commands::install(app);
+    clock::install(app);
+    defeats::install(app);
+    blocks::install(app);
     #[cfg(feature = "ambition_breakables")]
     app.install_extension_observation::<RoomPropsPort>(
         ambition_extension_sdk::phases::BOSS_CONDUCT,
@@ -65,6 +78,15 @@ impl ambition_platformer2d_core::snapshot::SnapshotState for StoryBegun {
 }
 
 pub(crate) fn register_rollback_state(registrar: &mut impl ambition_platformer2d_core::snapshot::RollbackRegistrar) {
+    registrar.rollback_component_clone_probed::<blocks::Strikes>("ambition_platformer2d_runtime","script.contacts",blocks::Strikes::probe);
+    registrar.rollback_component_clone_probed::<blocks::Changes>("ambition_platformer2d_runtime","script.blocks",blocks::probe);
+    registrar.rollback_component_clone_probed::<clock::Visits>("ambition_platformer2d_runtime","script.visits",clock::Visits::probe);
+    registrar.rollback_component_clone_probed::<clock::EventClock>("ambition_platformer2d_runtime","script.clock",clock::EventClock::probe);
+    registrar.rollback_component_canonical::<defeats::Defeats>("ambition_platformer2d_runtime","script.defeats");
+    registrar.rollback_component_canonical::<defeats::Returned>("ambition_platformer2d_runtime","script.returned");
+    registrar.rollback_component_clone_probed::<commands::PendingCommands>(
+        "ambition_platformer2d_runtime", "script.pending_commands", commands::PendingCommands::probe,
+    );
     registrar.rollback_component_canonical::<StoryBegun>("ambition_platformer2d_runtime", "script.story_begun");
 }
 
@@ -274,8 +296,14 @@ fn lower_commands(world: &mut World) {
             .and_then(|_| world.resource::<CommandCatalog>().prepare_line(&submitted.value.line).map_err(|problem| problem.to_string()));
         match prepared {
             Ok(prepared) => {
-                world.write_message(RunAuthoredCommand::prepared(&prepared,
-                    AuthoredAsk::new("script", submitted.entry.to_string())).in_room(room).with_reply(dispatch.reply));
+                let mut request = RunAuthoredCommand::prepared(&prepared,
+                    AuthoredAsk::new("script", submitted.entry.to_string())).in_room(room).with_reply(dispatch.reply);
+                if !world.entity(submitted.scope).contains::<RoomInstanceRoot>() {
+                    request.caller = world.get::<SimId>(submitted.scope).cloned().map(|id|
+                        ambition_platformer2d_shared_tangle::lifecycle::LiveBodyId::new(id, room));
+                    request.seat = world.get::<DrivingParticipant>(submitted.scope).map(|driver| driver.0.0);
+                }
+                world.write_message(request);
             }
             Err(problem) => {
                 publish_action_result(world, dispatch.reply.as_ref(), ActionStage::Rejected, true,

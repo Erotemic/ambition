@@ -150,6 +150,7 @@ ambition_extension_sdk::port_record! {
 
 ambition_extension_sdk::port_record! {
     MountView {
+        id: Option<String>,
         /// World centre, in world units with +Y down.
         position: [f32; 2],
         /// World velocity, in world units per second.

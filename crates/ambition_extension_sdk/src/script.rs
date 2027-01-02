@@ -190,6 +190,7 @@ pub struct ScriptPortEntry {
     /// The value a script wrote, checked and in its full form (defaults
     /// filled), or the error naming the field: what a backend calls where the
     /// script makes the request, so the error carries the script's position.
+    pub query: Option<fn(&ScriptValue) -> Result<Vec<u8>, String>>,
     pub check: fn(&ScriptValue) -> Result<ScriptValue, String>,
     pub role: crate::PortRole,
     pub shape: Option<crate::structure::Shape>,
@@ -218,7 +219,25 @@ pub struct ScriptPorts {
     entries: Vec<ScriptPortEntry>,
 }
 
+/// A read with settings that stay fixed until the next module load.
+pub trait QueryPort: ScriptPort {
+    type Settings: crate::structure::Field<Self::Settings> + Send + Sync + 'static;
+    fn check_settings(settings: &Self::Settings) -> Result<(), String>;
+}
+
 impl ScriptPorts {
+    pub fn add_query<P: QueryPort>(&mut self, alias: &'static str) -> &mut Self {
+        use crate::structure::Field;
+        self.add::<P>(alias);
+        self.entries.last_mut().unwrap().query = Some(|value| {
+            let settings = P::Settings::from_script(value)?;
+            let mut bytes = Vec::new();
+            crate::structure::put(&settings, &mut bytes);
+            Ok(bytes)
+        });
+        self
+    }
+
     /// Make port `P` reachable as `alias`. A second alias or key is refused.
     pub fn add<P: ScriptPort>(&mut self, alias: &'static str) -> &mut Self {
         assert!(
@@ -233,6 +252,7 @@ impl ScriptPorts {
             observe: observe_of::<P>,
             submit: submit_of::<P>,
             check: check_of::<P>,
+            query: None,
             role: P::ROLE,
             shape: P::shape(),
         });

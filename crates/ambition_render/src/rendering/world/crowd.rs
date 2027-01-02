@@ -45,8 +45,9 @@ pub(super) fn spawn(
             let at = ae::Vec2::new(x + step * f32::from(i), y - height * 0.5);
             commands.spawn_session_scoped(scope, (
                 RoomVisual, WorldSprite, sprite, anchor, animator, CoveredTracks(hidden),
+                super::super::actors::BoundSpriteQuality::of(sheet),
                 ambition_characters::actor::PartDye { parts: crowd.dye_tracks.clone(), color: crowd.colors[color] },
-                Transform::from_translation(world_to_bevy(world, at, WORLD_Z_BLOCK - 0.1)),
+                Transform::from_translation(world_to_bevy(world, at, SCENERY_Z_FRONT + 0.03)),
             ));
             ordinal += 1;
         }

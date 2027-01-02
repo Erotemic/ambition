@@ -221,6 +221,26 @@ pub struct LocalSeatClaims {
 }
 
 impl LocalSeatClaims {
+    /// The saved device slot stays visible while the controller is absent.
+    pub fn claimed_slot(&self, channel: crate::ParticipantId) -> Option<usize> {
+        self.by_channel.get(&channel.slot()).map(PadMark::slot)
+    }
+
+    /// A free pad can recover a lost claim before it takes an empty seat.
+    pub fn next_claim(&self, claimable: &[crate::ParticipantId], order: &LocalDeviceOrder, claimer: Entity) -> Option<crate::ParticipantId> {
+        claimable
+            .iter()
+            .copied()
+            .find(|channel| {
+                self.pad_of(*channel, order).is_none()
+                    && self
+                        .by_channel
+                        .get(&channel.slot())
+                        .is_some_and(|mark| order.may_reclaim(claimer, mark))
+            })
+            .or_else(|| claimable.iter().copied().find(|channel| !self.is_claimed(*channel)))
+    }
+
     /// The connected controller that claimed `channel`, if one did and it is
     /// connected.
     pub fn pad_of(&self, channel: crate::participant::ParticipantId, order: &LocalDeviceOrder) -> Option<Entity> {

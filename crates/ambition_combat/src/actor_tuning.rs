@@ -226,12 +226,6 @@ mod flight_speed_tests {
     }
 }
 
-#[cfg(test)]
-mod authority_split_tests {
-    use super::*;
-
-}
-
 /// This body's contact threat is withdrawn this tick, whatever its authored
 /// `body_contact_damage` says.
 ///

@@ -16,10 +16,10 @@
 //! walls included.
 //!
 //! The module cannot see the walls. A wall right behind the foe stops the
-//! body short of the far side (`Destination::Along`), never inside the wall.
+//! body short of the far side (a transit along the line), never inside the wall.
 
 use ambition_combat_port::{
-    BodySound, BodySoundPort, Destination, Effect, EffectPort, Foe, FoesPort, ObserverSlow, ObserverSlowPort, Place,
+    BodySound, BodySoundPort, Effect, EffectPort, Foe, FoesPort, ObserverSlow, ObserverSlowPort, Where,
     SetVelocity, SetVelocityPort, TechniqueUse, TechniqueUsePort, Transit, TransitPort, Wielder,
 };
 use ambition_extension_sdk::{native_module, 
@@ -111,7 +111,7 @@ pub fn module() -> ModuleDescriptor {
 pub fn destination_of(user: &Wielder, foes: &[Foe], reach: f32) -> Option<Transit> {
     let dot = |a: [f32; 2], b: [f32; 2]| a[0] * b[0] + a[1] * b[1];
     let offset = |foe: &Foe| [foe.position[0] - user.position[0], foe.position[1] - user.position[1]];
-    // The nearest; the first of equals (the foes come in identity order).
+    // The nearest; the first of equals (ties use identity order).
     let nearest = foes
         .iter()
         .map(|foe| (foe, dot(offset(foe), offset(foe))))
@@ -123,7 +123,7 @@ pub fn destination_of(user: &Wielder, foes: &[Foe], reach: f32) -> Option<Transi
     let Some((foe, _)) = nearest else {
         let direction = crate::wielded::unit_or_zero(user.to_world(user.aim_local));
         return (direction != [0.0, 0.0])
-            .then_some(Transit { to: Destination::Along { direction, distance: FALLBACK_DISTANCE }, facing: None });
+            .then_some(Transit::along(direction, FALLBACK_DISTANCE, None));
     };
     let (side, down) = (user.frame_side, user.frame_down);
     let local = [dot(offset(foe), side), dot(offset(foe), down)];
@@ -138,7 +138,7 @@ pub fn destination_of(user: &Wielder, foes: &[Foe], reach: f32) -> Option<Transi
     let distance = dot(travel, travel).sqrt();
     let direction = crate::wielded::unit_or_zero(travel);
     (direction != [0.0, 0.0])
-        .then_some(Transit { to: Destination::Along { direction, distance }, facing: Some(-pass) })
+        .then_some(Transit::along(direction, distance, Some(-pass)))
 }
 
 /// The foe the stick picks among those in reach: the one nearest the
@@ -251,14 +251,14 @@ pub fn choose_tick_of(s: &mut Blinked, used: &TechniqueUse, foes: &[Foe], reach:
 fn blink_choose(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let used: TechniqueUse = inv.trigger::<TechniqueUsePort>()?.clone();
     let mut s = Blinked::load(inv)?;
-    let foes = if used.user.pressed || s.choosing { inv.observe::<FoesPort>()?.foes.clone() } else { Vec::new() };
-    let tick = choose_tick_of(&mut s, &used, &foes, LEVELS[2].1, inv.dt());
+    let foes = if used.user.pressed || s.choosing { inv.observe::<FoesPort>()?.as_slice() } else { &[] };
+    let tick = choose_tick_of(&mut s, &used, foes, LEVELS[2].1, inv.dt());
     s.store(inv)?;
     if tick.slow {
         inv.submit::<ObserverSlowPort>(ObserverSlow {})?;
     }
     if let Some(at) = tick.mark {
-        inv.submit::<EffectPort>(Effect { at: Place::World(at), fx: EFFECT.into(), scale: 0.2, angle: 0.0 })?;
+        inv.submit::<EffectPort>(Effect { at: Where::World(at), fx: EFFECT.into(), scale: 0.2, angle: 0.0 })?;
     }
     submit_blink(inv, tick)
 }
@@ -273,9 +273,9 @@ fn blink_far(inv: &mut Invocation<'_>) -> Result<(), Fault> {
 
 fn perform(inv: &mut Invocation<'_>, reach: f32) -> Result<(), Fault> {
     let used: TechniqueUse = inv.trigger::<TechniqueUsePort>()?.clone();
-    let foes = if used.user.pressed { inv.observe::<FoesPort>()?.foes.clone() } else { Vec::new() };
     let mut s = Blinked::load(inv)?;
-    let tick = blink_tick_of(&mut s, &used, &foes, reach, inv.dt());
+    let foes = if used.user.pressed { inv.observe::<FoesPort>()?.as_slice() } else { &[] };
+    let tick = blink_tick_of(&mut s, &used, foes, reach, inv.dt());
     s.store(inv)?;
     submit_blink(inv, tick)
 }
@@ -283,14 +283,14 @@ fn perform(inv: &mut Invocation<'_>, reach: f32) -> Result<(), Fault> {
 /// The arrival and the blink a tick asks for.
 fn submit_blink(inv: &mut Invocation<'_>, tick: BlinkTick) -> Result<(), Fault> {
     if tick.arrived {
-        inv.submit::<EffectPort>(Effect { at: Place::Body, fx: EFFECT.into(), scale: 0.5, angle: 0.0 })?;
+        inv.submit::<EffectPort>(Effect { at: Where::Body, fx: EFFECT.into(), scale: 0.5, angle: 0.0 })?;
     }
     if let Some(transit) = tick.transit {
         inv.submit::<TransitPort>(transit)?;
         // A blink takes the body's motion: it arrives still.
         inv.submit::<SetVelocityPort>(SetVelocity { velocity: [0.0, 0.0] })?;
-        inv.submit::<BodySoundPort>(BodySound { cue: SFX.into(), at: Place::Body })?;
-        inv.submit::<EffectPort>(Effect { at: Place::Body, fx: EFFECT.into(), scale: 0.35, angle: 0.0 })?;
+        inv.submit::<BodySoundPort>(BodySound { cue: SFX.into(), at: Where::Body })?;
+        inv.submit::<EffectPort>(Effect { at: Where::Body, fx: EFFECT.into(), scale: 0.35, angle: 0.0 })?;
     }
     Ok(())
 }
@@ -321,16 +321,14 @@ mod tests {
     }
 
     fn foe(x: f32, y: f32, size: [f32; 2]) -> Foe {
-        Foe { position: [x, y], size }
+        Foe { position: [x, y], size, ..Default::default() }
     }
 
     /// Where a transit along a line lands, with no wall.
     fn landing(user: &Wielder, transit: &Transit) -> [f32; 2] {
         match transit.to {
-            Destination::Along { direction, distance } => {
-                [user.position[0] + direction[0] * distance, user.position[1] + direction[1] * distance]
-            }
-            Destination::To(at) => at,
+            Where::Offset([x, y]) => [user.position[0] + x, user.position[1] + y],
+            _ => panic!("a blink must travel along an offset"),
         }
     }
 
@@ -350,12 +348,12 @@ mod tests {
         assert!((at[0] - (100.0 + 20.0 + 14.0 + CLEARANCE)).abs() < 1e-3, "past the foe's far edge: {at:?}");
         // The foe's feet are at -7 + 30 = 23; the body's centre 23 above them.
         assert!(at[1].abs() < 1e-3, "on the foe's footing: {at:?}");
-        assert_eq!(transit.facing, Some(-1.0), "facing back at the foe");
+        assert_eq!(transit.face, Some(-1.0), "facing back at the foe");
 
         // From the other side, the other way.
         let behind = destination_of(&me, &[foe(-90.0, 0.0, [28.0, 46.0])], 170.0).unwrap();
         assert!((landing(&me, &behind)[0] - (-90.0 - 14.0 - 14.0 - CLEARANCE)).abs() < 1e-3);
-        assert_eq!(behind.facing, Some(1.0));
+        assert_eq!(behind.face, Some(1.0));
     }
 
     /// The nearer of two foes is the one; a tie keeps the first.
@@ -377,7 +375,7 @@ mod tests {
         let far = [foe(260.0, 0.0, [28.0, 46.0])];
         let aimed = user(true, [0.0, -1.0]);
         let near = destination_of(&aimed, &far, LEVELS[0].1).unwrap();
-        assert_eq!(near, Transit { to: Destination::Along { direction: [0.0, -1.0], distance: FALLBACK_DISTANCE }, facing: None });
+        assert_eq!(near, Transit::along([0.0, -1.0], FALLBACK_DISTANCE, None));
         let reached = destination_of(&aimed, &far, LEVELS[1].1).unwrap();
         assert!(landing(&aimed, &reached)[0] > 260.0, "level 2 reaches it: {reached:?}");
         assert_eq!(destination_of(&user(true, [0.0, 0.0]), &far, LEVELS[0].1), None);

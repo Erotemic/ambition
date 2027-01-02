@@ -12,7 +12,16 @@ struct Worlds {
 }
 #[derive(serde::Deserialize)]
 struct World {
+    #[serde(default)]
+    id: String,
     file: String,
+    map_place: Option<MapPlace>,
+}
+
+#[derive(serde::Deserialize)]
+enum MapPlace {
+    Under(String),
+    In(String),
 }
 
 pub struct Selection {
@@ -54,7 +63,24 @@ pub fn select(
     let mut zones = BTreeSet::new();
     let mut closed = BTreeSet::new();
     let mut primary = None;
+    // A child can precede its parent in the manifest.
+    let mut omitted = BTreeSet::new();
+    if !slice.without_groups.is_empty() {
+        loop {
+            let count = omitted.len();
+            for world in &worlds.worlds {
+                let skip = match &world.map_place {
+                    Some(MapPlace::Under(group)) => slice.without_groups.contains(group),
+                    Some(MapPlace::In(parent)) => omitted.contains(parent),
+                    None => false,
+                };
+                if skip { omitted.insert(world.id.clone()); }
+            }
+            if omitted.len() == count { break; }
+        }
+    }
     for world in worlds.worlds {
+        if omitted.contains(&world.id) { continue; }
         let whole = slice.worlds.contains(&world.file);
         if !whole && slice.rooms.is_empty() {
             continue;

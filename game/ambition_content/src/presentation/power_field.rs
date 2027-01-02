@@ -70,7 +70,7 @@ pub(super) fn install(app: &mut App) {
     if app.get_sub_app(bevy::render::RenderApp).is_none() {
         return;
     }
-    app.add_systems(Update, attend_fields.in_set(ActorOverlaySet).in_set(BodyOwnedDrawableSync));
+    app.add_systems(Update, attend_fields.run_if(resource_exists::<CharacterCatalog>).in_set(ActorOverlaySet).in_set(BodyOwnedDrawableSync));
     bevy_system_sleep::sleep_until(app, &[], bevy_system_sleep::any::<With<PowerField>>(), |app| {
         app.add_systems(
             Update,
@@ -97,7 +97,7 @@ fn attend_fields(
     mut commands: Commands,
     time: ambition_time::PresentationTime,
     tuning: Option<Res<crate::tuning::AmbitionTuning>>,
-    catalog: Option<Res<CharacterCatalog>>,
+    catalog: Res<CharacterCatalog>,
     mut inherited: Local<HashMap<String, String>>,
     rooms: LiveRooms,
     mut bodies: Query<
@@ -108,15 +108,13 @@ fn attend_fields(
 ) {
     let Some(tuning) = tuning else { return };
     // A generated colour has its own target. Only the base sheet needs field data.
-    if tuning.is_changed() || catalog.as_ref().is_some_and(|c| c.is_changed()) {
+    if tuning.is_changed() || catalog.is_changed() {
         inherited.clear();
-        if let Some(catalog) = catalog {
-            for row in catalog.data().characters.values().filter(|row| row.generation.is_some()) {
-                let Some(base) = row.form_of.as_deref().and_then(|id| catalog.get(id)) else { continue };
-                let (Some(target), Some(source)) = (row.manifest_target(), base.manifest_target()) else { continue };
-                if tuning.0.power_fields.contains_key(source) && !tuning.0.power_fields.contains_key(target) {
-                    inherited.insert(target.to_owned(), source.to_owned());
-                }
+        for row in catalog.data().characters.values().filter(|row| row.generation.is_some()) {
+            let Some(base) = row.form_of.as_deref().and_then(|id| catalog.get(id)) else { continue };
+            let (Some(target), Some(source)) = (row.manifest_target(), base.manifest_target()) else { continue };
+            if tuning.0.power_fields.contains_key(source) && !tuning.0.power_fields.contains_key(target) {
+                inherited.insert(target.to_owned(), source.to_owned());
             }
         }
     }

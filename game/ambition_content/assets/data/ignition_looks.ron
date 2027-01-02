@@ -186,7 +186,11 @@
         "npc_fia": (look: Some("dragon_dash"), intensity: 1.0, during: [(row: "fia_dragon_dash", until: Some(11))]),
         "npc_fia_touched": (look: Some("dragon_dash_void"), intensity: 0.8, during: [(row: "fia_dragon_dash", until: Some(11))]),
         "npc_fia_partial_void": (look: Some("dragon_dash_void"), intensity: 1.0, during: [(row: "fia_dragon_dash", until: Some(11))]),
+        "npc_fia_partial_void_crimson": (look: Some("dragon_dash_void"), intensity: 1.0, during: [(row: "fia_dragon_dash", until: Some(11))]),
+        "npc_fia_partial_void_sapphire": (look: Some("dragon_dash_void"), intensity: 1.0, during: [(row: "fia_dragon_dash", until: Some(11))]),
         "npc_fia_void": (look: Some("dragon_dash_void"), intensity: 1.0, during: [(row: "fia_dragon_dash", until: Some(11))]),
+        "npc_fia_void_crimson": (look: Some("dragon_dash_void"), intensity: 1.0, during: [(row: "fia_dragon_dash", until: Some(11))]),
+        "npc_fia_void_sapphire": (look: Some("dragon_dash_void"), intensity: 1.0, during: [(row: "fia_dragon_dash", until: Some(11))]),
         "npc_fia_descent_void": (look: Some("dragon_dash_void"), intensity: 1.0, during: [(row: "fia_dragon_dash", until: Some(11))]),
         // Zorlack burns while he flies.
         "npc_ninja_shadow_oni_leader": (look: Some("oni_fire"), intensity: 1.0, during: [(row: "smoke_fold", until: None)]),

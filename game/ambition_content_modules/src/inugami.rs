@@ -56,16 +56,14 @@
 //! body box (the skull, the muzzle, the ruff and the jar), and carried into
 //! the world by [`Head`].
 
+use ambition_combat_port::{Strike, StrikePort, Where, Knockback, Shape};
 use ambition_boss_special_port::{
-    BossConduct, BossConductPort, BossGuard, BossGuardPort, BossVitals, BossVitalsPort, BossIntangible, BossIntangiblePort, BossScale, BossScalePort,
+    BossConduct, BossConductPort, BodyState, BodyStatePort, BossVitals, BossVitalsPort,
     BossStage, BossStagePort, BossSummon, BossSummonPort, ConductedPose, ConductedPosePort, DrawnRow, DrawnRowPort, Pose, Predecessor, SummonSide, Wear,
     WearPort, Wearer,
 };
 use ambition_combat_port::{
-    AttackMarkPort, BodySoundPort, BurstPort, CuePort, CameraShakePort, HeldDamageBox, HeldDamageBoxPort,
-    HeldRay, HeldRayPort, Effect, EffectPort, Lightning, LightningPort, Place, RidingHitbox, RidingHitboxPort,
-    RidingKnockback, Spot,
-};
+    AttackMarkPort, BodySoundPort, BurstPort, CuePort, CameraShakePort, HeldRay, HeldRayPort, Effect, EffectPort, Lightning, LightningPort, };
 use crate::conduct_kit::{LivePart, ease, ease_out, play, burst, shake};
 use crate::cues::{self, cue, cue_toward};
 use ambition_extension_sdk::{native_module, 
@@ -591,16 +589,13 @@ pub fn module() -> ModuleDescriptor {
                 CuePort::KEY,
                 AttackMarkPort::KEY,
                 CameraShakePort::KEY,
-                RidingHitboxPort::KEY,
-                HeldDamageBoxPort::KEY,
+                StrikePort::KEY,
                 HeldRayPort::KEY,
                 LightningPort::KEY,
                 EffectPort::KEY,
                 BodySoundPort::KEY,
-                BossGuardPort::KEY,
+                BodyStatePort::KEY,
                 BossVitalsPort::KEY,
-                BossIntangiblePort::KEY,
-                BossScalePort::KEY,
                 BossStagePort::KEY,
                 BossSummonPort::KEY,
                 WearPort::KEY,
@@ -692,16 +687,12 @@ fn riding(
     life: f32,
     name: &str,
 ) -> Result<(), Fault> {
-    inv.submit::<RidingHitboxPort>(RidingHitbox {
-        offset: Vec2::new(centre.x * side, centre.y).into(),
-        half_extent: half.into(),
-        circle_radius: circle,
-        damage,
-        knockback: RidingKnockback::FeelScale(knockback),
-        launch_dir: None,
-        lifetime_s: life,
-        name: name.into(),
-        follows_owner: true,
+    inv.submit::<StrikePort>(Strike {
+        name: Some(name.into()),
+        shown_by_body: true,
+        knockback: Knockback::Feel(knockback),
+        seconds: life,
+        ..Strike::new(Where::Offset(Vec2::new(centre.x * side, centre.y).into()), circle.map_or_else(|| Shape::from_half_extent(half.into()), Shape::Circle), damage)
     })
 }
 
@@ -713,11 +704,11 @@ fn bolt_down(inv: &mut Invocation<'_>, slot: u32, generation: u32, x: f32, floor
 }
 
 fn bolt_down_with_launch(inv: &mut Invocation<'_>, slot: u32, generation: u32, x: f32, floor: f32, high: f32, life: f32,
-    launch_dir: Option<ambition_combat_port::LaunchDirection>) -> Result<(), Fault> {
+    launch_dir: Option<ambition_combat_port::Launch>) -> Result<(), Fault> {
     inv.submit::<HeldRayPort>(HeldRay {
         slot,
         generation,
-        from: Spot::World([x, floor - high]),
+        from: Where::World([x, floor - high]),
         toward: [0.0, 1.0],
         reach: high + 8.0,
         width: BOLT_WIDTH,
@@ -827,8 +818,8 @@ fn warn(inv: &mut Invocation<'_>, c: &Conductor, h: Head, height: f32, hall: Hal
 fn arc(inv: &mut Invocation<'_>, key: &str, from: Vec2, to: Vec2, hold: f32) -> Result<(), Fault> {
     inv.submit::<LightningPort>(Lightning {
         key: key.into(),
-        from: Spot::World(from.into()),
-        to: Spot::World(to.into()),
+        from: Where::World(from.into()),
+        to: Where::World(to.into()),
         look: "spark_gap".into(),
         glow: None,
         hold_s: hold,
@@ -841,7 +832,7 @@ impl Conductor {
     /// it (`ambition.boss.intangible`); fighting or fallen, they do.
     fn done(self, inv: &mut Invocation<'_>) -> Result<(), Fault> {
         let on = self.dead_for.is_none() && (self.warded || self.run.is_some());
-        inv.submit::<BossIntangiblePort>(BossIntangible { on })?;
+        inv.submit::<BodyStatePort>(BodyState { passes_walls: Some(on), ..Default::default() })?;
         self.store(inv)
     }
 }
@@ -851,7 +842,7 @@ impl Conductor {
 fn set_scale(c: &mut Conductor, inv: &mut Invocation<'_>, scale: f32) -> Result<(), Fault> {
     if (c.scale - scale).abs() > 1e-4 {
         c.scale = scale;
-        inv.submit::<BossScalePort>(BossScale { scale })?;
+        inv.submit::<BodyStatePort>(BodyState { scale: Some(scale), ..Default::default() })?;
     }
     Ok(())
 }
@@ -936,7 +927,7 @@ const EMBER: [f32; 4] = [1.0, 0.62, 0.2, 1.0];
 /// Her seal's ring round the head at `at`, a little wider than its box.
 fn seal_ring(inv: &mut Invocation<'_>, fx: &str, at: Vec2, half: Vec2) -> Result<(), Fault> {
     let scale = 2.0 * half.max_element() * SEAL_ROOM / (FX_WORLD * SEAL_RING);
-    inv.submit::<EffectPort>(Effect { at: Place::World(at.into()), fx: fx.into(), scale, angle: 0.0 })
+    inv.submit::<EffectPort>(Effect { at: Where::World(at.into()), fx: fx.into(), scale, angle: 0.0 })
 }
 
 /// Where she comes for its finish, across: clear of the head at `it` (`half`
@@ -1411,7 +1402,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                 // Its ward kindles round it: the blue fire that makes you run.
                 c.warded = true;
                 c.ward_t = Some(0.0);
-                inv.submit::<BossGuardPort>(BossGuard { guarded: true })?;
+                inv.submit::<BodyStatePort>(BodyState { guarded: Some(true), ..Default::default() })?;
                 play(inv, SFX_CATCH, at)?;
             }
         }
@@ -1488,16 +1479,13 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             let gap = c.run_you - c.run_head - half.x;
             if c.set_off && c.bitten.is_none() && gap < chase::BITE_NEAR {
                 c.bitten = Some(0.0);
-                inv.submit::<RidingHitboxPort>(RidingHitbox {
-                    offset: (offset * if across { forward.x.signum() } else { 1.0 }).into(),
-                    half_extent: jaws.into(),
-                    circle_radius: None,
-                    damage: BITE_DAMAGE,
-                    knockback: RidingKnockback::LaunchSpeed { base: 420.0, growth: None },
-                    launch_dir: Some(ambition_combat_port::LaunchDirection::World(chase::escape_launch(forward).into())),
-                    lifetime_s: RUN_SNAP_S,
-                    name: "Inugami ghost fire".into(),
-                    follows_owner: true,
+                inv.submit::<StrikePort>(Strike {
+                    name: Some("Inugami ghost fire".into()),
+                    shown_by_body: true,
+                    knockback: Knockback::Speed { speed: 420.0, growth: None },
+                    launch: ambition_combat_port::Launch::World(chase::escape_launch(forward).into()),
+                    seconds: RUN_SNAP_S,
+                    ..Strike::new(Where::Offset((offset * if across { forward.x.signum() } else { 1.0 }).into()), Shape::from_half_extent(jaws.into()), BITE_DAMAGE)
                 })?;
                 play(inv, SFX_DART, at)?;
                 play(inv, SFX_BITE, at)?;
@@ -1507,16 +1495,12 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             // its middle, behind its face, where no runner is.
             if c.set_off && c.ticks % SMASH_TICKS == 0 {
                 let across = forward.x.abs() > 0.7;
-                inv.submit::<RidingHitboxPort>(RidingHitbox {
-                    offset: [0.0, 0.0],
-                    half_extent: if across { [SMASH_HALF, half.y + SMASH_OVER] } else { [half.x, SMASH_HALF] },
-                    circle_radius: None,
-                    damage: BITE_DAMAGE,
-                    knockback: RidingKnockback::FeelScale(1.0),
-                    launch_dir: None,
-                    lifetime_s: SMASH_TICKS as f32 * dt,
-                    name: "Inugami through stone".into(),
-                    follows_owner: true,
+                inv.submit::<StrikePort>(Strike {
+                    name: Some("Inugami through stone".into()),
+                    shown_by_body: true,
+                    knockback: Knockback::Feel(1.0),
+                    seconds: SMASH_TICKS as f32 * dt,
+                    ..Strike::new(Where::Offset([0.0, 0.0]), Shape::from_half_extent(if across { [SMASH_HALF, half.y + SMASH_OVER] } else { [half.x, SMASH_HALF] }), BITE_DAMAGE)
                 })?;
             }
             // Lightning strikes the way ahead on the stretches that are its
@@ -1545,7 +1529,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                         shake(inv, SHAKE_HOWL)?;
                     }
                     bolt_down_with_launch(inv, SLOT_RUN_BOLT, c.bolt_generation, c.run_bolt_x, c.run_bolt_floor, RUN_BOLT_HIGH, RUN_BOLT_TELL_S + BOLT_S - b,
-                        Some(ambition_combat_port::LaunchDirection::World(chase::escape_launch(forward).into())))?;
+                        Some(ambition_combat_port::Launch::World(chase::escape_launch(forward).into())))?;
                 }
                 c.run_bolt = if b >= RUN_BOLT_TELL_S + BOLT_S { None } else { Some(b) };
             }
@@ -1588,7 +1572,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             // The ward breaks: its blows land from here, and her talismans
             // stay on it to say so.
             c.warded = false;
-            inv.submit::<BossGuardPort>(BossGuard { guarded: false })?;
+            inv.submit::<BodyStatePort>(BodyState { guarded: Some(false), ..Default::default() })?;
             inv.submit::<WearPort>(Wear { who: Wearer::Boss, gear: SEALED.into(), on: true })?;
             play(inv, SFX_WARD_BREAK, at)?;
             play(inv, SFX_GUTTER, at)?;
@@ -1621,7 +1605,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             c.slack = None;
             c.from_x = at.x;
             c.from_y = at.y;
-            inv.submit::<BossGuardPort>(BossGuard { guarded: true })?;
+            inv.submit::<BodyStatePort>(BodyState { guarded: Some(true), ..Default::default() })?;
             play(inv, howl_cue(c.scale), at)?;
             play(inv, SFX_CATCH, at)?;
             burst(inv, at, 60, 420.0, WARD_FIRE, "spark")?;
@@ -1668,7 +1652,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             c.exposed = true;
             c.sealed = Some(0.0);
             seal_ring(inv, SEAL_WRAP.0, pos, half)?;
-            inv.submit::<BossGuardPort>(BossGuard { guarded: false })?;
+            inv.submit::<BodyStatePort>(BodyState { guarded: Some(false), ..Default::default() })?;
             inv.submit::<BossVitalsPort>(BossVitals { floor: 0, take: 0 })?;
             inv.submit::<WearPort>(Wear { who: Wearer::Boss, gear: SEALED.into(), on: true })?;
             play(inv, SFX_WARD_BREAK, pos)?;
@@ -1890,14 +1874,12 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                     }
                     burst(inv, tip, 3, 160.0, FIRE_CORE, "spark")?;
                 }
-                inv.submit::<HeldDamageBoxPort>(HeldDamageBox {
-                    slot: SLOT_LEASH,
+                inv.submit::<StrikePort>(Strike {
+                    knockback: Knockback::Feel(LEASH_KNOCKBACK),
+                    slot: Some(SLOT_LEASH),
                     generation: c.box_generation,
-                    center: tip.into(),
-                    half_extent: (LEASH_TIP_HALF * c.scale).into(),
-                    damage: LEASH_DAMAGE,
-                    knockback: LEASH_KNOCKBACK,
-                    lifetime_s: part.dur + 0.1,
+                    seconds: part.dur + 0.1,
+                    ..Strike::new(Where::World(tip.into()), Shape::from_half_extent((LEASH_TIP_HALF * c.scale).into()), LEASH_DAMAGE)
                 })?;
             }
             Move::Howl if onset => {
@@ -1955,14 +1937,12 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             cue(inv, cues::GROUND_WAVE, Vec2::new(x, c.shock_floor - 8.0), 0.9)?;
             burst(inv, Vec2::new(x, c.shock_floor - 8.0), 2, 160.0, FIRE, "spark")?;
         }
-        inv.submit::<HeldDamageBoxPort>(HeldDamageBox {
-            slot,
+        inv.submit::<StrikePort>(Strike {
+            knockback: Knockback::Feel(SHOCK_KNOCKBACK),
+            slot: Some(slot),
             generation: c.box_generation,
-            center: [x, c.shock_floor - SHOCK_HALF.y],
-            half_extent: SHOCK_HALF.into(),
-            damage: SHOCK_DAMAGE,
-            knockback: SHOCK_KNOCKBACK,
-            lifetime_s: SHOCK_LIFETIME_S,
+            seconds: SHOCK_LIFETIME_S,
+            ..Strike::new(Where::World([x, c.shock_floor - SHOCK_HALF.y]), Shape::from_half_extent(SHOCK_HALF.into()), SHOCK_DAMAGE)
         })?;
     }
 

@@ -143,8 +143,8 @@ fn declare() {
               trigger: #{ port: "boss_conduct", selector: "bossofthegame" },
               reads: ["mount", "boss_roster"],
               writes: ["bossofthegame.beat", "bossofthegame.show", "bossofthegame.cut"],
-              requests: ["conducted_pose", "drawn_row", "lightning", "held_damage_box", "burst", "effect",
-                         "sound", "camera_shake", "speech_bubble", "boss_summon", "perform_summon", "boss_guard"], limit: 48 },
+              requests: ["conducted_pose", "drawn_row", "lightning", "strike", "burst", "effect",
+                         "sound", "camera_shake", "speech_bubble", "boss_summon", "perform_summon", "body_state"], limit: 48 },
            #{ key: "solo", phase: "technique_execution",
               trigger: #{ port: "boss_special", selector: "boss_solo" },
               writes: ["bossofthegame.solo", "bossofthegame.show"],
@@ -175,7 +175,7 @@ fn smooth(t) {
 
 // A line of light, for this tick.
 fn line(key, from, to, glow) {
-    request("lightning", #{ key: key, from: #{ world: from }, to: #{ world: to }, glow: glow, look: "force", hold_s: 0.05 })
+    request("lightning", #{ key: key, from: from, to: to, glow: glow, look: "force", hold_s: 0.05 })
 }
 
 fn sound(cue, at) {
@@ -353,7 +353,7 @@ fn conduct() {
         show.nerve_left = show.nerve;
         this.requests.push(request("speech_bubble", #{ at: [at[0], at[1] - boss.size[1] * 0.5 - 14.0], text: "Again! From the top!" }));
     }
-    this.requests.push(request("boss_guard", #{ guarded: last && !flubs }));
+    this.requests.push(request("body_state", #{ guarded: last && !flubs }));
 
     // The knee slide: from one shoulder to the other.
     let slides = key == "boss_knee_slide" && !flubs;

@@ -354,6 +354,7 @@ pub fn mount_of(world: &World, scope: Entity) -> Option<ambition_boss_special_po
         })
         .unwrap_or_default();
     Some(MountView {
+        id: world.get::<ambition_platformer2d_shared_tangle::sim_id::SimId>(mount).map(|id| id.as_str().to_owned()),
         position: [kin.pos.x, kin.pos.y],
         velocity: [kin.vel.x, kin.vel.y],
         size: [kin.size().x, kin.size().y],
@@ -759,248 +760,6 @@ pub fn pass_limb_blows(
     }
 }
 
-/// The `ambition.boss.mount_launch` requests of this tick, for [`launch_mounts`].
-pub fn drain_mount_launches(
-    mut outbox: ResMut<ExtensionOutbox>,
-) -> Vec<ambition_extension_host::Submitted<ambition_boss_special_port::MountLaunch>> {
-    outbox.drain::<ambition_boss_special_port::MountLaunchPort>(&BOSS_CONDUCT)
-}
-
-/// Lower `ambition.boss.mount_launch`: stage a launch of the mount the boss
-/// rides; the body step spends it.
-pub fn launch_mounts(
-    In(requests): In<Vec<ambition_extension_host::Submitted<ambition_boss_special_port::MountLaunch>>>,
-    hosts: ConductedHosts,
-    mut flights: Query<&mut ae::BodyFlightState>,
-) {
-    for submitted in requests {
-        let launch = submitted.value;
-        let Some(Ok(mut flight)) = hosts.of(submitted.scope).map(|host| flights.get_mut(host)) else {
-            warn!(
-                "extension entry {} asked to launch the mount of {:?}, which conducts no body that can fly; refused",
-                submitted.entry, submitted.scope
-            );
-            continue;
-        };
-        flight.stage_launch(ae::Vec2::from(launch.velocity), launch.flinchless, Default::default());
-    }
-}
-
-/// The `ambition.boss.mount_walk` requests of this tick, for [`walk_mounts`].
-pub fn drain_mount_walks(
-    mut outbox: ResMut<ExtensionOutbox>,
-) -> Vec<ambition_extension_host::Submitted<ambition_boss_special_port::MountWalk>> {
-    outbox.drain::<ambition_boss_special_port::MountWalkPort>(&BOSS_CONDUCT)
-}
-
-/// How near its mark a walked mount stops (world units).
-const MOUNT_WALK_ARRIVED: f32 = 6.0;
-
-/// The mount's walk was asked for by its rider's script
-/// (`ambition.boss.mount_walk`): it lasts while some body rides that mount.
-/// The authority is the ride ASSOCIATION (`RidingOn`), not an active saddle:
-/// a defeated rider keeps `RidingOn` for its finale and still conducts the
-/// walk, while a true dismount removes it (TR1).
-#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct ScriptedMountWalk;
-
-/// End each scripted mount walk whose ride association ended: no body's
-/// `RidingOn` names the mount any more. Before the control gate, so a walk
-/// whose rider got off moves the mount no further, and a later rider steers
-/// it. Bodies a room replay hides are not visited, so another room's walk is
-/// left alone.
-pub fn retire_mount_walks_without_a_rider(
-    walked: Query<Entity, With<ScriptedMountWalk>>,
-    hosts: ConductedHosts,
-    mut commands: Commands,
-) {
-    for mount in &walked {
-        if hosts.is_conducted(mount) {
-            continue;
-        }
-        commands
-            .entity(mount)
-            .remove::<(ambition_characters::control::CommandedMove, ScriptedMountWalk)>();
-    }
-}
-
-/// Lower `ambition.boss.mount_walk`: walk the mount the boss rides to its mark
-/// (`CommandedMove`), or stop it. Its rider does not steer it while it walks
-/// (`ambition_mount::steer_mount_from_rider`).
-pub fn walk_mounts(
-    In(requests): In<Vec<ambition_extension_host::Submitted<ambition_boss_special_port::MountWalk>>>,
-    hosts: ConductedHosts,
-    mounts: Query<(&ae::BodyKinematics, Option<&ambition_characters::control::CommandedMove>)>,
-    mut commands: Commands,
-) {
-    for submitted in requests {
-        let walk = submitted.value;
-        let Some((mount, (kin, walking))) =
-            hosts.of(submitted.scope).and_then(|host| mounts.get(host).ok().map(|m| (host, m)))
-        else {
-            warn!(
-                "extension entry {} asked to walk the mount of {:?}, which conducts no body; refused",
-                submitted.entry, submitted.scope
-            );
-            continue;
-        };
-        if walk.speed <= 0.0 {
-            if walking.is_some() {
-                commands.entity(mount).remove::<(ambition_characters::control::CommandedMove, ScriptedMountWalk)>();
-            }
-            continue;
-        }
-        let wanted = ambition_characters::control::CommandedMove {
-            target: ae::Vec2::new(walk.to_x, kin.pos.y),
-            speed: walk.speed,
-            arrive_tolerance: MOUNT_WALK_ARRIVED,
-        };
-        // The mark is on the floor under it: a walk to the same x is the same
-        // walk, and is not written again.
-        if walking.is_none_or(|w| w.target.x != wanted.target.x || w.speed != wanted.speed) {
-            commands.entity(mount).insert((wanted, ScriptedMountWalk));
-        }
-    }
-}
-
-/// The `ambition.boss.walk` requests of this tick, for [`walk_bosses`].
-pub fn drain_boss_walks(
-    mut outbox: ResMut<ExtensionOutbox>,
-) -> Vec<ambition_extension_host::Submitted<ambition_boss_special_port::MountWalk>> {
-    outbox.drain::<ambition_boss_special_port::BossWalkPort>(&BOSS_CONDUCT)
-}
-
-/// Lower `ambition.boss.walk`: walk the boss to its mark (`CommandedMove`),
-/// or stop it. Its body step moves it, so it goes through a portal it walks
-/// into.
-pub fn walk_bosses(
-    In(requests): In<Vec<ambition_extension_host::Submitted<ambition_boss_special_port::MountWalk>>>,
-    bosses: Query<(&ae::BodyKinematics, Option<&ambition_characters::control::CommandedMove>), With<BossConfig>>,
-    mut commands: Commands,
-) {
-    for submitted in requests {
-        let walk = submitted.value;
-        let Ok((kin, walking)) = bosses.get(submitted.scope) else {
-            warn!("extension entry {} asked to walk {:?}, which is not a boss; refused", submitted.entry, submitted.scope);
-            continue;
-        };
-        if walk.speed <= 0.0 {
-            if walking.is_some() {
-                commands.entity(submitted.scope).remove::<ambition_characters::control::CommandedMove>();
-            }
-            continue;
-        }
-        let wanted = ambition_characters::control::CommandedMove {
-            target: ae::Vec2::new(walk.to_x, kin.pos.y),
-            speed: walk.speed,
-            arrive_tolerance: MOUNT_WALK_ARRIVED,
-        };
-        if walking.is_none_or(|w| w.target.x != wanted.target.x || w.speed != wanted.speed) {
-            commands.entity(submitted.scope).insert(wanted);
-        }
-    }
-}
-
-/// The `ambition.boss.drive` requests of this tick, for [`drive_bosses`].
-pub fn drain_boss_drives(
-    mut outbox: ResMut<ExtensionOutbox>,
-) -> Vec<ambition_extension_host::Submitted<ambition_boss_special_port::BossDrive>> {
-    outbox.drain::<ambition_boss_special_port::BossDrivePort>(&BOSS_CONDUCT)
-}
-
-/// Lower `ambition.boss.drive`: hold the boss's velocity
-/// (`CommandedVelocity`), or give the body back to its pattern. Its body step
-/// moves it, so it goes through a portal it drives into. A drive the boss
-/// already holds is changed in place.
-pub fn drive_bosses(
-    In(requests): In<Vec<ambition_extension_host::Submitted<ambition_boss_special_port::BossDrive>>>,
-    mut bosses: Query<(
-        Option<&mut ambition_characters::control::CommandedVelocity>,
-        Has<ambition_mount::Mounted>,
-    ), With<BossConfig>>,
-    mut commands: Commands,
-) {
-    for submitted in requests {
-        let Ok((held, mounted)) = bosses.get_mut(submitted.scope) else {
-            warn!("extension entry {} asked to drive {:?}, which is not a boss; refused", submitted.entry, submitted.scope);
-            continue;
-        };
-        match (submitted.value.velocity, held) {
-            (Some(v), Some(mut held)) => {
-                let velocity = ae::Vec2::from(v);
-                if held.velocity != velocity {
-                    held.velocity = velocity;
-                }
-            }
-            (Some(v), None) => {
-                if mounted {
-                    ae::release_pose_hold(&mut commands, submitted.scope, ae::PoseHold::Ride);
-                }
-                commands
-                    .entity(submitted.scope)
-                    .try_insert(ambition_characters::control::CommandedVelocity { velocity: ae::Vec2::from(v) });
-            }
-            (None, Some(_)) => end_drive(&mut commands, submitted.scope, mounted),
-            (None, None) => {}
-        }
-    }
-}
-
-/// End the drive of each boss that no admitted entry conducts any more (its
-/// module was reloaded without the entry, or unloaded): nobody is left to
-/// change the velocity, so the body goes back to its pattern.
-pub fn retire_drives_without_a_conductor(
-    admitted: Option<Res<AdmittedExtensions>>,
-    driven: Query<
-        (Entity, &BossConfig, Has<ambition_mount::Mounted>),
-        With<ambition_characters::control::CommandedVelocity>,
-    >,
-    mut commands: Commands,
-) {
-    for (boss, config, mounted) in &driven {
-        if admitted.as_ref().is_some_and(|admitted| admitted.0.wants(&BossConductPort::KEY, &config.behavior.id)) {
-            continue;
-        }
-        end_drive(&mut commands, boss, mounted);
-    }
-}
-
-fn end_drive(commands: &mut Commands, boss: Entity, mounted: bool) {
-    commands.entity(boss).try_remove::<ambition_characters::control::CommandedVelocity>();
-    if mounted {
-        ae::claim_pose_hold(commands, boss, ae::PoseHold::Ride);
-    }
-}
-
-/// The `ambition.boss.foe_launch` requests of this tick, for [`launch_foes`].
-pub fn drain_foe_launches(
-    mut outbox: ResMut<ExtensionOutbox>,
-) -> Vec<ambition_extension_host::Submitted<ambition_boss_special_port::FoeLaunch>> {
-    outbox.drain::<ambition_boss_special_port::FoeLaunchPort>(&BOSS_CONDUCT)
-}
-
-/// Lower `ambition.boss.foe_launch`: stage a launch of the body the boss
-/// targets; the body step spends it.
-pub fn launch_foes(
-    In(requests): In<Vec<ambition_extension_host::Submitted<ambition_boss_special_port::FoeLaunch>>>,
-    targets: Query<&ambition_combat::components::ActorTarget>,
-    mut flights: Query<&mut ae::BodyFlightState>,
-) {
-    for submitted in requests {
-        let launch = submitted.value;
-        let Some(Ok(mut flight)) =
-            targets.get(submitted.scope).ok().and_then(|target| target.entity).map(|body| flights.get_mut(body))
-        else {
-            warn!(
-                "extension entry {} asked to launch the target of {:?}, which has no target that can be launched; refused",
-                submitted.entry, submitted.scope
-            );
-            continue;
-        };
-        flight.stage_launch(ae::Vec2::from(launch.velocity), launch.flinchless, Default::default());
-    }
-}
-
 use ambition_platformer2d_shared_tangle::body::PassesSolids;
 
 /// Lower `ambition.boss.conducted_pose`: hold the boss's pose, or release it;
@@ -1065,30 +824,47 @@ pub fn lower_conducted_poses(
     }
 }
 
-/// Lower `ambition.boss.intangible` into the body fact the movement kernel
-/// and the pose admission read: a spirit in a chase passes through stone.
-pub fn lower_boss_intangibles(
+pub fn lower_body_state<L: ambition_extension_host::LowersIn>(
     mut outbox: ResMut<ExtensionOutbox>,
-    bosses: Query<Has<PassesSolids>, With<BossConfig>>,
     mut commands: Commands,
+    bodies: Query<(), With<ae::BodyKinematics>>,
+    mut bosses: Query<crate::BossClusterQueryData>,
+    sprite_content: Option<Res<ambition_sprite_sheet::SpriteContent>>,
+    catalog: crate::SessionBosses,
 ) {
-    for submitted in outbox.drain::<ambition_boss_special_port::BossIntangiblePort>(&ambition_extension_sdk::phases::BOSS_CONDUCT) {
-        let Ok(has) = bosses.get(submitted.scope) else { continue };
-        match (submitted.value.on, has) {
-            (true, false) => { commands.entity(submitted.scope).try_insert(PassesSolids); }
-            (false, true) => { commands.entity(submitted.scope).try_remove::<PassesSolids>(); }
-            _ => {}
+    for request in outbox.drain::<ambition_boss_special_port::BodyStatePort>(&L::PHASE) {
+        let state = request.value;
+        let body = request.scope;
+        if !bodies.contains(body) {
+            warn!("{}: body_state needs a body", request.entry);
+            continue;
         }
-    }
-}
-
-/// Lower `ambition.boss.guard` into the boss's `BossEncounter::guarded`.
-pub fn lower_boss_guards(mut outbox: ResMut<ExtensionOutbox>, mut bosses: Query<&mut BossEncounter>) {
-    for submitted in outbox.drain::<ambition_boss_special_port::BossGuardPort>(&ambition_extension_sdk::phases::BOSS_CONDUCT) {
-        if let Ok(mut status) = bosses.get_mut(submitted.scope) {
-            if status.guarded != submitted.value.guarded {
-                status.guarded = submitted.value.guarded;
+        // Queue every change in order. An earlier change can still be in the command queue.
+        if let Some(passes) = state.passes_walls {
+            if passes {
+                commands.entity(body).try_insert(PassesSolids);
+            } else {
+                commands.entity(body).try_remove::<PassesSolids>();
             }
+        }
+        if state.guarded.is_none() && state.scale.is_none() {
+            continue;
+        }
+        let Ok(mut boss) = bosses.get_mut(body) else {
+            if state.guarded.is_some() { warn!("{}: guarded needs a boss", request.entry); }
+            if state.scale.is_some() { warn!("{}: scale needs a boss", request.entry); }
+            continue;
+        };
+        if let Some(guarded) = state.guarded {
+            if boss.status.guarded != guarded { boss.status.guarded = guarded; }
+        }
+        if let Some(scale) = state.scale {
+            let Some(sprites) = sprite_content.as_deref() else {
+                warn!("{}: scale needs sprite content", request.entry);
+                continue;
+            };
+            let empty = crate::BossCatalog::default();
+            boss.as_boss_mut().rescale(sprites, scale, catalog.get().unwrap_or(&empty));
         }
     }
 }
@@ -1107,29 +883,6 @@ pub fn lower_boss_vitals(
         let take = submitted.value.take.min(health.current().saturating_sub(floor));
         if take > 0 {
             health.damage(take);
-        }
-    }
-}
-
-/// Lower `ambition.boss.scale`: build each boss at the scale its conductor
-/// states ([`crate::BossMut::rescale`]). A scope that is not a boss is refused.
-pub fn lower_boss_scales(sprite_content: bevy::prelude::Res<ambition_sprite_sheet::SpriteContent>,
-    mut outbox: ResMut<ExtensionOutbox>,
-    // The running session's catalog (`SessionBosses`). A composition that runs
-    // conductors may hold no boss catalog; then a boss is scaled by its box
-    // alone.
-    boss_catalog: crate::SessionBosses,
-    mut bosses: Query<crate::BossClusterQueryData>,
-) {
-    let empty = crate::BossCatalog::default();
-    let boss_catalog = boss_catalog.get().unwrap_or(&empty);
-    for submitted in outbox.drain::<ambition_boss_special_port::BossScalePort>(&BOSS_CONDUCT) {
-        match bosses.get_mut(submitted.scope) {
-            Ok(mut boss) => boss.as_boss_mut().rescale(&sprite_content, submitted.value.scale, boss_catalog),
-            Err(_) => warn!(
-                "extension entry {} asked to scale {:?}, which is not a boss; refused",
-                submitted.entry, submitted.scope
-            ),
         }
     }
 }
@@ -1450,6 +1203,7 @@ mod mount_view_tests {
         assert_eq!(
             view,
             ambition_boss_special_port::MountView {
+                id: None,
                 position: [900.0, 1040.0],
                 velocity: [0.0, -520.0],
                 size: [439.0, 414.0],
@@ -1781,38 +1535,6 @@ mod drawn_row_tests {
 }
 
 #[cfg(test)]
-mod mount_launch_tests {
-    use super::*;
-    use ambition_extension_host::Submitted;
-    use bevy::ecs::system::RunSystemOnce as _;
-
-    fn submitted<T>(scope: Entity, value: T) -> Vec<Submitted<T>> {
-        vec![Submitted { scope, state_scope: scope, invocation: Default::default(), occurrence: None, entry: "test::gnu/conduct".into(), value }]
-    }
-
-    /// ⭐ The launch is staged on the mount, not on its rider. The control: a
-    /// boss that rides nothing stages nothing anywhere.
-    #[test]
-    fn a_mount_launch_is_staged_on_the_ridden_body() {
-        use ambition_boss_special_port::MountLaunch;
-        let mut world = World::new();
-        let gnu = world.spawn(ae::BodyFlightState::default()).id();
-        let scholar = world.spawn((ae::BodyFlightState::default(), ambition_mount::RidingOn { mount: gnu })).id();
-        let walker = world.spawn(ae::BodyFlightState::default()).id();
-        let hop = MountLaunch { velocity: [0.0, -520.0], flinchless: true };
-
-        world.run_system_once_with(launch_mounts, submitted(walker, hop)).unwrap();
-        let staged = |world: &World, body: Entity| world.get::<ae::BodyFlightState>(body).unwrap().pending_launch_state();
-        assert_eq!(staged(&world, walker).velocity, ae::Vec2::ZERO, "a boss that rides nothing launched itself");
-
-        world.run_system_once_with(launch_mounts, submitted(scholar, hop)).unwrap();
-        let launch = staged(&world, gnu);
-        assert_eq!((launch.velocity, launch.flinchless), (ae::Vec2::new(0.0, -520.0), true));
-        assert_eq!(staged(&world, scholar).velocity, ae::Vec2::ZERO, "the rider is not launched");
-    }
-}
-
-#[cfg(test)]
 mod drawn_point_tests {
     use super::*;
     use crate::clusters::test_support::{test_boss_config, test_boss_status};
@@ -1859,61 +1581,5 @@ mod drawn_point_tests {
         status.sprite_metrics = Some(ambition_sprite_sheet::ActorSpriteMetrics { frame_width: 100, frame_height: 200, ..Default::default() });
         let bare = world.spawn((kin, config, status, health, BossAttackState::default(), pin, ConductedFacing(1.0))).id();
         assert!(points_of(&mut world, bare).is_empty(), "a sheet with no points publishes none");
-    }
-}
-
-#[cfg(test)]
-mod drive_retirement_tests {
-    use super::*;
-    use crate::clusters::test_support::test_boss_config;
-    use ambition_characters::control::CommandedVelocity;
-    use ambition_extension_host::{admit, Admitted, DeclaredModule, PortOffer};
-    use ambition_extension_sdk::{
-        CodeIdentity, EntryCode, EntryDescriptor, IdlePolicy, Limits, ModuleDescriptor, ModuleKey, PortRole, TriggerBinding, API_VERSION,
-    };
-
-    /// An admission with one entry that conducts the boss `id`.
-    fn conducting(id: &str) -> Admitted {
-        let offers = [PortOffer { key: BossConductPort::KEY, role: PortRole::Trigger, phase: BOSS_CONDUCT, owner: "test" }];
-        let entry = EntryDescriptor {
-            replies: Vec::new(),
-            asks: Vec::new(),
-            tables: Vec::new(),
-            params: Vec::new(),
-            key: "conduct".into(),
-            phase: BOSS_CONDUCT,
-            trigger: TriggerBinding { port: BossConductPort::KEY, selector: id.to_owned().into() },
-            reads: Vec::new(),
-            writes: Vec::new(),
-            requests: Vec::new(),
-            after: Vec::new(),
-            limits: Limits { max_requests: 1 },
-            on_idle: IdlePolicy::Invoke,
-            run: EntryCode::Native(|_| Ok(())),
-        };
-        let module = ModuleDescriptor {
-            key: ModuleKey::new("test", "conductor"),
-            api: API_VERSION,
-            code: CodeIdentity::StaticNative { build: None, crate_name: "test".into(), version: "0".into() },
-            schemas: Vec::new(),
-            entries: vec![entry],
-        };
-        admit(API_VERSION, &offers, &[DeclaredModule::from(module)]).expect("the conductor is admitted")
-    }
-
-    /// A drive holds while an entry conducts its boss, and ends when a reload
-    /// drops that entry.
-    #[test]
-    fn a_drive_ends_with_the_entry_that_conducts_the_boss() {
-        let mut app = App::new();
-        app.add_systems(Update, retire_drives_without_a_conductor);
-        let config = test_boss_config("boss_1", "Boss", "gnu_ton");
-        app.insert_resource(AdmittedExtensions(std::sync::Arc::new(conducting(&config.behavior.id))));
-        let boss = app.world_mut().spawn((config, CommandedVelocity { velocity: ae::Vec2::new(295.0, 0.0) })).id();
-        app.update();
-        assert!(app.world().get::<CommandedVelocity>(boss).is_some(), "a conducted boss keeps its drive");
-        app.insert_resource(AdmittedExtensions(std::sync::Arc::new(Admitted::default())));
-        app.update();
-        assert!(app.world().get::<CommandedVelocity>(boss).is_none(), "nobody conducts the boss, and it still drives");
     }
 }

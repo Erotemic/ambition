@@ -325,9 +325,11 @@ impl Plugin for ExtensionCompositionPlugin {
 /// ⛔ A shipped script that does not load stops the build of the App: it is
 /// part of the game.
 #[cfg(feature = "script_modules")]
-pub fn add_shipped_script(app: &mut App, artifact: &str, text: &str) {
+pub fn add_shipped_script(app: &mut App, artifact: &str, text: &str, libraries: &[(&str, &str)]) {
     let prepared = prepare_platformer_script(artifact, text, |id| {
-        Err(format!("the bundle has no library {id:?}"))
+        let (_, source) = libraries.iter().find(|(path, _)| *path == id)
+            .ok_or_else(|| format!("the bundle has no library {id:?}"))?;
+        Ok(LibrarySource { name: id.to_owned(), text: (*source).to_owned() })
     }).unwrap_or_else(|e| panic!("the shipped script {artifact} does not load: {e}"));
     add_prepared_script(app, artifact, &prepared);
 }
@@ -346,6 +348,10 @@ pub fn prepare_platformer_script(
         ambition_extension_rhai::DEFAULT_MAX_OPERATIONS,
         LibraryLimits::default(),
         |id| match id {
+            "ambition/std.rhai" => Ok(LibrarySource {
+                name: id.to_owned(),
+                text: include_str!("../rhai/std.rhai").to_owned(),
+            }),
             "ambition/boss_beats.rhai" => Ok(LibrarySource {
                 name: id.to_owned(),
                 text: include_str!("../rhai/boss_beats.rhai").to_owned(),
@@ -379,22 +385,25 @@ pub fn script_ports() -> ambition_extension_sdk::script::ScriptPorts {
         .add::<ambition_world_port::camera::CameraIntentPort>("camera_intent")
         .add::<ambition_boss_special_port::BossSpecialCast>("boss_special")
         .add::<ambition_boss_special_port::BossConductPort>("boss_conduct")
+        .add::<ambition_boss_special_port::BossStagePort>("boss_stage")
         .add::<ambition_boss_special_port::BossVitalsPort>("boss_vitals")
         .add::<ambition_world_port::RoomPropsPort>("room_props")
         .add::<ambition_boss_special_port::ConductedPosePort>("conducted_pose")
-        .add::<ambition_boss_special_port::BossGuardPort>("boss_guard")
+        .add::<ambition_boss_special_port::BodyStatePort>("body_state")
         .add::<ambition_boss_special_port::BossRosterPort>("boss_roster")
         .add::<ambition_boss_special_port::BossSummonPort>("boss_summon")
         .add::<ambition_boss_special_port::BossDismissSummonPort>("dismiss_summon")
         .add::<ambition_boss_special_port::BossPlaceSummonPort>("place_summon")
         .add::<ambition_boss_special_port::BossPerformPort>("perform_summon")
         .add::<ambition_boss_special_port::BossSizeSummonPort>("size_summon")
-        .add::<ambition_boss_special_port::BossDrivePort>("boss_drive")
+        .add::<ambition_combat_port::DrivePort>("drive")
         .add::<ambition_boss_special_port::BossYieldPort>("boss_yield")
         .add::<ambition_boss_special_port::MountViewPort>("mount")
         .add::<ambition_boss_special_port::DrawnRowPort>("drawn_row")
         .add::<ambition_combat_port::AttackMarkPort>("attack_mark")
-        .add::<ambition_combat_port::HeldDamageBoxPort>("held_damage_box")
+        .add::<ambition_combat_port::AfflictPort>("afflict")
+        .add::<ambition_combat_port::BodyHoldPort>("hold_body")
+        .add::<ambition_combat_port::StrikePort>("strike")
         .add::<ambition_combat_port::HeldArtStrikePort>("held_art_strike")
         .add::<ambition_combat_port::BurstPort>("burst")
         .add::<ambition_combat_port::CuePort>("particle_cue")
@@ -412,20 +421,23 @@ pub fn script_ports() -> ambition_extension_sdk::script::ScriptPorts {
         .add::<ambition_combat_port::WieldedUsePort>("wielded_use")
         .add::<ambition_combat_port::WieldedAlternatePort>("wielded_alternate")
         .add::<ambition_combat_port::SpawnModuleEntityPort>("spawn_module_entity")
-        .add::<ambition_combat_port::SpendManaPort>("spend_mana")
+        .add::<ambition_combat_port::SpendPort>("spend")
         .add::<ambition_combat_port::ModuleEntityTickPort>("module_entity_tick")
         .add::<ambition_projectile_spec::ProjectileSpawnPort>("projectile")
         .add::<ambition_combat_port::BodySoundPort>("sound")
         .add::<ambition_combat_port::EffectPort>("effect")
         .add::<ambition_combat_port::EndModuleEntityPort>("end_module_entity")
         .add::<ambition_combat_port::PullBodiesPort>("pull_bodies")
-        .add::<ambition_combat_port::LaunchToucherPort>("launch_toucher")
+        .add::<ambition_combat_port::LaunchPort>("launch")
+        .add::<ambition_combat_port::WalkToPort>("walk_to")
         .add::<ambition_combat_port::ActorThinkPort>("actor_think")
         .add::<ambition_combat_port::ActorSightedThinkPort>("actor_think_sighted")
         .add::<ambition_combat_port::IntentPort>("intent")
         .add::<ambition_combat_port::SurroundingsPort>("surroundings")
         .add::<ambition_combat_port::ActorFirePort>("fire")
         .add::<ambition_combat_port::body_path::BodyPathPort>("body_path")
+        .add::<ambition_combat_port::ForceFieldPort>("force_field")
+        .add::<ambition_combat_port::TransitPort>("transit")
         .add::<ambition_combat_port::SetVelocityPort>("velocity")
         .add::<ambition_combat_port::HangOnRopePort>("hang_on_rope")
         .add::<ambition_combat_port::LetGoOfRopePort>("let_go_of_rope")
@@ -469,6 +481,16 @@ pub fn script_ports() -> ambition_extension_sdk::script::ScriptPorts {
         .add::<ambition_world_port::behavior::SetWorldValuePort>("set_world_value")
         .add::<ambition_world_port::behavior::AddWorldCountPort>("add_world_count")
         .add::<ambition_world_port::behavior::WorldValuesPort>("world_values")
+        .add::<ambition_world_port::behavior::GameBeganPort>("game_began")
+        .add::<ambition_world_port::behavior::GameLoadedPort>("game_loaded")
+        .add::<ambition_world_port::behavior::RoomEnteredPort>("room_entered")
+        .add::<ambition_world_port::behavior::BodyDefeatedPort>("body_defeated")
+        .add::<ambition_world_port::behavior::PlayerReturnedPort>("player_returned")
+        .add::<ambition_world_port::behavior::AllPlayersDownPort>("all_players_down")
+        .add::<ambition_world_port::behavior::EveryPort>("every")
+        .add::<ambition_world_port::behavior::BlockStruckPort>("block_struck")
+        .add::<ambition_world_port::behavior::SetBlockPort>("set_block")
+        .add::<ambition_world_port::behavior::CreateItemPort>("create_item")
         .add::<ambition_world_port::behavior::WorldValueChangedPort>("world_value_changed")
         .add::<ambition_world_port::panel::PanelChosenPort>("panel_chosen")
         .add::<ambition_world_port::behavior::LockWallsPort>("lock_walls")
@@ -489,6 +511,7 @@ pub fn script_ports() -> ambition_extension_sdk::script::ScriptPorts {
         .add::<ambition_world_port::StoryTickPort>("story_tick")
         .add::<ambition_world_port::StoryBeganPort>("story_began")
         .add::<ambition_world_port::ObjectPushPort>("object_push")
+        .add_query::<ambition_world_port::commands::CommandPort>("authored_command")
         .add::<ambition_world_port::StoryCommandPort>("story_command")
         .add::<ambition_world_port::inventory::InventoryExchangePort>("inventory_exchange")
         .add::<ambition_world_port::consumption::ConsumeContactPort>("consume_contact")
@@ -501,6 +524,7 @@ pub fn script_ports() -> ambition_extension_sdk::script::ScriptPorts {
         .add::<ambition_combat_port::SteerPort>("steer")
         .add::<ambition_combat_port::TakeItemPort>("take")
         .add::<ambition_combat_port::SummonRidePort>("summon_ride")
+        .add::<ambition_combat_port::RidePort>("ride")
         .add::<ambition_combat_port::ReleaseItemPort>("release")
         .add::<ambition_combat_port::WhereaboutsPort>("whereabouts")
         .add::<ambition_combat_port::ParriedPort>("parried")
@@ -510,7 +534,9 @@ pub fn script_ports() -> ambition_extension_sdk::script::ScriptPorts {
         .add::<ambition_combat_port::BlastPort>("blast")
         .add::<ambition_combat_port::TimeScalePort>("time_scale")
         .add::<ambition_combat_port::StatusClockPort>("status_clock")
-        .add::<ambition_combat_port::InPlayPort>("in_play")
+        .add_query::<ambition_combat_port::RaysPort>("rays")
+        .add::<ambition_combat_port::BodyPort>("body")
+        .add::<ambition_combat_port::FoesPort>("foes")
         .add::<ambition_combat_port::HoldStatusPort>("hold_status")
         .add::<ambition_combat_port::StatusTickPort>("status_tick");
     // A game with no portals offers no held pair, so no script names one.

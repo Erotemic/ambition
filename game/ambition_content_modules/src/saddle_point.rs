@@ -5,8 +5,9 @@
 //! the arm is a HELD box, so the module names a slot and a generation and the
 //! combat domain owns the entity.
 
+use ambition_combat_port::{Strike, StrikePort, Where, Knockback, Shape};
 use ambition_boss_special_port::{BossCaster, BossSpecialCast};
-use ambition_combat_port::{AttackMark, AttackMarkPort, HeldDamageBox, HeldDamageBoxPort};
+use ambition_combat_port::{AttackMark, AttackMarkPort, };
 use ambition_extension_sdk::{native_module, 
     phases::TECHNIQUE_EXECUTION, record, EntryDescriptor, Fault, IdlePolicy,
     Invocation, Limits, ModuleDescriptor, Port, SchemaKey, TriggerBinding,
@@ -49,7 +50,7 @@ pub fn module() -> ModuleDescriptor {
         schemas: vec![Cross::schema()],
         entries: vec![EntryDescriptor {
             writes: vec![Cross::KEY],
-            requests: vec![HeldDamageBoxPort::KEY, AttackMarkPort::KEY],
+            requests: vec![StrikePort::KEY, AttackMarkPort::KEY],
             limits: Limits { max_requests: 5 },
             // An idle tick ends the strike: the records go back to initial and,
             // with nothing submitted, the combat domain takes the arm away.
@@ -127,14 +128,12 @@ fn cross(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         } else {
             [ARM_THICKNESS, ARM_LENGTH]
         };
-        inv.submit::<HeldDamageBoxPort>(HeldDamageBox {
-            slot: ARM,
+        inv.submit::<StrikePort>(Strike {
+            knockback: Knockback::Feel(KNOCKBACK),
+            slot: Some(ARM),
             generation: c.generation,
-            center: c.arm_center,
-            half_extent,
-            damage: DAMAGE,
-            knockback: KNOCKBACK,
-            lifetime_s: period * 2.0,
+            seconds: period * 2.0,
+            ..Strike::new(Where::World(c.arm_center), Shape::from_half_extent(half_extent), DAMAGE)
         })?;
     }
     Ok(())

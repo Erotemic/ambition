@@ -65,6 +65,7 @@ impl ModuleDescriptor {
             compare(&mut differences, &format!("{path}.after"), &a.after, &b.after);
             compare(&mut differences, &format!("{path}.replies"), &a.replies, &b.replies);
             compare(&mut differences, &format!("{path}.asks"), &a.asks, &b.asks);
+            compare(&mut differences, &format!("{path}.queries"), &a.queries, &b.queries);
             compare(&mut differences, &format!("{path}.tables"), &a.tables, &b.tables);
             compare(&mut differences, &format!("{path}.params"), &a.params, &b.params);
             compare(&mut differences, &format!("{path}.limits"), &a.limits, &b.limits);
@@ -90,6 +91,7 @@ fn normalized(module: &ModuleDescriptor) -> ModuleDescriptor {
         entry.replies.sort();
         entry.asks.sort();
         entry.tables.sort();
+        entry.queries.sort_by(|a,b| a.0.name.cmp(&b.0.name));
         entry.params.sort_by(|a, b| a.name.cmp(&b.name));
         if let IdlePolicy::ResetStateExcept(keep) = &mut entry.on_idle {
             keep.sort();
@@ -164,6 +166,7 @@ mod tests {
             entries: vec![EntryDescriptor {
                 replies: Vec::new(),
                 asks: Vec::new(),
+                queries: Vec::new(),
                 tables: Vec::new(),
                 params: Vec::new(),
                 key: "tick".into(), phase: phases::ACTOR_THINK,

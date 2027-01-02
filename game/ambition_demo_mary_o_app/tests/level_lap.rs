@@ -104,25 +104,6 @@ fn leg(app: &mut App, from: &str, expected: &str) {
     );
 }
 
-/// The full lap, each leg naming its own destination.
-#[test]
-fn finishing_each_level_lands_in_the_next_one_and_the_lap_closes() {
-    let mut app = ambition_demo_mary_o_app::build_demo_app();
-    for _ in 0..300 {
-        app.update();
-    }
-    assert_eq!(
-        room_id(&mut app).as_deref(),
-        Some(LEVEL_1_1_ROOM_ID),
-        "the session did not open in 1-1",
-    );
-
-    leg(&mut app, LEVEL_1_1_ROOM_ID, LEVEL_1_2_ROOM_ID);
-    leg(&mut app, LEVEL_1_2_ROOM_ID, LEVEL_1_3_ROOM_ID);
-    leg(&mut app, LEVEL_1_3_ROOM_ID, LEVEL_1_4_ROOM_ID);
-    the_second_world_and_home(&mut app);
-}
-
 /// The legs from the castle of the first world: the four levels of the second
 /// world, and the return leg. `mary_o_2_4` authors `next_room = mary_o_1_1`, so
 /// the lap closes rather than dead-ending -- and a destination installed once

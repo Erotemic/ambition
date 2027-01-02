@@ -3,11 +3,6 @@
 //! The table is content: `assets/data/movesets/emmy_noether.ron`. These tests read it
 //! through [`crate::authored_movesets::shipped`], the table the pack loads.
 
-use ambition_entity_catalog::{
-    MoveSpec, MovesetContract,
-    WindowTag,
-};
-
 /// The launcher's growth. The blueprint calls `symmetry_break` *"the moment
 /// the invariant stops holding"*, and it is the one move that grows like it.
 
@@ -36,7 +31,6 @@ use ambition_entity_catalog::{
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use ambition_entity_catalog::MoveEventKind;
 
     // The verbs are checked when the cast is prepared: each one must be in

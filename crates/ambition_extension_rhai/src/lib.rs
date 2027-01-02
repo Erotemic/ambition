@@ -251,7 +251,7 @@ impl PreparedScript {
 
     fn bind(
         &self,
-        native: ModuleDescriptor,
+        mut native: ModuleDescriptor,
         require_all: bool,
     ) -> Result<(Arc<RhaiModules>, Vec<ModuleDescriptor>), String> {
         let scripted: Vec<bool> = native
@@ -295,6 +295,15 @@ impl PreparedScript {
             .collect::<Result<Vec<_>, _>>()
             .map_err(|e| format!("{}: {e}", self.source))?;
         let mut declared = native.clone();
+        // The guest can encode each script request. The host admits only the
+        // subset that the phase offers and checks each returned request.
+        for entry in &mut native.entries {
+            if entry.requests == [ambition_extension_sdk::EntryDescriptor::PHASE_REQUESTS] {
+                entry.requests = self.ports.entries().iter()
+                    .filter(|port| port.role == ambition_extension_sdk::PortRole::Request)
+                    .map(|port| port.key.clone()).collect();
+            }
+        }
         declared.code = ambition_extension_sdk::CodeIdentity::Loaded {
             abi: ABI.into(),
             digest: self.digest,
@@ -553,6 +562,7 @@ mod tests {
             entries: vec![EntryDescriptor {
                 replies: Vec::new(),
                 asks: vec![AskSpec::new("shut", "world.switch_on b"), AskSpec::new("open", "world.switch_on a")],
+                queries: Vec::new(),
                 tables: vec!["levels".into()],
                 params: vec![ParamSpec { name: "reach".into(), kind: FieldKind::F32, initial: Some(Value::F32(90.0)) }],
                 key: "tick".into(), phase: phases::ACTOR_THINK,

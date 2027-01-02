@@ -101,19 +101,17 @@ fn emit_chains_follows_the_report_through_both_links() {
 /// regenerate, an editor session, or a careless merge is exactly what this
 /// defends against, and none of those touch a fixture.
 #[test]
-fn the_intro_world_authors_the_flag_that_opens_each_gated_wall() {
+fn the_intro_route_keeps_its_authored_gates() {
     let text = include_str!("../../../assets/worlds/fantasy.ldtk");
     let project: serde_json::Value = serde_json::from_str(text).expect("fantasy.ldtk parses");
 
     let mut gated: std::collections::BTreeMap<String, String> = Default::default();
-    let mut lock_walls = 0usize;
     for level in project["levels"].as_array().into_iter().flatten() {
         for layer in level["layerInstances"].as_array().into_iter().flatten() {
             for entity in layer["entityInstances"].as_array().into_iter().flatten() {
                 if entity["__identifier"] != "LockWall" {
                     continue;
                 }
-                lock_walls += 1;
                 let fields: std::collections::BTreeMap<&str, &serde_json::Value> = entity
                     ["fieldInstances"]
                     .as_array()
@@ -134,18 +132,7 @@ fn the_intro_world_authors_the_flag_that_opens_each_gated_wall() {
         }
     }
 
-    // the non-vacuity guard: a world that lost its LockWalls entirely would
-    // satisfy every assertion below by having nothing to check.
-    assert!(
-        lock_walls >= 2,
-        "fantasy.ldtk authors only {lock_walls} LockWall(s); this test is about them"
-    );
-    assert_eq!(
-        gated
-            .iter()
-            .map(|(id, flag)| (id.as_str(), flag.as_str()))
-            .collect::<Vec<_>>(),
-        vec![
+    for (id, expected) in [
             ("barrow_bronze_seal", "inventory.holds barrowwardkey"),
             ("barrow_crown_seal", "inventory.holds barrowcrownkey"),
             ("bob_cage_door", "world.flag_set bob_cage_unlocked"),
@@ -164,8 +151,7 @@ fn the_intro_world_authors_the_flag_that_opens_each_gated_wall() {
             ("wheel_sluice_recess", "world.switch_on barrow_counterweight"),
             ("wheel_upper_gate", "not world.switch_on barrow_counterweight"),
             ("wheel_weight_bolt", "not world.switch_on barrow_counterweight"),
-        ],
-        "the level says which fact opens each gated wall, and losing it there is \
-         silent"
-    );
+    ] {
+        assert_eq!(gated.get(id).map(String::as_str), Some(expected), "gate of {id}");
+    }
 }

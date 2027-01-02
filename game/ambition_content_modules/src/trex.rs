@@ -37,14 +37,16 @@
 //! the world by [`PX`] about the frame's centre, which is his position (the
 //! boss placement law, `BossSheetSpec::drawn_anchor`).
 
+use ambition_combat_port::hold::{Act, Seize, Carry, Fling, Pummel};
+use ambition_combat_port::BodyPort;
+use ambition_combat_port::{Strike, StrikePort, Where, Knockback, Shape};
 use ambition_boss_special_port::{
     BossConduct, BossConductPort, BossSummon, BossSummonPort, ConductedPose, ConductedPosePort, DrawnRow, DrawnRowPort,
     Pose,
 };
 use ambition_combat_port::{
-    BodyAttachmentsPort, BodyHold, BodyHoldPort, BodySoundPort, BurstPort, CuePort, CameraShakePort,
-    HeldDamageBox, HeldDamageBoxPort, RidingHitboxPort,
-};
+    BodyHoldPort, BodySoundPort, BurstPort, CuePort, CameraShakePort,
+    };
 use crate::conduct_kit::{LivePart, ease, play, burst, shake, riding};
 use crate::cues::{self, cue, cue_toward};
 use ambition_extension_sdk::{native_module, 
@@ -262,7 +264,7 @@ fn grab_reach() -> (Vec2, Vec2) {
 }
 /// Where his jaws hold a body: the `jaw` attachment of his body rig. His art
 /// states it on his jaw joint (`trex_enemy_body_rig.ron`). A hold names it
-/// (`BodyHold::Seize::hold_at`) and the engine places it from his rig's pose
+/// (`Seize::hold_at`) and the engine places it from his rig's pose
 /// each tick, so a held body rides his jaws through the reach, the thrash and
 /// the fling. ⛔ No number for it is kept here: a pixel typed into this file
 /// stayed where it was when the art's head moved, and the body hung in the
@@ -541,7 +543,7 @@ pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
         schemas: vec![Conductor::schema()],
         entries: vec![EntryDescriptor {
-            reads: vec![BodyAttachmentsPort::KEY],
+            reads: vec![BodyPort::KEY],
             writes: vec![Conductor::KEY],
             requests: vec![
                 ConductedPosePort::KEY,
@@ -551,8 +553,7 @@ pub fn module() -> ModuleDescriptor {
                 CameraShakePort::KEY,
                 BodyHoldPort::KEY,
                 BossSummonPort::KEY,
-                RidingHitboxPort::KEY,
-                HeldDamageBoxPort::KEY,
+                StrikePort::KEY,
                 ProjectileSpawnPort::KEY,
                 BodySoundPort::KEY,
             ],
@@ -911,13 +912,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     if let Some(Part { mv: Move::JawGrab, striking: true, t, .. }) = part {
         if c.thrashing.is_none() && !rex.holding && (GRAB_CLAMP_FROM_S..=GRAB_CLAMP_TO_S).contains(&t) {
             let (centre, half) = grab_reach();
-            inv.submit::<BodyHoldPort>(BodyHold::Seize {
-                reach_offset: centre.into(),
-                reach_half: half.into(),
-                hold_at: Some(JAW.into()),
-                hold_offset: [0.0, 0.0],
-                hold_s: HOLD_S,
-            })?;
+            inv.submit::<BodyHoldPort>(Act::Seize(Seize { at:Where::Ahead(centre.into()),size:(half * 2.0).into(),hold_at:Where::Point(JAW.into()),seconds:HOLD_S }).into())?;
             if t == GRAB_CLAMP_FROM_S || (t - dt) < GRAB_CLAMP_FROM_S {
                 play(inv, SFX_BITE, pos + Vec2::new(side * head_front(), 20.0))?;
             }
@@ -937,12 +932,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             *thrash += dt;
             let t = *thrash;
             if t >= SHAKE_S {
-                inv.submit::<BodyHoldPort>(BodyHold::Throw {
-                    damage: THROW_DAMAGE,
-                    knockback: THROW_SPEED,
-                    growth: 0.0,
-                    launch_dir: THROW_DIR,
-                })?;
+                inv.submit::<BodyHoldPort>(Act::Fling(Fling { damage: THROW_DAMAGE, knockback: ambition_combat_port::Knockback::Speed { speed: THROW_SPEED, growth: Some(0.0) }, launch: ambition_combat_port::Launch::Ahead(THROW_DIR) }).into())?;
                 c.thrashing = None;
                 c.flinging = Some(0.0);
                 voice(inv, &mut c, &GROWL_SNARL, pos + Vec2::new(side * head_front(), -40.0))?;
@@ -950,17 +940,14 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             } else {
                 // The body rides his jaws: the thrash it is shaken with is the
                 // thrash his art draws (`grab_shake`), not a second one made here.
-                inv.submit::<BodyHoldPort>(BodyHold::Carry {
-                    hold_at: Some(JAW.into()),
-                    hold_offset: [0.0, 0.0],
-                })?;
+                inv.submit::<BodyHoldPort>(Act::Carry(Carry { hold_at:Where::Point(JAW.into()) }).into())?;
                 if t - c.pummelled_at >= PUMMEL_EVERY_S {
                     c.pummelled_at = t;
-                    inv.submit::<BodyHoldPort>(BodyHold::Pummel { damage: PUMMEL_DAMAGE })?;
+                    inv.submit::<BodyHoldPort>(Act::Pummel(Pummel { damage: PUMMEL_DAMAGE }).into())?;
                     // The bite sounds and sparks at his jaws, where his rig's
                     // pose has them (from his position, +x the way he faces);
                     // at his snout when his rig gives no jaw.
-                    let jaw = inv.observe::<BodyAttachmentsPort>().ok().and_then(|points| points.get(JAW));
+                    let jaw = inv.observe::<BodyPort>()?.as_ref().and_then(|body| body.points.iter().find(|p|p.name == JAW).map(|p|p.at));
                     let bite = pos + jaw.map_or(Vec2::new(side * head_front(), 0.0), |[x, y]| Vec2::new(side * x, y));
                     play(inv, SFX_BITE, bite)?;
                     shake(inv, SHAKE_THRASH)?;
@@ -1013,14 +1000,12 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             if c.ticks % 2 == 0 {
                 cue(inv, cues::GROUND_WAVE, Vec2::new(*x, hall.floor - 8.0), 1.0)?;
             }
-            inv.submit::<HeldDamageBoxPort>(HeldDamageBox {
-                slot: slot as u32,
+            inv.submit::<StrikePort>(Strike {
+                knockback: Knockback::Feel(WAVE_KNOCKBACK),
+                slot: Some(slot as u32),
                 generation: c.wave_generation,
-                center: [*x, hall.floor - WAVE_HALF.y],
-                half_extent: WAVE_HALF.into(),
-                damage: WAVE_DAMAGE,
-                knockback: WAVE_KNOCKBACK,
-                lifetime_s: WAVE_LIFETIME_S,
+                seconds: WAVE_LIFETIME_S,
+                ..Strike::new(Where::World([*x, hall.floor - WAVE_HALF.y]), Shape::from_half_extent(WAVE_HALF.into()), WAVE_DAMAGE)
             })?;
         }
     }

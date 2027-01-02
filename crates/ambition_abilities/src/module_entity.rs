@@ -10,7 +10,7 @@
 use ambition_combat::components::CenteredAabb;
 use ambition_characters::actor::ActorFaction;
 use ambition_combat_port::{
-    ContactBody, EndModuleEntityPort, EndOwnedEntityPort, ItemState, ModuleEntitySpawn, ModuleEntityTick,
+    ModuleToucher, EndModuleEntityPort, EndOwnedEntityPort, ItemState, ModuleEntitySpawn, ModuleEntityTick,
     ModuleEntityTickPort, ModuleItemSpawn, MoveModuleEntityPort, OwnedEntities, OwnedEntity, SpawnModuleEntityPort,
     SpawnModuleItemPort, SpawnerBody, SpecialParam,
 };
@@ -271,14 +271,15 @@ pub fn queue_module_entity_ticks(
         let mut touched_by = Vec::new();
         let mut touchers = Vec::new();
         if half_extents != ae::Vec2::ZERO {
-            for (_, body, center, half, vel, body_room) in &touchable {
+            for (id, body, center, half, vel, body_room) in &touchable {
                 let reach = half_extents + *half;
                 let offset = (*center - pos).abs();
                 if *body_room != room || offset.x > reach.x || offset.y > reach.y {
                     continue;
                 }
                 touched_by.push(*body);
-                touchers.push(ContactBody {
+                touchers.push(ModuleToucher {
+                    id: id.as_ref().map(|id|id.as_str().to_owned()),
                     position: [center.x, center.y],
                     size: [half.x * 2.0, half.y * 2.0],
                     velocity: vel.map_or([0.0; 2], |v| [v.x, v.y]),
@@ -447,30 +448,12 @@ pub fn spawner_body_of(world: &World, scope: Entity) -> Option<SpawnerBody> {
     }))
 }
 
-/// The foes of the body that spawned `scope`, each with its credit, in the
-/// order `ambition.combat.foes` gives them. Empty when the spawner is gone;
-/// a foe with no identity cannot be named, so it is left out.
-pub fn spawner_foes_of(world: &World, scope: Entity) -> Option<ambition_combat_port::SpawnerFoes> {
-    let module_entity = world.get::<ModuleEntity>(scope)?;
-    let spawner = module_entity
-        .spawner
-        .as_ref()
-        .and_then(|spawner| world.iter_entities().find(|entity| entity.get::<SimId>() == Some(spawner)));
-    let foes = spawner
-        .and_then(|body| ambition_combat::extension::targets::foe_bodies_of(world, body.id()))
-        .unwrap_or_default();
-    Some(ambition_combat_port::SpawnerFoes {
-        foes: foes
-            .into_iter()
-            .filter_map(|foe| {
-                Some(ambition_combat_port::MarkedFoe {
-                    credit: ambition_combat::extension::blast::credit_of(foe.id?),
-                    position: [foe.at.x, foe.at.y],
-                    size: [foe.size.x, foe.size.y],
-                })
-            })
-            .collect(),
-    })
+pub fn spawner_foes_of(world: &World, scope: Entity) -> Option<Vec<ambition_combat_port::Foe>> {
+    let shot = world.get::<ModuleEntity>(scope)?;
+    let owner = shot.spawner.as_ref()
+        .and_then(|id|world.iter_entities().find(|body|body.get::<SimId>() == Some(id)));
+    Some(owner.map(|body| ambition_combat::extension::targets::foes_from(world, body.id(), scope, shot.pos))
+        .unwrap_or_default())
 }
 
 /// The credit of each toucher of `scope`'s tick, in its tick's order.

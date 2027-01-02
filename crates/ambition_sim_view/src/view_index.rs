@@ -375,6 +375,7 @@ pub fn rebuild_feature_view_index(
                 Option<&ambition_mount::RidingOn>,
                 bevy::prelude::Has<ambition_mount::Mounted>,
                 Option<&ambition_sprite_sheet::character::PinnedRow>,
+                Option<&ambition_characters::actor::WornSkin>,
             ),
         ),
         // A boss matches here too (it carries the shared actor read models),
@@ -384,8 +385,10 @@ pub fn rebuild_feature_view_index(
     // Any body's kinematics: a limb's host, for where its bond meets it.
     hosts: Query<&ae::BodyKinematics, Without<ambition_characters::actor::Limb>>,
     body_ids: Query<AnyOf<(&SimId, &FeatureId)>>,
+    registry: ambition_characters::prepared::SessionCast,
 ) {
     index.begin_rebuild();
+    let registry = registry.get();
     // No feel tuning means no hitlag law to measure against: every body reports
     // no strength rather than a number derived from a reference nobody set.
     let hitlag_reference = feel.as_deref().map_or(0.0, |feel| feel.hitlag_time);
@@ -472,7 +475,7 @@ pub fn rebuild_feature_view_index(
         sprite_offset,
         respawn_grace,
         body_mode,
-        (playback, anim_facts, line_anchor, limb, bond_start, depth_plane, entity, out_of_the_world, death_beat, riding, mounted, pin),
+        (playback, anim_facts, line_anchor, limb, bond_start, depth_plane, entity, out_of_the_world, death_beat, riding, mounted, pin, skin),
     ) in &actors
     {
         // ONE actor kind. "enemy vs NPC vs training-dummy" was never a render
@@ -584,7 +587,11 @@ pub fn rebuild_feature_view_index(
                     respawn_grace,
                 ),
                 sprite_offset: {
-                    let offset = sprite_offset.map_or(ae::Vec2::ZERO, |o| o.0)
+                    // The renderer puts the feet of a fitted skin on the box. The
+                    // offset of the character's own sheet would move it a second time.
+                    let offset = sprite_offset
+                        .filter(|_| !wears_fitted_skin(skin, registry))
+                        .map_or(ae::Vec2::ZERO, |o| o.0)
                         + pin.map_or(ae::Vec2::ZERO, |pin| pin.world_offset);
                     (offset != ae::Vec2::ZERO).then_some(offset)
                 },
@@ -761,6 +768,15 @@ impl ActorRenderIndex {
     }
 }
 
+/// If the body wears a look of its character that is fitted to the standing box
+/// ([`ActorRenderIndex`]'s `skin_fit`), and not a sheet with its own geometry.
+fn wears_fitted_skin(
+    skin: Option<&ambition_characters::actor::WornSkin>,
+    registry: Option<&ambition_characters::prepared::PreparedCharacterRegistry>,
+) -> bool {
+    skin.and_then(|skin| registry?.get(skin.id())).is_some_and(|look| look.skin_of.is_some())
+}
+
 /// Join actor data and [`ActorRenderSize`] on the same entity before drawing.
 pub fn rebuild_actor_render_index(
     mut index: ResMut<ActorRenderIndex>,
@@ -809,8 +825,7 @@ pub fn rebuild_actor_render_index(
         index.encounters.truncate(count);
     }
     for (entity, id, identity, combat, config, worn, skin, render_size, base, granted) in &actors {
-        let fitted_skin = skin.and_then(|skin| registry?.get(skin.id()))
-            .is_some_and(|look| look.skin_of.is_some());
+        let fitted_skin = wears_fitted_skin(skin, registry);
         index.upsert(
             id.as_str(),
             live.of(entity),

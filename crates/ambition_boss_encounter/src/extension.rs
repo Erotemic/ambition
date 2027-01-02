@@ -78,6 +78,14 @@ pub fn install_conduct(app: &mut App) {
         "ambition_boss_encounter",
         crate::conduct::mount_of,
     );
+    // A pose in the same call must see the new size and wall policy.
+    app.install_extension_submitted_request::<ambition_boss_special_port::BodyStatePort, _>(
+        BOSS_CONDUCT, "ambition_boss_encounter", crate::conduct::lower_body_state::<ambition_extension_host::InBossConduct>,
+    );
+    app.install_extension_submitted_request::<ambition_boss_special_port::BodyStatePort, _>(
+        ambition_extension_sdk::phases::ACTOR_THINK, "ambition_boss_encounter",
+        crate::conduct::lower_body_state::<ambition_extension_host::InActorThink>,
+    );
     app.install_extension_submitted_request::<ConductedPosePort, _>(
         BOSS_CONDUCT,
         "ambition_boss_encounter",
@@ -108,35 +116,10 @@ pub fn install_conduct(app: &mut App) {
         "ambition_boss_encounter",
         crate::conduct::drain_limb_strikes.pipe(crate::conduct::strike_with_limbs),
     );
-    app.install_extension_submitted_request::<ambition_boss_special_port::MountLaunchPort, _>(
-        BOSS_CONDUCT,
-        "ambition_boss_encounter",
-        crate::conduct::drain_mount_launches.pipe(crate::conduct::launch_mounts),
-    );
-    app.install_extension_submitted_request::<ambition_boss_special_port::MountWalkPort, _>(
-        BOSS_CONDUCT,
-        "ambition_boss_encounter",
-        crate::conduct::drain_mount_walks.pipe(crate::conduct::walk_mounts),
-    );
-    app.install_extension_submitted_request::<ambition_boss_special_port::BossWalkPort, _>(
-        BOSS_CONDUCT,
-        "ambition_boss_encounter",
-        crate::conduct::drain_boss_walks.pipe(crate::conduct::walk_bosses),
-    );
-    app.install_extension_submitted_request::<ambition_boss_special_port::BossDrivePort, _>(
-        BOSS_CONDUCT,
-        "ambition_boss_encounter",
-        crate::conduct::drain_boss_drives.pipe(crate::conduct::drive_bosses),
-    );
     app.install_extension_submitted_request::<ambition_boss_special_port::BossYieldPort, _>(
         BOSS_CONDUCT,
         "ambition_boss_encounter",
         crate::yielding::drain_boss_yields.pipe(crate::yielding::yield_bosses),
-    );
-    app.install_extension_submitted_request::<ambition_boss_special_port::FoeLaunchPort, _>(
-        BOSS_CONDUCT,
-        "ambition_boss_encounter",
-        crate::conduct::drain_foe_launches.pipe(crate::conduct::launch_foes),
     );
     app.install_extension_submitted_request::<ambition_boss_special_port::WearPort, _>(
         BOSS_CONDUCT,
@@ -156,8 +139,6 @@ pub fn install_conduct(app: &mut App) {
             // It conducts nothing: a yielded boss keeps its rest moving.
             crate::yielding::play_rest_of_yielded_bosses.run_if(any_with_component::<crate::BossEncounter>),
             crate::conduct::record_drawn_points,
-            crate::conduct::retire_drives_without_a_conductor
-                .run_if(any_with_component::<ambition_characters::control::CommandedVelocity>),
         )
             .chain(),
     );
@@ -167,26 +148,10 @@ pub fn install_conduct(app: &mut App) {
         "ambition_boss_encounter",
         crate::conduct::project_art_strikes,
     );
-    // Before the conducted pose: the same invocation's intangibility holds for it.
-    app.install_extension_submitted_request::<ambition_boss_special_port::BossIntangiblePort, _>(
-        BOSS_CONDUCT,
-        "ambition_boss_encounter",
-        crate::conduct::lower_boss_intangibles,
-    );
-    app.install_extension_submitted_request::<ambition_boss_special_port::BossGuardPort, _>(
-        BOSS_CONDUCT,
-        "ambition_boss_encounter",
-        crate::conduct::lower_boss_guards,
-    );
     app.install_extension_submitted_request::<ambition_boss_special_port::BossVitalsPort, _>(
         BOSS_CONDUCT,
         "ambition_boss_encounter",
         crate::conduct::lower_boss_vitals,
-    );
-    app.install_extension_submitted_request::<ambition_boss_special_port::BossScalePort, _>(
-        BOSS_CONDUCT,
-        "ambition_boss_encounter",
-        crate::conduct::lower_boss_scales,
     );
     app.install_extension_submitted_request::<ambition_boss_special_port::BossStagePort, _>(
         BOSS_CONDUCT,

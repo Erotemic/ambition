@@ -1,7 +1,7 @@
 # Music programs and owned playback
 
 **State:** the executor, the selection, prepared entrances and planned transitions are
-built. One half of MUS8 is open.
+built. Scenes can select a prepared state.
 
 **Current authority:** [music playback diagnostics](../../systems/music-playback-diagnostics.md)
 describes the selection order, the executor and the log. The
@@ -55,22 +55,13 @@ have no support, and each one waits for an authored customer: a pickup before a 
 an independent tail of a loop, a stinger over a bed, a phase-preserving change across
 products, and a sample-timed layer start.
 
-## Open
+## MUS8 — select a prepared music state
 
-### MUS8 — select prepared music states through authored gameplay
+In Yarn, supply a track name to `<<music>>`, or use `<<music "cue:id:state">>`.
+An empty name releases the claim. In a timeline, `EncounterEffect::SetMusic`
+takes a `MusicProgram` or releases the claim with `None`.
 
-Yarn `<<music>>` and `EncounterEffect::SetMusic` accept only a track name. Add one typed
-track or cue-and-state request through the same room-scoped owner. Two things come first:
-
-1. `NarrativeMusicRequest` is in `ambition_conversation`, which the runtime links only with
-   its `dialogue` feature. Move the request store below both users.
-2. Only presentation crates initialize `AdaptiveMusicCatalogRegistry`. Prepare the cue
-   names from the pack without a window. Else a headless host and a windowed host give a
-   script different replies.
-
-Acceptance:
-
-- An unknown cue or state gives a clear refusal, not a silent track name.
-- Two sources in different rooms release independently.
-- A state change in the same section changes gains and does not restart.
-- A script does not get audio handles and does not write director state.
+The pack supplies `MusicStates` even without audio. If the cue or state is
+unknown, the command gives a warning and keeps the previous request.
+Each live room owns its requests. The director can keep playback in the
+same section when the state changes. Only presentation holds audio handles.

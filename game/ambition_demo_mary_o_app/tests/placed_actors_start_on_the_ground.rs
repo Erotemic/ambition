@@ -44,7 +44,8 @@ fn the_first_frames() -> (usize, Vec<(String, f32)>) {
 #[test]
 fn no_enemy_of_1_1_falls_when_the_level_starts() {
     let authored = ambition_demo_mary_o::level_1_1(&ambition_demo_mary_o::rules::mary_o_rules_of(ambition_demo_mary_o::pack::PACK.prepared())).enemy_spawns.len();
-    let (_, fell) = the_first_frames();
+    let (landings, fell) = the_first_frames();
+    assert_eq!(landings, 0, "placed-actor landing events in the first {FRAMES} frames of 1-1");
     assert!(
         fell.len() >= authored && authored > 0,
         "premise: the {authored} placed enemies of 1-1 are built ({} bodies seen)",
@@ -107,10 +108,4 @@ fn each_enemy_of_1_1_starts_with_its_feet_on_a_surface() {
         })
         .collect();
     assert!(in_a_wall.is_empty(), "these bodies start in a solid block: {in_a_wall:?}");
-}
-
-#[test]
-fn placed_actors_do_not_land_at_startup() {
-    let (landings, _) = the_first_frames();
-    assert_eq!(landings, 0, "placed-actor landing events in the first {FRAMES} frames of 1-1");
 }

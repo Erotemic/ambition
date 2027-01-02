@@ -4,11 +4,12 @@
 //! only. Migrated from the native system (fast-iteration I4, body motion).
 //!
 //! The module does not know where the lunge ends, so the corridor is a
-//! `StrikeVolume::Span` from where the body was to `Place::Body`: the
+//! `Shape::Span` from where the body was to `Where::Body`: the
 //! transit port is lowered first, so that is the arrival.
 
+use ambition_combat_port::{Strike, StrikePort, Where, Knockback, Shape, Launch};
 use ambition_combat_port::{
-    BodySound, BodySoundPort, Destination, Place, SpendManaPort, Strike, StrikeKnockback, StrikePort, StrikeVolume, Transit,
+    BodySound, BodySoundPort, SpendPort, Transit,
     TransitPort, WieldedUsePort, Wielder,
 };
 use ambition_extension_sdk::{Fault, Invocation, ModuleDescriptor, Port};
@@ -32,7 +33,7 @@ pub fn module() -> ModuleDescriptor {
     wielded::module(
         "dive",
         ITEM,
-        vec![SpendManaPort::KEY, TransitPort::KEY, StrikePort::KEY, BodySoundPort::KEY],
+        vec![SpendPort::KEY, TransitPort::KEY, StrikePort::KEY, BodySoundPort::KEY],
         4,
         dive,
     )
@@ -57,26 +58,16 @@ fn dive(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     }
     let local = direction(w.aim_local, w.facing);
     let world = wielded::unit_or_zero(w.to_world(local));
-    inv.submit::<TransitPort>(Transit {
-        to: Destination::Along { direction: world, distance: LUNGE },
-        // A sideways lunge turns the body to face along it.
-        facing: (local[0].abs() > 0.001).then(|| local[0].signum()),
-    })?;
+    let face = (local[0].abs() > 0.001).then(|| local[0].signum());
+    inv.submit::<TransitPort>(Transit::along(world, LUNGE, face))?;
     inv.submit::<StrikePort>(Strike {
-        volume: StrikeVolume::Span {
-            from: Place::World(w.position),
-            to: Place::Body,
-            pad: WIDTH,
-        },
-        damage: DAMAGE,
-        knockback: Some(StrikeKnockback {
-            dir: local[0].signum(),
-            feel_scale: KNOCKBACK,
-        }),
+        knockback: Knockback::Feel(KNOCKBACK),
+        launch: Launch::Side(local[0].signum()),
+        ..Strike::new(Where::World(w.position), Shape::Span { to: Where::Body, width: WIDTH }, DAMAGE)
     })?;
     inv.submit::<BodySoundPort>(BodySound {
         cue: "player.blink".into(),
-        at: Place::Body,
+        at: Where::Body,
     })
 }
 

@@ -923,11 +923,10 @@ fn every_component_on_a_mounted_pair_is_registered_derived_or_waived() {
             expires_in: 1.0,
             entry_speed: Some(2400.0),
         },
-        // The course a dismissed mount holds (`ambition.body.hold_course`),
-        // spelled out because only a module asks for it: a component this
-        // sweep cannot see is a component whose rollback registration nothing
-        // checks.
-        ambition_platformer2d::abilities::ride::HeldCourse(ambition_platformer2d::engine_core::Vec2::new(-1400.0, 0.0)),
+        ambition_platformer2d::characters::control::CommandedVelocity {
+            velocity: ambition_platformer2d::engine_core::Vec2::new(-1400.0, 0.0),
+            left: 2.0,
+        },
     ));
 
     // Sweep on every tick of the weld's life. The mount-only components are
@@ -2251,7 +2250,11 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
         "⭐ the strongest argument on this list, and it is in the type's own doc:          `wetness` is smoothed \"using wall-clock dt, so the transition keeps          progressing while the world is paused or in bullet-time — audio buses          always run on the WALL CLOCK\". A rewind does not move wall time          backwards, so wall-clock state is not rollback state by construction          rather than by category",
     ),
     (
-        "ambition_conversation::music::NarrativeMusicRequest",
+        "ambition_encounter::music::MusicStates",
+        "The selected pack supplies these cue and state names at startup and reload.",
+    ),
+    (
+        "ambition_encounter::music::NarrativeMusicRequest",
         "⛔ REGISTERING IT WOULD BE THE DEFECT. Its only writer is the `<<music>>` Yarn command, which runs in `Update` — outside the rollback schedule, never re-executed on resimulation — so a rewind that restored this would DELETE a claim the runner cannot make again. Its only reader is the music intent adapter. Nothing in the simulation branches on which track is playing",
     ),
     (

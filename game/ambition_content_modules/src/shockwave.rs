@@ -2,7 +2,8 @@
 //! box around the wielder. Any wielder, player or brain. Migrated from the
 //! native system (fast-iteration I7).
 
-use ambition_combat_port::{DamageBox, DamageBoxPort, WieldedUsePort, Wielder};
+use ambition_combat_port::{Strike, StrikePort, Where, Knockback, Shape};
+use ambition_combat_port::{WieldedUsePort, Wielder};
 use ambition_extension_sdk::{Fault, Invocation, ModuleDescriptor, Port};
 
 use crate::wielded;
@@ -17,7 +18,7 @@ const LIFETIME_S: f32 = 0.18;
 const KNOCKBACK: f32 = 1.3;
 
 pub fn module() -> ModuleDescriptor {
-    wielded::module("shockwave", ITEM, wielded::requests(DamageBoxPort::KEY), 3, slam)
+    wielded::module("shockwave", ITEM, wielded::requests(StrikePort::KEY), 3, slam)
 }
 
 fn slam(inv: &mut Invocation<'_>) -> Result<(), Fault> {
@@ -25,13 +26,10 @@ fn slam(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     if !wielded::pay(inv, &w, MANA_COST)? {
         return Ok(());
     }
-    inv.submit::<DamageBoxPort>(DamageBox {
-        center: w.position,
-        // The body's own frame: a slam on a wall spreads along the wall.
-        half_extent: w.to_world_half(HALF),
-        damage: DAMAGE,
-        knockback: KNOCKBACK,
-        lifetime_s: LIFETIME_S,
+    inv.submit::<StrikePort>(Strike {
+        knockback: Knockback::Feel(KNOCKBACK),
+        seconds: LIFETIME_S,
+        ..Strike::new(Where::World(w.position), Shape::from_half_extent(w.to_world_half(HALF)), DAMAGE)
     })?;
     wielded::rock_hit(inv, &w)
 }

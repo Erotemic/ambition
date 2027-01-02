@@ -854,7 +854,7 @@ mod tests {
     #[test]
     fn a_given_bomb_is_drawn_into_the_hand_as_one_object_and_the_party_pays_nothing() {
         let (mut world, goblin) = world_with_a_goblin();
-        let context = CommandContext { room: None, reply: None };
+        let context = CommandContext::default();
         assert_eq!(give(&mut world, &line(&["goblin", "bomb", "2"]), &context), CommandOutcome::Done);
         let bomb = ambition_items::test_item("bomb");
         assert_eq!(world.get::<BodyInventory>(goblin).map(|goods| goods.count(bomb)), Some(2));
@@ -885,7 +885,7 @@ mod tests {
     #[test]
     fn a_throw_right_after_the_grip_takes_over_the_draw() {
         let (mut world, goblin) = world_with_a_goblin();
-        let context = CommandContext { room: None, reply: None };
+        let context = CommandContext::default();
         give(&mut world, &line(&["goblin", "bomb", "1"]), &context);
         draw(&mut world, &line(&["goblin", "bomb"]), &context);
         let grip = (DRAW.beat / SIM_TICK_S).ceil() as u64;
@@ -917,7 +917,7 @@ mod tests {
         let caller = world.spawn((session, InRoomInstance(room), SimId::placement("script"), ActionMailbox::default())).id();
         let asked = ReplyTo { request: 0, selector: "test::story/result".into() };
         let reply = begin_action(&mut world, caller, "test::story/tick", "authored.command", Some(&asked), 0).reply;
-        let answered = CommandContext { room: None, reply };
+        let answered = CommandContext { reply, ..Default::default() };
         let results = |world: &World| world.get::<ActionMailbox>(caller).unwrap().history().entries
             .into_iter().map(|entry| (entry.result.stage, entry.result.code)).collect::<Vec<_>>();
 
@@ -991,7 +991,7 @@ mod tests {
         let caller = world.spawn((session, InRoomInstance(room), SimId::placement("script"), ActionMailbox::default())).id();
         let answered = |world: &mut World, request: u32| {
             let asked = ReplyTo { request, selector: "test::story/result".into() };
-            CommandContext { room: None, reply: begin_action(world, caller, "test::story/tick", "authored.command", Some(&asked), 0).reply }
+            CommandContext { room: None, reply: begin_action(world, caller, "test::story/tick", "authored.command", Some(&asked), 0).reply, ..Default::default() }
         };
         let bomb = ambition_items::test_item("bomb");
         let carried = |world: &World| world.get::<BodyInventory>(goblin).map_or(0, |goods| goods.count(bomb));
@@ -1030,7 +1030,7 @@ mod tests {
     #[test]
     fn a_draw_from_empty_goods_is_refused_and_changes_nothing() {
         let (mut world, goblin) = world_with_a_goblin();
-        let context = CommandContext { room: None, reply: None };
+        let context = CommandContext::default();
         assert!(matches!(draw(&mut world, &line(&["goblin", "bomb"]), &context), CommandOutcome::Refused(_)));
         assert!(world.get::<ItemGesture>(goblin).is_none());
         assert_eq!(party_bombs(&world), 3, "a refused draw does not take the party's bomb either");
@@ -1040,7 +1040,7 @@ mod tests {
     #[test]
     fn a_stowed_object_goes_back_into_the_goods() {
         let (mut world, goblin) = world_with_a_goblin();
-        let context = CommandContext { room: None, reply: None };
+        let context = CommandContext::default();
         give(&mut world, &line(&["goblin", "bomb", "1"]), &context);
         draw(&mut world, &line(&["goblin", "bomb"]), &context);
         world.resource_mut::<ambition_time::SimTick>().0 = 60;

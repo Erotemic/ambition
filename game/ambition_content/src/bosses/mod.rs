@@ -287,12 +287,12 @@ impl Plugin for AmbitionBossContentPlugin {
         ambition_platformer2d::extension::add_shipped_script(
             app,
             "game/ambition_content/rhai/gram_reaper.rhai",
-            include_str!("../../rhai/gram_reaper.rhai"),
+            include_str!("../../rhai/gram_reaper.rhai"), &[],
         );
         ambition_platformer2d::extension::add_shipped_script(
             app,
             "game/ambition_content/rhai/new_car.rhai",
-            include_str!("../../rhai/new_car.rhai"),
+            include_str!("../../rhai/new_car.rhai"), &[],
         );
         // Compose all authored boss behavior, encounter, sheet, and special-row
         // data into this App. The same provider fragment serves standalone and
@@ -498,7 +498,6 @@ mod conduct_trigger_tests;
 
 #[cfg(test)]
 mod apple_rain_animation_key_tests {
-    use ambition_characters::brain::BossAttackProfile;
 
 }
 

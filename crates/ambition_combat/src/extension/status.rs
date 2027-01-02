@@ -10,7 +10,7 @@
 use std::collections::BTreeMap;
 
 pub use ambition_combat_port::status::CONCEALED;
-use ambition_combat_port::{HoldStatusPort, InPlayPort, StatusClockPort, StatusTick, StatusTickPort, TimeScalePort};
+use ambition_combat_port::{HoldStatusPort, StatusClockPort, StatusTick, StatusTickPort, TimeScalePort};
 use ambition_extension_host::{
     AdmittedExtensions, ExtensionAppExt, ExtensionInvocations, ExtensionOutbox, InActorThink, InHitReaction, InTechniqueExecution,
     LowersIn,
@@ -35,7 +35,6 @@ pub fn install(app: &mut App) {
     );
     app.install_extension_submitted_request::<TimeScalePort, _>(TECHNIQUE_EXECUTION, "ambition_combat", lower_time_scales);
     app.install_extension_submitted_request::<StatusClockPort, _>(TECHNIQUE_EXECUTION, "ambition_combat", lower_status_clocks);
-    app.install_extension_observation::<InPlayPort>(TECHNIQUE_EXECUTION, "ambition_combat", in_play);
 }
 
 /// Offer holding a status in `hit_reaction`, where a strike leaves one on the
@@ -110,13 +109,6 @@ pub fn status_clocks_probe(clocks: &StatusClocks) -> u64 {
         }
     }
     hash
-}
-
-/// Whether `scope` is in play: `false` while it is `OutOfPlay`. Absent for a
-/// scope that is not a body.
-pub fn in_play(world: &World, scope: Entity) -> Option<bool> {
-    world.get::<ae::BodyKinematics>(scope)?;
-    Some(!world.entity(scope).contains::<crate::death_rules::OutOfPlay>())
 }
 
 /// One tick of each status that an admitted entry binds, on each body that

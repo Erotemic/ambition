@@ -2,8 +2,8 @@
 //! stands on the floor under the boss's feet, one under the boss and five
 //! each side. Migrated from the native system (fast-iteration I4/I7).
 
+use ambition_combat_port::{Strike, StrikePort, Where, Knockback, Shape};
 use ambition_boss_special_port::{BossCaster, BossSpecialCast};
-use ambition_combat_port::{DamageBox, DamageBoxPort};
 use ambition_extension_sdk::{native_module, 
     phases::TECHNIQUE_EXECUTION, EntryDescriptor, Fault, IdlePolicy, Invocation,
     Limits, ModuleDescriptor, Port, SchemaKey, TriggerBinding,
@@ -26,7 +26,7 @@ pub fn module() -> ModuleDescriptor {
         schemas: vec![crate::strike::once_schema(STRIKE)],
         entries: vec![EntryDescriptor {
             writes: vec![STRIKE],
-            requests: vec![DamageBoxPort::KEY],
+            requests: vec![StrikePort::KEY],
             limits: Limits {
                 max_requests: (2 * SEGMENTS_PER_SIDE + 1) as u32,
             },
@@ -57,12 +57,10 @@ fn stomp(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     // The line stands on the bottom face of the combat box (+Y is down).
     let foot_y = caster.body_center[1] + caster.body_half_size[1] - HALF_EXTENT[1];
     for dx in offsets(SEGMENTS_PER_SIDE, SPACING) {
-        inv.submit::<DamageBoxPort>(DamageBox {
-            center: [caster.position[0] + dx, foot_y],
-            half_extent: HALF_EXTENT,
-            damage: DAMAGE,
-            knockback: KNOCKBACK,
-            lifetime_s: LIFETIME,
+        inv.submit::<StrikePort>(Strike {
+            knockback: Knockback::Feel(KNOCKBACK),
+            seconds: LIFETIME,
+            ..Strike::new(Where::World([caster.position[0] + dx, foot_y]), Shape::from_half_extent(HALF_EXTENT), DAMAGE)
         })?;
     }
     Ok(())

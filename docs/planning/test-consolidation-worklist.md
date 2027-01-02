@@ -4,8 +4,10 @@
 the [third pass](test-suite-rationalization.md#worklist-the-third-audit-pass-2026-12-27), step 5. Delete a row when it is
 done, and delete the page when none is left.
 
-6,103 tests, 211,833 lines. The rows name 601 tests and take out about 20,400 lines. **Rows at 85% or more: 312 tests,
-11,200 lines. Do those first.** The numbers count test bodies, so helpers and fixtures come on top. For a join, the number is an estimate.
+The initial review found 601 candidates in 13 crates. The first pass is complete
+(2027-01-02). It covered the rows at 85% or more, an estimate of 312 tests.
+The owners joined or removed redundant checks and kept distinct contracts.
+The rows below have lower confidence.
 
 **How to work**
 
@@ -217,11 +219,6 @@ These groups look removable by name or size. They are not.
 
 | Do | Tests | Lines | Why | What still covers it | Sure |
 |---|---|---:|---|---|---:|
-| delete | `src/select_screen/layout.rs`: `a_phone_offers_a_thumb_sized_token_hit_target` | 12 | Its own comment says that it is close to a tautology. | `a_phone_leaves_no_two_touch_targets_fighting_over_the_same_pixels` (`select_screen/layout.rs`) | 93% |
-| delete | `src/select_screen/cursor.rs`: `the_base_speed_is_half_the_rate_it_replaced_and_the_top_is_reached_slowly`, `a_full_row_sweep_is_meaningfully_quicker_than_it_would_be_without_the_ramp` | 73 | They compare the cursor with the speed it replaced, and print. | `speed_starts_at_the_base_rate_builds_while_held_and_then_stops_building` (`select_screen/cursor.rs`), `a_short_correction_never_leaves_the_base_speed` (`select_screen/cursor.rs`) | 88% |
-| delete | `src/select_screen/layout.rs`: `every_portrait_is_reachable_from_every_other_by_the_dpad` | 78 | The next test walks the same graph from each portrait and fails on an unreachable one. | `crossing_the_grid_stays_within_a_handful_of_presses` (`select_screen/layout.rs`) | 88% |
-| delete | `src/george_booul_moveset.rs`: `no_move_lives_between_the_pokes_and_the_commitments`, `george_commits_longer_and_hits_harder_than_the_shared_repertoire`, `the_ascent_is_a_save_and_not_a_flight`, `the_ascent_commands_its_rise_and_advertises_it`, `the_four_specials_are_four_different_mechanisms`, `the_jab_strings_on_a_whiff_and_opens_the_commitments_only_when_it_lands`, `a_shielded_jab_buys_george_a_grab`, `a_full_meter_buys_a_strictly_harder_answer_from_the_same_press`, `the_fallback_is_bound_to_no_input` | 377 | Timing gaps, lift, one string and one meter answer of one fighter. | Engine rules in crates/ambition_combat/src/moveset/tests.rs; `holding_attack_walks_the_jab_string_into_the_rapid_jab` (`tests/the_repertoire_gets_used.rs`), `the_cpu_throws_its_authored_recovery_during_a_match` (`tests/the_repertoire_gets_used.rs`) | 86% |
-| delete | `src/tests.rs`: `a_respawn_is_above_the_stage_centre` | 19 | The respawn is above the centre. | `a_respawn_lands_over_the_platform` (`src/tests.rs`), `every_seat_comes_back_to_its_own_point_on_the_platform` (`src/tests.rs`) | 85% |
 | delete | `src/moveset.rs`: `the_stand_in_lacks_only_georges_neutral_air_special`, `the_side_special_is_a_command_grab_and_not_the_standing_grab_renamed`, `the_forward_smash_is_a_real_smash_and_not_the_jab_renamed`, `the_directional_chain_lands_on_the_right_move_for_the_posture` | 208 | The stand-in fighter: what it lacks, what its command grab costs, how its smash differs from its jab. | `directional_verb_chain_orders_most_specific_first` and `directional_resolution_falls_back_and_respects_gates` (`src/tests.rs`); `every_authored_verb_resolves` (`src/moveset.rs`), `no_grab_this_demo_authors_reaches_further_than_the_stage_allows` (`src/moveset.rs`) | 80% |
 | delete | `src/tests.rs`: `the_stage_and_blast_envelope_keep_their_authored_proportions` | 33 | The exact proportions of the stage (`width * 1.125`). | `a_launched_fighter_is_taken_by_the_world_and_spends_a_stock` (`tests/the_stage_kills.rs`) takes a launched fighter | 80% |
 | join | `src/george_booul_moveset.rs`: `important_moves_sound_and_look_like_themselves` | 66 | The art check, copied for George. | **[A]** | 80% |
@@ -242,11 +239,6 @@ These groups look removable by name or size. They are not.
 
 | Do | Tests | Lines | Why | What still covers it | Sure |
 |---|---|---:|---|---|---:|
-| delete | `tests/the_stage_kills.rs`: `the_shell_boots_onto_the_authored_stage` | 17 | Its name says "the authored stage", but it asserts only that a router exists. | `the_demo_opens_on_select_and_the_battle_starts_when_players_lock_in` (`tests/the_stage_kills.rs`) | 95% |
-| delete | `tests/the_limit_fills_at_the_rate_it_authors.rs`: `probe_how_long_the_limit_takes` | 99 | Print-only, ignored, 99 lines. | `blocking_alone_can_fill_a_meter_the_clock_cannot` (`limit/tests.rs`) | 88% |
-| delete | `tests/the_repertoire_gets_used.rs`: `probe_repertoire_by_rung` | 45 | Print-only, ignored. | `ladder_rig` measures the rungs | 88% |
-| delete | `tests/the_stage_kills.rs`: `probe_where_bodies_are_before_the_match_settles`, `probe_when_the_mirror_breaks` | 119 | Print-only, ignored. | `two_cpus_wearing_one_character_stop_being_a_perfect_reflection` (`tests/the_stage_kills.rs`) | 88% |
-| share fixture | `tests/the_host_omits_only_what_the_game_does_not_use.rs`: `the_host_omits_only_what_the_game_does_not_use` | 18 | The same file is in three demo apps; three names differ. | One function `assert_host_omits_only_unused(app, profile, mode)` in the engine test support | 85% |
 | delete | `src/tools/ladder_rig.rs`: `a_row_cannot_be_significant_in_the_direction_it_does_not_report`, `mirroring_twice_is_the_original_bout`, `a_mirrored_pair_cancels_a_pure_seat_effect` | 74 | Tests of a statistics tool: one fixture is used two times, and the mirror is proved three times. | `a_paired_row_takes_its_word_from_the_pairs_not_the_pool` (`tools/ladder_rig.rs`), `mirroring_a_bout_swaps_every_per_seat_reading` (`tools/ladder_rig.rs`), `a_pair_decided_only_by_the_seat_reduces_to_even` (`tools/ladder_rig.rs`) | 80% |
 | delete | `tests/the_stage_kills.rs`: `the_worlds_edge_sits_within_a_launch_of_the_platform` | 26 | Pure geometry of the content crate in an app binary. | `a_launched_fighter_is_taken_by_the_world_and_spends_a_stock` (`tests/the_stage_kills.rs`) | 80% |
 | share fixture | `tests/smash_it_sync.rs`: `every_integration_source_is_included_in_the_aggregate` | 28 | See the content row. | One helper | 80% |
@@ -257,14 +249,6 @@ These groups look removable by name or size. They are not.
 
 | Do | Tests | Lines | Why | What still covers it | Sure |
 |---|---|---:|---|---|---:|
-| delete | `src/powerups.rs`: `the_default_body_guess_is_nowhere_near_her_real_box` | 31 | It checks that its own comment is not old. | `her_scale_is_derived_from_baked_art_not_from_the_fallback` (`src/powerups.rs`) | 92% |
-| delete | `src/lib.rs`: `level_1_1_claims_the_mary_o_mode` | 6 | One room of the next test. | `each_area_says_its_mode_and_its_biome_in_data` (`src/lib.rs`) | 90% |
-| delete | `src/powerups.rs`: `the_star_wand_absorbs_one_hit_then_is_spent` | 15 | The first step of the armour ladder. | `damage_downgrades_spark_to_grown_then_grown_to_small` (`src/powerups.rs`) | 88% |
-| delete | `src/smash_moveset.rs`: `the_down_air_hits_harder_than_anything_else_she_has` | 25 | Her down-air is her hardest hit. | `every_fighters_growth_is_a_tuning_choice_and_never_a_unit_slip` (`tests/smash_roster_movesets.rs`) | 88% |
-| delete | `src/binding_tests.rs`: `the_two_enemies_author_the_bodies_their_roster_rows_used_to` | 56 | The numbers of two deleted roster rows. | `every_authored_enemy_is_named_something_that_has_a_sheet` (`src/binding_tests.rs`); `each_authored_enemy_placement_builds_exactly_one_actor` (`tests/one_placement_one_actor.rs`), `a_walker_hurts_mary_o_without_turning_away` (`tests/one_placement_one_actor.rs`) | 86% |
-| delete | `src/ldtk_migration_tests.rs`: `print_what_the_file_authors` | 58 | A print of the world file. | The LDtk tools | 86% |
-| delete | `src/powerups.rs`: `mary_o_is_scaled_by_her_art_and_not_by_the_missing_sheet_fallback`, `every_form_sheet_resolves_not_only_the_small_one` | 58 | The scale does not use the fallback; the three sheets resolve. | `her_scale_is_derived_from_baked_art_not_from_the_fallback` (`src/powerups.rs`), `every_pose_she_plays_resolves_in_every_form` (`src/powerups.rs`) | 85% |
-| delete | `src/powerups.rs`: `each_pickup_is_the_size_her_rules_state`, `the_two_powerups_are_distinct_rows`, `the_spark_expires_by_bounces_or_lifetime` | 26 | Sizes are compared with the file, two ids differ, and "two bounces" is pinned. | `the_authored_spark_arcs_bounces_and_expires` (`tests/power_loop.rs`); `her_sparks_leave_at_their_authored_cadence_and_two_fly_at_once` (`tests/only_run_and_jump.rs`) | 85% |
 | delete | `src/lib.rs`: `the_pole_is_tall_enough_to_have_score_bands` | 9 | 5000 and 100 points. | `every_score_band_is_reachable_and_monotone` (`src/flag.rs`) | 82% |
 | delete | `src/snake/tests.rs`: `the_snake_is_sized_by_its_art_and_not_by_the_no_sheet_fallback` | 40 | The idle pose of the next test, and a scale range. | `every_pose_the_snake_plays_resolves` (`snake/tests.rs`) | 80% |
 | join | `src/forms.rs`: `her_ladder_is_her_pack_file` | 58 | The file is compiled two times and compared, then RON text is replaced and read back. | `a_ladder_the_demo_cannot_use_is_named_by_its_field` (`src/forms.rs`), `a_form_row_downgrades_into_the_rung_below` (`src/forms.rs`) | 80% |
@@ -284,12 +268,6 @@ These groups look removable by name or size. They are not.
 
 | Do | Tests | Lines | Why | What still covers it | Sure |
 |---|---|---:|---|---|---:|
-| delete | `tests/level_1_acceptance.rs`: `she_plays_level_one_from_spawn_to_the_pole_and_it_replays` | 482 | Ignored for months: "route tuned to the old arrangement; replaced by a fixture course". 482 lines. | `she_plays_the_course_from_spawn_to_the_goal` (`tests/course_playthrough.rs`) | 93% |
-| delete | `tests/scripted_level_run.rs`: `a_scripted_run_walks_takes_the_secret_banks_its_coins_and_finishes` | 204 | The same ignore reason. 204 lines and most helpers of the file. | `she_plays_the_course_from_spawn_to_the_goal` (`tests/course_playthrough.rs`) | 93% |
-| delete | `tests/level_lap.rs`: `finishing_each_level_lands_in_the_next_one_and_the_lap_closes` | 18 | The lap (56 s) is walked again by the next test, and the circuit by another file. | `a_lap_comes_back_to_the_same_room_definition_and_a_different_live_room` (`tests/level_lap.rs`); `finishing_each_level_carries_you_to_the_other_one` (`tests/level_circuit.rs`) | 90% |
-| delete | `tests/the_cast_is_its_pack.rs`: `the_mary_o_cast_is_prepared_from_its_pack_as_the_rust_registration_built_it` | 175 | "As the Rust registration built it": 148 lines of the old Rust values, compared after the move to the pack. | `the_ai_slops_box_has_the_shape_its_sheet_publishes` (`tests/enemy_quad_matches_its_box.rs`), `a_live_ai_slop_wears_the_size_its_character_authors` (`tests/enemy_quad_matches_its_box.rs`); `every_mary_o_form_resolves_a_real_sheet_in_the_shipped_demo` (`tests/the_transform_beat_reads_real_art.rs`) | 88% |
-| join | `tests/placed_actors_start_on_the_ground.rs`: `placed_actors_do_not_land_at_startup` | 4 | The same 120 frames are run two times. | `no_enemy_of_1_1_falls_when_the_level_starts` (`tests/placed_actors_start_on_the_ground.rs`) | 88% |
-| share fixture | `tests/the_host_omits_only_what_the_game_does_not_use.rs`: `the_host_omits_only_what_the_game_does_not_use` | 18 | See the Smash row. | One helper | 85% |
 | share fixture | `tests/mary_o_it_sync.rs`: `every_integration_source_is_included_in_the_aggregate` | 28 | See the content row. | One helper | 80% |
 | share fixture | `tests/exit_3.rs`: `the_demo_shell_boots_from_the_engine_and_host_groups_alone`, `the_demo_steps_the_real_simulation_on_the_fixed_timeline`, `the_demos_own_rules_run_because_its_room_claims_its_mode` | 450 | Six files are copies with other names in Sanic: `exit_3`, `presentation_schedule_handoff` (179 equal lines), `ov1_draws_the_world` (349), `room_replay` (187), `shell_cycle` (110), `rollback_restore` (116). | Keep the two sets of tests. One fixture `DemoHost { build, player, owner }` in the engine test support holds the shared code; each demo keeps its own rules | 70% |
 
@@ -297,9 +275,6 @@ These groups look removable by name or size. They are not.
 
 | Do | Tests | Lines | Why | What still covers it | Sure |
 |---|---|---:|---|---|---:|
-| delete | `src/tests.rs`: `the_speedway_authors_a_field_of_collectible_rings` | 26 | At least 30 rings, asked in three tests. | `the_speedway_tags_every_ring_with_the_animated_sprite` (`src/tests.rs`), `every_ring_the_speedway_places_is_the_size_a_hit_scatters` (`src/tests.rs`) | 92% |
-| delete | `src/smash_moveset.rs`: `his_normals_come_out_faster_than_a_tenth_of_a_second` | 20 | His normals are faster than 0.1 s. | `the_demo_body_cannot_trigger_a_single_move_from_its_own_smash_table` (`tests/persona_architecture.rs`) | 90% |
-| join | `src/tests.rs`: `every_ring_the_highway_places_is_the_size_a_hit_scatters` | 18 | The highway copy of the ring size. | `every_ring_the_speedway_places_is_the_size_a_hit_scatters` (`src/tests.rs`) | 88% |
 | join | `src/tests.rs`: `the_highway_score_is_a_track_the_sanic_catalog_carries` | 10 | One track. Ask each act. | `each_act_says_its_mode_and_look_in_its_world_file` (`src/tests.rs`) | 80% |
 | delete | `src/tests.rs`: `the_highway_rolls_climbs_and_drops` | 30 | The highway spans more than 500 px. | `oracle_every_highway_loop_is_ridden_exactly_once_holding_up` (`tests/speedway_oracles.rs`) | 78% |
 | join | `src/rules.rs`: `sanics_tuning_is_its_pack_file` | 50 | The file is compiled two times and compared, then RON text is replaced and read back. | **[P]** | 78% |
@@ -314,7 +289,5 @@ These groups look removable by name or size. They are not.
 
 | Do | Tests | Lines | Why | What still covers it | Sure |
 |---|---|---:|---|---|---:|
-| delete | `tests/the_cast_is_its_pack.rs`: `the_sanic_cast_is_prepared_from_its_pack_as_the_rust_registration_built_it` | 108 | The old Rust values of three characters. | `the_demo_body_rides_surface_momentum_and_arms_ball_dash` (`tests/persona_architecture.rs`), `the_super_form_s_traits_are_stated_by_its_row` (`tests/persona_architecture.rs`); `each_kind_of_badnik_of_the_speedway_stands_at_its_height_and_walks` (`tests/each_kind_of_badnik.rs`) | 86% |
-| share fixture | `tests/the_host_omits_only_what_the_game_does_not_use.rs`: `the_host_omits_only_what_the_game_does_not_use` | 18 | See the Smash row. | One helper | 85% |
 | delete | `tests/persona_architecture.rs`: `canonical_player_carries_the_selected_identity_and_derives_gameplay` | 23 | The worn identity after a boot. | `identity_does_not_track_the_startup_selection_resource_after_spawn` (`tests/persona_architecture.rs`); `sanic_launch_quit_relaunch_is_leak_free` (`tests/shell_cycle.rs`) | 80% |
 | share fixture | `tests/sanic_it_sync.rs`: `every_integration_source_is_included_in_the_aggregate` | 28 | See the content row. | One helper | 80% |

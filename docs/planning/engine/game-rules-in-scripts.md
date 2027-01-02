@@ -1,6 +1,6 @@
 # The rules of a game, in data and scripts
 
-**State:** a design that Jon asked for (2026-12-27). None of sections 1 to 6 is built. [Conditions in a script](../../sdk/script-conditions.md) (`asks`) and [tables](../../sdk/script-tables.md) are built.
+**State:** a design that Jon asked for (2026-12-27). Section 1 has working libraries. [Conditions in a script](../../sdk/script-conditions.md) (`asks`) and [tables](../../sdk/script-tables.md) are built.
 What a script can *do* in a phase is in [script ports](script-ports.md).
 
 ## The goal
@@ -50,26 +50,29 @@ that owner: see [consequences that leave a room](../../systems/hosted-multiplaye
 
 ## 1. Less to write (R12)
 
-**Now.** `switch_lab.rhai` has 112 lines for one lever and one barrier. `fn command` is copied in five scripts. A shipped script can import
-only the engine's library, because `add_shipped_script` refuses each other name.
+**In use.** Import `"ambition/std.rhai"` as `std`. The library supplies `script`, `on`, `method`,
+`command`, `reply`, `vec`, `near`, `timer`, `every`, `sequence` and `pick`.
+`std::on(#{port: "story_tick", selector: "switch_lab"}, "room")` selects the phase and the usual reads.
+The host gives this entry the installed requests of that phase. The limit is eight requests per call.
+Use an explicit request list to narrow the choice. See `switch_lab.rhai`.
+Use `schema`, `handler` and `result` to declare the state and its handlers.
+Use `ask` to send a request. Use `poll_when_due` to find an object and to check its state again
+if the script missed a notification.
 
-- **`ambition/std.rhai`**, an engine library beside `boss_beats.rhai`: `script`, `on`, `method`, `command`, `reply`, `vec`, `near`, `timer`, `every`,
-  `sequence`, `pick`. They return the maps that `declare()` returns today, so the host does not change for them.
-- **`on(event, function)`** fills in phase, trigger port, selector and the usual reads and requests. It has a table of event names. A module that needs more writes the
-  long form; both can be in one module.
-- **`requests` may be left out** for an entry made by `on`: it then may use each request of its phase, up to 8 in one call. The long form keeps the exact list. The list
-  is a help to a reader and a bound for the host; the host's bound stays.
+Pass the name and source of each game library to `add_shipped_script`. The loader refuses unknown
+imports. Five scripts share the command helper. The game supplies `show.rhai` for scene beats.
+
+**Next steps**
+
 - **`this.world`, `this.run(line)`** are host methods on `this`: `get`, `set`, `add` push the world requests, and `run` pushes `story_command`. `get` reads
   `world_values` and sees the writes of this call. `set` with no reply is allowed: a refusal is logged with the module, the key and the reason.
 - **Trap:** Rhai 1.27 reserves `module`, `do`, `use`, `with`, `default`, `match`, `shared` and `throw`. A library function or a method with
   such a name does not parse.
-- **A game's own libraries.** `add_shipped_script(app, artifact, text, libraries: &[(&str, &str)])`. Refuse an import that is in neither set, as now.
 - **`this.random(a, b)`**: a stream from the session's seed, the module, the entry, the tick and the call's number. A replay gives the same value. Never `rand`.
 - **A map field:** the kind `map <bound> <kind>` with text keys, written in key order.
-- **`std::ask(object, method, args, "on_answer")`** keeps the ticket and tries again; it is the pattern that `switch_lab` writes by hand.
 
-**Steps.** The library with `script`, `on`, `command` and the game's own libraries (**S**); `this.world`, `this.run`, `this.random` (**M**); the map kind (**S**); then
-`switch_lab` and `kitchen_arena` use them. **Done when** `switch_lab.rhai` has fewer than 60 lines and its tests pass unchanged.
+**Steps.** `this.world`, `this.run`, `this.random` (**M**); the map kind (**S**); then
+`switch_lab` and `kitchen_arena` use them.
 
 ## 2. One condition line in more places
 
@@ -78,34 +81,11 @@ A script asks conditions. The same prepared line (`ambition_authored_logic::Prep
 
 ## 3. Events of the whole game (R7)
 
-| Event | Says | Runs at |
-| --- | --- | --- |
-| `game_began` | a new game started (not a load) | the session |
-| `game_loaded` | a save was opened | the session |
-| `room_entered` | `room`, `from`, `is_first` | the session, once for each player that enters |
-| `body_defeated` | `object`, `by`, `is_player`, `seat`, `room`, `how` | the live room |
-| `player_returned` | `seat`, `room` | the live room |
-| `all_players_down` | `room` | the live room |
-| `block_struck` | `block`, `side`, `by`, `at` | the live room |
-| `every <seconds>` | – | the session, on the active clock |
-| `every <seconds> in a room` | – | each live room |
-
-- **Session events** run once for the session, with its root as the owner, as `world_value_changed` does. Their records are `attachment: "session"`. On a host whose
-  rooms rewind alone they run on ticks that no room can simulate again, on the same road as `world_value_changed`. So `every 1.0` is at most a few ticks late there, and
-  never double.
-- **Room events** run in the room's own time and rewind with it. What they tell other rooms goes through world values.
-- `body_defeated` and the others exist as facts for one named object (`object_defeated`). The new part is a trigger that needs no subscription: "each
-  one in this room". Its limit is 16 a tick in a room; more are dropped with a warning that names the event.
-- **`all_players_down`** and `how` come from the owners that exist: the death rules (`room_rules.death`) decide what happens; this event reports it.
-  A game that wants its own answer sets `death: ( replay_level_after_death_s: None )` and uses the event.
-- **`block_struck`**: from the kernel's contacts with a named block, on the tick of a new contact. The requests `set_block { block, kind | gone }` and `create_item { item, at }`
-  come with it: this is the `?` block. No command can defeat a body today, so add `actor.defeat <who>` and `world.defeat_players`: a death with no
-  attacker, on the road that a fall out of the world takes. `set_block` writes the live room's own geometry, as a breakable does; never the room definition.
-
-**Steps.** `every`, `room_entered`, `body_defeated`, `player_returned` (**M**); `game_began`, `game_loaded`, `all_players_down` (**S**); `block_struck` and its two requests (**M**).
-
-**Test:** the game at the top of this page, as a fixture with no Rust: lose three lives, see `game_over`. The same game hosted with two players in two rooms: the count
-goes down once for each defeat, also when the guest's input is late.
+A rule could not count each loss across rooms. Commit `7c9a7674da`
+added [session and room events](../../sdk/game-events.md). The session
+counts only confirmed losses. See [Three lives](../../../examples/three_lives.rhai).
+The tests in `scripted_world_values` cover a save at zero lives, a late
+guest input that cancels a loss, and one item from a block hit.
 
 ## 4. Numbers that an effect changes (R6)
 
@@ -124,16 +104,13 @@ A custom movement kernel reads `body.speed_scale()`, which has the same product 
 
 ## 5. Its own commands, words and buttons (R11)
 
-- **Commands.** `commands: [#{ name: "arena.call", args: [#{name: "round", kind: "number"}], runs: "call_round", doc: "…" }]` in a module. The host publishes it in the
-  `CommandCatalog` when the module is admitted. Then a door, a cutscene, a quest, a panel and dialogue can say `arena.call 3`. The function runs with the caller as its
-  subject and `this.trigger.args`. The first part of the name must be the module's provider or a name that the project claims, and the engine's names are refused.
-  A command from a module answers later (`Queued`), through the action result.
-  **Trap:** `CommandCatalog::publish` is private because the catalog must not change during play. Publish in the App build and in the content reload's commit only. **M.**
+- **Commands and dialogue words (complete).** In `815fd9a982` and
+  `4b5de82e46`, effect owners publish commands and Yarn maps the short names.
+  In `8ddd8b8144`, a module can add a [typed command](../../sdk/script-commands.md).
+  Publish it only with its admitted generation. The app tests cover a refused
+  namespace and a command that waits through a room pause and rewind.
 - **Conditions** in the same form, `conditions: [..]`: a function that returns true or false, with no requests. It runs at a read cut, so it may read
   records and world values and nothing else. **S**, after commands.
-- **Dialogue words.** `buy_item`, `sell_item`, `sell_valuables`, `give_item`, `transform`, `music`, `play_sfx`, `pet`, `use_brain`, `restore_brain`, `challenge` and `checkpoint` are Rust in
-  `game/ambition_content/src/yarn_vocabulary.rs`, so only Ambition has them. Publish each as an authored command in the crate that owns its effect (`item.buy`, `item.give`,
-  `music.play`, `actor.transform`, ..). Dialogue can run any command already (`YARN_COMMAND_NAME` in `ambition_conversation`). Keep the short words in Ambition as aliases of one line. **M.**
 - **Buttons.** Schema `input_actions`: `"grapple": ( label: "Grapple", key: "E", pad: "West", hold: false )`. Lower to `SemanticActionDef` and `offer_actions`
   (`crates/ambition_input/src/semantic.rs`), which only tests call now. The rebind page and the prompts read the registry, so they get it. Scripts and moves name it
   as a verb. `SemanticActionDef` uses `&'static str`: keep the strings with the interner. The button travels as `ControlButton::game(index)`, which has room for 16; give the
@@ -141,11 +118,11 @@ A custom movement kernel reads `body.speed_scale()`, which has the same product 
 
 ## 6. What a call costs (R13)
 
-The only numbers are of the development profile: 0.24 to 0.50 ms for each call. Before section 3 is used widely, measure in the release profile, on a machine that can
-build: 20 `actor_think` entries in one room, 600 ticks, time for each call and in all. State it here.
-
-If a call costs more than 0.05 ms, do these in order and measure after each: compile once and keep the scope with its constants; build `this` with only the fields that
-the entry declares; share `trigger` and `observe` values instead of cloning them; skip the encoding of a record that did not change. **S** to measure.
+The [release measurement](../../../dev/ambition_dev_measurements/summaries/room-script-calls-20270102.md)
+at `f56c6a7bd1` gave a median of 0.0111 ms per call, 0.2222 ms per tick
+and 133.298 ms for 20 entries over 600 ticks. This is below the 0.05 ms
+threshold for work on the adapter. Measure again if a larger trigger or
+record makes the call expensive.
 
 ## Order
 

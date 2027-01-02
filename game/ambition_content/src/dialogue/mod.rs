@@ -30,7 +30,7 @@ pub struct AmbitionDialogueContentPlugin;
 
 impl Plugin for AmbitionDialogueContentPlugin {
     fn build(&self, app: &mut App) {
-        if crate::worlds::distribution().is_some() {
+        if crate::worlds::demo().is_some() {
             use ambition_platformer2d_shared_tangle::schedule::{GameplayGated, SimScheduleExt};
             let sim = app.sim_schedule();
             app.add_systems(sim, update_demo_flags.in_set(GameplayGated));
@@ -64,7 +64,7 @@ fn update_demo_flags(
     if !save.data().flag("demo") {
         save.data_mut().set_flag("demo", true);
     }
-    let Some(card) = crate::worlds::distribution().and_then(|d| d.spec.end_card.as_ref()) else { return };
+    let Some(card) = crate::worlds::demo().and_then(|d| d.spec.end_card.as_ref()) else { return };
     if save.data().flag("demo_complete") { return }
     let crossed = commit.as_ref().and_then(|c| c.applied.as_ref())
         .and_then(|receipt| receipt.operation.kind.source_zone());

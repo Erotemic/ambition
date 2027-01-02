@@ -17,6 +17,7 @@
             // claim about how tall anybody is. Same output today; the point is
             // that changing it is now one number.
             standing_height: Some(84.3),
+            max_health: Some(5),
             locomotion: Some((run_speed: 26.0, move_style: Walk)),
             composition: None,
             default_brain: "stand_still",

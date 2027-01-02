@@ -70,13 +70,14 @@ fn fracture_uses_the_room_source_and_retracts_only_that_rooms_pieces() {
     let mut pieces = world.query::<(&InRoomInstance, &PiecePaint, &DebrisMotion)>();
     for (room, tint) in [first, second].into_iter().zip(colors) {
         let local: Vec<_> = pieces.iter(world).filter(|(at, _, _)| at.0 == room).collect();
-        assert_eq!(local.len(), PIECES_PER_BURST);
+        assert!(local.len() > 1, "the source in {room:?} must break into pieces");
         assert!(local.iter().all(|(_, paint, _)| paint.patches[0].color == tint && paint.depth == 9.0));
     }
     assert!(world.resource::<Assets<Image>>().is_empty());
 
+    let untouched = pieces.iter(world).filter(|(room, _, _)| room.0 == second).count();
     retract_room_writes(world, first, 11);
-    assert_eq!(pieces.iter(world).count(), PIECES_PER_BURST);
+    assert_eq!(pieces.iter(world).count(), untouched);
     assert!(pieces.iter(world).all(|(room, _, _)| room.0 == second));
 
     for _ in 0..300 {

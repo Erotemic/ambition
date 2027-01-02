@@ -374,34 +374,76 @@ fn take_row(world: &mut World, body: Entity, view: &PanelView, number: u16) {
     let Some(open) = world.get::<OpenPanel>(body) else { return };
     let Some(row) = spec_of(world, body, open).and_then(|spec| spec.rows.get(usize::from(number)).cloned()) else { return };
     let key = stock_key(&view.panel, &row.key);
-    if shown.left.is_some() {
-        if let Err(why) = crate::world_values::add_count(world, body, &key, 1) {
-            warn!("the stock `{key}` is not counted ({why}); the row is not taken");
-            return;
+    use ambition_platformer2d_items::committed_bag::{admit_sale, proposing_room, BagAdmission};
+    if (shown.left.is_some() || !row.trade.is_empty()) && proposing_room(world, body).is_some() {
+        let Ok(exchange) = exchange_of(world, &row) else { return };
+        let sale = PanelSale { panel: view.panel.clone(), stock: shown.left.map(|_| key), row };
+        let retention = ambition_platformer2d_items::pickup::BagChangeRetention::NarrativeFacts;
+        match admit_sale(world, body, &exchange, retention, Some(std::sync::Arc::new(sale))) {
+            BagAdmission::Held => {}
+            BagAdmission::Refused(why) => warn!("the purchase was refused: {why}"),
+            BagAdmission::Immediate => unreachable!("the buyer has a proposing room"),
         }
+        return;
     }
+    // A local purchase can check both parts before it changes either.
+    let stock = if shown.left.is_some() {
+        let Ok(write) = crate::world_values::prepare_stock(world, &key, row.stock) else { return };
+        Some(write)
+    } else {
+        None
+    };
     if !row.trade.is_empty() {
-        let deal = exchange_of(world, &row).map_err(|why| {
-            warn!("the panel `{}`: {why}", view.panel);
-            "unknown_item"
-        });
-        let deal = deal.and_then(|exchange| ambition_platformer2d_items::narrative::strike_deal(world, body, &exchange));
-        if let Err(why) = deal {
-            warn!("the row `{key}` was open, and its exchange was refused: {why}");
-            if shown.left.is_some() {
-                let _ = crate::world_values::add_count(world, body, &key, -1);
-            }
+        let Ok(exchange) = exchange_of(world, &row) else { return };
+        if let Err(why) = ambition_platformer2d_items::narrative::strike_deal(world, body, &exchange) {
+            warn!("the exchange for row `{key}` was refused ({why})");
             return;
         }
     }
-    if let Some(mut open) = world.get_mut::<OpenPanel>(body) {
+    if let Some(write) = stock {
+        write.commit(world, &key);
+    }
+    complete_row(world, body, &view.panel, &row);
+}
+
+#[derive(Debug)]
+struct PanelSale {
+    panel: String,
+    stock: Option<String>,
+    row: PanelRow,
+}
+
+impl ambition_platformer2d_items::committed_bag::ExchangeClaim for PanelSale {
+    fn stock_key(&self) -> Option<&str> { self.stock.as_deref() }
+
+    fn check(&self, world: &World) -> Result<(), &'static str> {
+        if let Some(key) = &self.stock {
+            crate::world_values::prepare_stock(world, key, self.row.stock)?;
+        }
+        Ok(())
+    }
+
+    fn commit(&self, world: &mut World) {
+        if let Some(key) = &self.stock {
+            crate::world_values::commit_stock(world, key);
+        }
+    }
+
+    fn deliver(&self, world: &mut World, body: Entity) {
+        complete_row(world, body, &self.panel, &self.row);
+    }
+}
+
+fn complete_row(world: &mut World, body: Entity, panel: &str, row: &PanelRow) {
+    let current = world.get::<OpenPanel>(body).is_some_and(|open| open.panel == panel);
+    if let Some(mut open) = world.get_mut::<OpenPanel>(body).filter(|_| current) {
         open.last = Some(row.key.clone());
     }
-    tell(world, body, &view.panel, &row.key);
+    tell(world, body, panel, &row.key);
     if !row.run.is_empty() {
-        run(world, body, &view.panel, &row.run);
+        run(world, body, panel, &row.run);
     }
-    if row.closes {
+    if current && row.closes {
         close_panel(world, body);
     }
 }

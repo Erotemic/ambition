@@ -25,8 +25,9 @@
 mod object_worker;
 mod bridge_warden;
 
+use ambition_combat_port::{Strike, StrikePort, Where, Knockback, Shape};
 use ambition_combat_port::{
-    ActorFire, ActorFirePort, ActorSightedThinkPort, ActorThink, ActorThinkPort, DamageBox, DamageBoxPort, WieldedUsePort, Wielder,
+    ActorFire, ActorFirePort, ActorSightedThinkPort, ActorThink, ActorThinkPort, WieldedUsePort, Wielder,
 };
 use ambition_extension_sdk::{
     phases::{ACTOR_THINK, WIELDED_USE}, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
@@ -66,7 +67,7 @@ pub fn session_tally() -> ModuleDescriptor {
         entries: vec![EntryDescriptor {
             replies: Vec::new(),
             asks: Vec::new(),
-            tables: Vec::new(),
+            queries: Vec::new(), tables: Vec::new(),
             params: Vec::new(),
             key: "count".into(),
             phase: WIELDED_USE,
@@ -248,19 +249,17 @@ impl Trail {
 }
 
 /// The damage box that covers a cycle's cells.
-pub fn box_over(cycle: &[u32]) -> DamageBox {
+pub fn box_over(cycle: &[u32]) -> Strike {
     let centres: Vec<[f32; 2]> = cycle.iter().map(|c| centre_of(*c)).collect();
     let (mut lo, mut hi) = (centres[0], centres[0]);
     for c in &centres {
         lo = [lo[0].min(c[0]), lo[1].min(c[1])];
         hi = [hi[0].max(c[0]), hi[1].max(c[1])];
     }
-    DamageBox {
-        center: [(lo[0] + hi[0]) * 0.5, (lo[1] + hi[1]) * 0.5],
-        half_extent: [(hi[0] - lo[0]) * 0.5 + CELL * 0.5, (hi[1] - lo[1]) * 0.5 + CELL * 0.5],
-        damage: 1,
-        knockback: 1.0,
-        lifetime_s: 0.2,
+    Strike {
+        knockback: Knockback::Feel(1.0),
+        seconds: 0.2,
+        ..Strike::new(Where::World([(lo[0] + hi[0]) * 0.5, (lo[1] + hi[1]) * 0.5]), Shape::from_half_extent([(hi[0] - lo[0]) * 0.5 + CELL * 0.5, (hi[1] - lo[1]) * 0.5 + CELL * 0.5]), 1)
     }
 }
 
@@ -277,7 +276,7 @@ pub fn trail_loop() -> ModuleDescriptor {
         entries: vec![EntryDescriptor {
             replies: Vec::new(),
             asks: Vec::new(),
-            tables: Vec::new(),
+            queries: Vec::new(), tables: Vec::new(),
             params: Vec::new(),
             key: "walk".into(),
             phase: WIELDED_USE,
@@ -287,7 +286,7 @@ pub fn trail_loop() -> ModuleDescriptor {
             },
             reads: Vec::new(),
             writes: vec![Trail::KEY],
-            requests: vec![DamageBoxPort::KEY],
+            requests: vec![StrikePort::KEY],
             after: Vec::new(),
             limits: Limits { max_requests: 1 },
             // Every tick the body holds the item, pressed or not: the trail
@@ -302,7 +301,7 @@ fn walk(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let w: Wielder = inv.trigger::<WieldedUsePort>()?.clone();
     let mut trail = Trail::load(inv)?;
     if let Some(cycle) = trail.step(cell_of(w.position)) {
-        inv.submit::<DamageBoxPort>(box_over(&cycle))?;
+        inv.submit::<StrikePort>(box_over(&cycle))?;
     }
     trail.store(inv)
 }
@@ -342,7 +341,7 @@ pub fn thinker() -> ModuleDescriptor {
         entries: vec![EntryDescriptor {
             replies: Vec::new(),
             asks: Vec::new(),
-            tables: Vec::new(),
+            queries: Vec::new(), tables: Vec::new(),
             params: Vec::new(),
             key: "think".into(),
             phase: ACTOR_THINK,
@@ -388,7 +387,7 @@ pub fn aimer() -> ModuleDescriptor {
     let entry = |key: &'static str, port, selector: &'static str, run| EntryDescriptor {
         replies: Vec::new(),
         asks: Vec::new(),
-        tables: Vec::new(),
+        queries: Vec::new(), tables: Vec::new(),
         params: Vec::new(),
         key: key.into(),
         phase: ACTOR_THINK,
@@ -447,7 +446,7 @@ pub fn object_refs() -> ModuleDescriptor {
     use ambition_extension_sdk::action::ActionResultPort;
     let entry = |key: &'static str, trigger, selector: &'static str, run| EntryDescriptor {
         replies: Vec::new(),
-        asks: Vec::new(), tables: Vec::new(), params: Vec::new(), key: key.into(), phase: ACTOR_THINK,
+        asks: Vec::new(), queries: Vec::new(), tables: Vec::new(), params: Vec::new(), key: key.into(), phase: ACTOR_THINK,
         trigger: TriggerBinding {port: trigger, selector: selector.into()},
         reads: Vec::new(), writes: vec![ObjectMemory::KEY], requests: Vec::new(),
         after: Vec::new(), limits: Limits {max_requests: 0}, on_idle: IdlePolicy::Invoke,
@@ -512,8 +511,8 @@ mod tests {
         assert!(!t.has_edge(c(2, 0), c(3, 0)));
         assert!(!t.nodes.contains(&c(4, -1)));
         let b = box_over(&cycle);
-        assert_eq!(b.center, [4.0 * CELL, -0.0 * CELL]);
-        assert_eq!(b.half_extent, [2.0 * CELL, CELL]);
+        assert_eq!(b.at, Where::World([4.0 * CELL, 0.0]));
+        assert_eq!(b.shape, Shape::Box([4.0 * CELL, 2.0 * CELL]));
     }
 
     #[test]

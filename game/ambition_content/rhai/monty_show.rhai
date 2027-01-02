@@ -1,3 +1,5 @@
+import "show.rhai" as acts;
+import "ambition/std.rhai" as std;
 // The game show of Hylbert's ballroom, on stage (`make_specs.py`
 // `hotel_ballroom`). Yarn deals each round and asks the questions
 // (`math.yarn` `hotel_monty_carlo`); its flags say what the round is. This
@@ -67,23 +69,18 @@ fn declare() {
     }
 }
 
-fn command(line) { this.requests.push(request("story_command", #{ line: line })); }
 
 // A composed scene from its beats (RON text).
 fn scene(id, beats) {
-    let text = "(beats: [" + beats.reduce(|sum, beat| sum + beat + ", ", "") + "])";
+    let text = std::sequence(beats);
     this.requests.push(request("play_cutscene", #{ id: id, scene: text }));
 }
 
 // ---- Beats. A scene is a list of these. ----
 fn pan(x, y, seconds) { `CameraPan(target: (${x}, ${y}), seconds: ${seconds}, zoom: Some(${global::CLOSE}))` }
-fn release(seconds) { `CameraRelease(seconds: ${seconds})` }
-fn wait(seconds) { `Wait(seconds: ${seconds})` }
-fn sound(cue) { `Sound(cue: "${cue}")` }
 fn flag(id) { `SetFlag(id: "${id}", on: true)` }
 fn unflag(id) { `SetFlag(id: "${id}", on: false)` }
 fn fade(from, to, seconds) { `Fade(from_alpha: ${from}, to_alpha: ${to}, seconds: ${seconds})` }
-fn run(line) { `Command(line: "${line}")` }
 
 // The beats that raise door n on what the flag family `family` puts there
 // (`monty_goat_`): it arrives behind the panel, the panel goes up, and it
@@ -92,8 +89,8 @@ fn reveal(n, family) {
     let x = global::DOORS[n - 1];
     [
         pan(x, global::DOOR_LOOK_Y, 1.1),
-        sound("show.drumroll"),
-        wait(2.6),
+        acts::sound("show.drumroll"),
+        acts::wait(2.6),
     ] + raise(n, family)
 }
 
@@ -101,12 +98,12 @@ fn reveal(n, family) {
 fn raise(n, family) {
     [
         flag(`${family}${n}`),
-        run(`set_piece.slide show_panel_${n} 0 ${-global::PANEL_RISE} ${global::PANEL_UP_SECONDS}`),
-        sound("show.panel_slide"),
-        sound("show.reveal_crash"),
-        wait(global::PANEL_UP_SECONDS),
+        acts::run(`set_piece.slide show_panel_${n} 0 ${-global::PANEL_RISE} ${global::PANEL_UP_SECONDS}`),
+        acts::sound("show.panel_slide"),
+        acts::sound("show.reveal_crash"),
+        acts::wait(global::PANEL_UP_SECONDS),
         flag(`monty_open_${n}`),
-        run(`actor.plane ${global::PRIZES[family]} playable`),
+        acts::run(`actor.plane ${global::PRIZES[family]} playable`),
     ]
 }
 
@@ -115,8 +112,8 @@ fn ready_the_stage() {
     let beats = [fade(0.0, 1.0, 0.6)];
     for n in 1..=3 {
         beats += [
-            run(`set_piece.slide show_panel_${n} 0 0 0.0`),
-            run(`set_piece.blink show_lights_${n} 0 0`),
+            acts::run(`set_piece.slide show_panel_${n} 0 0 0.0`),
+            acts::run(`set_piece.blink show_lights_${n} 0 0`),
             unflag(`monty_open_${n}`),
         ];
         for family in global::PRIZES.keys() { beats.push(unflag(`${family}${n}`)); }
@@ -124,10 +121,10 @@ fn ready_the_stage() {
     beats += [
         unflag("monty_won"),
         unflag("monty_car_go"),
-        wait(0.5),
+        acts::wait(0.5),
         unflag("monty_new_show"),
         fade(1.0, 0.0, 0.7),
-        run("actor.talk_to npc_math_monty hotel_monty_carlo__deal"),
+        acts::run("actor.talk_to npc_math_monty hotel_monty_carlo__deal"),
     ];
     beats
 }
@@ -160,8 +157,8 @@ fn stage() {
             if abs(gap) <= car.size[0] * 0.5 + global::HIT_REACH {
                 // Straight up and out through the ceiling: a smash hit, the
                 // plume behind him and the knockout blast where he goes out.
-                this.command("actor.launch npc_math_monty 0 -2600 1.1");
-                this.command("world.sound hit.impact.kill");
+                this.requests.push(std::command("actor.launch npc_math_monty 0 -2600 1.1"));
+                this.requests.push(std::command("world.sound hit.impact.kill"));
                 state.hit = true;
             }
         }
@@ -170,8 +167,8 @@ fn stage() {
     if "monty_car_go" in flags && !state.cheered {
         let wrecks = room.bodies.filter(|body| (body.id.contains("new_car") || body.form.contains("new_car")) && !body.alive);
         if !wrecks.is_empty() {
-            for n in 1..=3 { this.command(`set_piece.blink show_lights_${n} 0.1 4.0`); }
-            this.command("world.sound show.crowd_cheer");
+            for n in 1..=3 { this.requests.push(std::command(`set_piece.blink show_lights_${n} 0.1 4.0`)); }
+            this.requests.push(std::command("world.sound show.crowd_cheer"));
             state.cheered = true;
         }
     }
@@ -210,11 +207,11 @@ fn stage() {
         let bit = 1 << (n - 1);
         let up = (state.up & bit) != 0;
         if is_open(flags, n) && !up {
-            this.command(`set_piece.slide show_panel_${n} 0 ${-global::PANEL_RISE} 0.0`);
+            this.requests.push(std::command(`set_piece.slide show_panel_${n} 0 ${-global::PANEL_RISE} 0.0`));
             state.up = state.up | bit;
         } else if !is_open(flags, n) && up {
-            this.command(`set_piece.slide show_panel_${n} 0 0 ${global::PANEL_DOWN_SECONDS}`);
-            if !closing { this.command("world.sound show.panel_slide"); }
+            this.requests.push(std::command(`set_piece.slide show_panel_${n} 0 0 ${global::PANEL_DOWN_SECONDS}`));
+            if !closing { this.requests.push(std::command("world.sound show.panel_slide")); }
             state.up = state.up - bit;
             shut[n - 1] = global::PANEL_DOWN_SECONDS;
             closing = true;
@@ -226,7 +223,7 @@ fn stage() {
         // Down: nothing stands behind it any more.
         if !is_open(flags, n) && shut[n - 1] <= 0.0 {
             for family in global::PRIZES.keys() {
-                if `${family}${n}` in flags { this.command(`world.set_flag ${family}${n} false`); }
+                if `${family}${n}` in flags { this.requests.push(std::command(`world.set_flag ${family}${n} false`)); }
             }
         }
     }
@@ -245,13 +242,13 @@ fn stage() {
     if host > 0 && !is_open(flags, host) {
         let beats = reveal(host, "monty_goat_");
         beats += [
-            sound("show.goat_bleat"),
-            wait(1.4),
+            acts::sound("show.goat_bleat"),
+            acts::wait(1.4),
             pan(global::HOST_LOOK[0], global::HOST_LOOK[1], 0.9),
-            wait(0.4),
-            release(0.6),
-            wait(0.6),
-            run("actor.talk_to npc_math_monty hotel_monty_carlo__switch"),
+            acts::wait(0.4),
+            acts::release(0.6),
+            acts::wait(0.6),
+            acts::run("actor.talk_to npc_math_monty hotel_monty_carlo__switch"),
         ];
         this.scene("monty_show_host_door", beats);
         state.asked = 1.0;
@@ -261,39 +258,39 @@ fn stage() {
         let beats = [];
         if fin == car {
             beats += reveal(fin, "monty_prize_");
-            for n in 1..=3 { beats.push(run(`set_piece.blink show_lights_${n} 0.12 6.0`)); }
+            for n in 1..=3 { beats.push(acts::run(`set_piece.blink show_lights_${n} 0.12 6.0`)); }
             beats += [
-                sound("boss.new_car.horn_fanfare"),
-                sound("show.crowd_cheer"),
-                wait(2.2),
+                acts::sound("boss.new_car.horn_fanfare"),
+                acts::sound("show.crowd_cheer"),
+                acts::wait(2.2),
                 flag("monty_won"),
-                release(0.7),
-                wait(0.7),
+                acts::release(0.7),
+                acts::wait(0.7),
                 // The car wakes: its card, its horn, and it drives out.
                 flag("monty_car_go"),
             ];
         } else {
             beats += reveal(fin, "monty_goat_");
             beats += [
-                sound("show.goat_bleat"),
-                wait(0.5),
-                sound("show.sad_trombone"),
-                sound("show.crowd_aww"),
-                wait(2.4),
+                acts::sound("show.goat_bleat"),
+                acts::wait(0.5),
+                acts::sound("show.sad_trombone"),
+                acts::sound("show.crowd_aww"),
+                acts::wait(2.4),
             ];
             // And where the car was.
             if car > 0 && !is_open(flags, car) {
                 let x = global::DOORS[car - 1];
                 beats += [pan(x, global::DOOR_LOOK_Y, 0.9)];
                 beats += raise(car, "monty_car_");
-                beats += [wait(1.4)];
+                beats += [acts::wait(1.4)];
             }
             beats += [
                 pan(global::HOST_LOOK[0], global::HOST_LOOK[1], 0.9),
-                wait(0.3),
-                release(0.6),
-                wait(0.6),
-                run("actor.talk_to npc_math_monty hotel_monty_carlo__lost"),
+                acts::wait(0.3),
+                acts::release(0.6),
+                acts::wait(0.6),
+                acts::run("actor.talk_to npc_math_monty hotel_monty_carlo__lost"),
             ];
         }
         this.scene("monty_show_final_door", beats);

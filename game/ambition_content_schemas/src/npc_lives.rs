@@ -149,6 +149,9 @@ pub struct RoadTask {
 pub struct Expedition {
     pub departure: Departure,
     pub hours: (u8, u8),
+    /// A blocked traveler to one of these places can ask for a guard.
+    #[serde(default)]
+    pub helps_blocked_to: Vec<String>,
     pub rendezvous: String,
     #[serde(default)]
     pub rally: BTreeMap<String, String>,
@@ -491,6 +494,10 @@ fn problems(authored: &NpcLives) -> Vec<String> {
         }
     }
     for (name, trip) in &authored.expeditions {
+        if !trip.helps_blocked_to.is_empty() && (trip.departure != Departure::GuardRequest
+            || trip.helps_blocked_to.iter().any(|place| !is_anchor(place))) {
+            problems.push(format!("expeditions.{name}.helps_blocked_to needs a GuardRequest and destination anchors"));
+        }
         if trip.departure == Departure::EveryDays(0) || trip.hours.0 >= trip.hours.1 || trip.hours.1 > 24 || trip.brain.trim().is_empty() {
             problems.push(format!("expeditions.{name} needs a cadence, a departure window, and a brain preset"));
         }

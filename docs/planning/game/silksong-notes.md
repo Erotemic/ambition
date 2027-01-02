@@ -1,6 +1,6 @@
 # Scenery depth, wall edges and wall sounds: build rules
 
-**State:** the first wall ends and layer blur are in the game. [Queue 4](../queues/engine-pictures-and-speed.md) selects it.
+**State:** The game has wall ends, layer blur and sounds for five materials.
 What Jon saw in Silksong, and the bands of depth, are in
 [art and ambiance](art-and-ambiance.md#what-good-depth-looks-like). This page says how to
 build it here.
@@ -64,5 +64,6 @@ use 0.65 and the foreground stays sharp.
 | Ceramic | Brittle tap | Shatter |
 | Plants | Soft thud | Snap, rustle |
 
-**First result:** a short route with a few breakables and two wall materials that a
-listener can tell apart.
+In `frontier_capital_workshop`, strike the timber post at the left end and the
+stone column at the right end. Both have the trigger `Never`. The jar and
+crate near the column can break. Each material has three strike takes.

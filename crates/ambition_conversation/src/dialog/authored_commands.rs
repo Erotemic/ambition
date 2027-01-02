@@ -12,7 +12,7 @@ use bevy::prelude::*;
 use bevy_yarnspinner::prelude::DialogueRunner;
 
 use ambition_authored_logic::{
-    AuthoredArg, CommandCatalog, CommandDescriptor, CommandId, ParamKind, ParamSpec,
+    AuthoredArg, CommandCatalog, commands::PublishedCommand, CommandId, ParamKind, ParamSpec,
     RunAuthoredCommand,
 };
 
@@ -50,69 +50,117 @@ pub fn install_command_binding(
 /// logging is a silent no-op, which is how an author spends an afternoon on a
 /// typo.
 fn request_authored_command(
-    In((raw_id, a0, a1, a2, a3, a4)): In<(String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>)>,
-    catalog: Option<Res<CommandCatalog>>,
-    conversation: crate::RunnerConversation,
-    mut narrative: NarrativeInputWriter<RunAuthoredCommand>,
+    In((raw_id, a0, a1, a2, a3, a4)): In<(
+        String,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+    )>,
+    mut commands: DialogueCommands,
 ) {
-    // The runner fired it, so it is its conversation's.
-    let node = conversation.live().map(|live| live.instance.node().to_string());
-    let Some(id) = CommandId::parse(&raw_id) else {
-        warn!(
-            target: "crate::dialog::authored_commands",
-            "command({raw_id:?}, …): not a `domain.verb` id; nothing was asked for",
-        );
-        return;
-    };
-    let Some(catalog) = catalog else {
-        warn!(
-            target: "crate::dialog::authored_commands",
-            "command({raw_id:?}, …): no domain in this composition has published \
-             any command, so there is nothing to ask for",
-        );
-        return;
-    };
-    // an unpublished id is refused HERE rather than passed through, which
-    // is the opposite of what the condition verb does — and the difference is
-    // the ledger. A condition's refusal is produced by the catalog at the moment
-    // it is asked, so passing through gets the catalog's own better message. A
-    // command's request is stamped for a FUTURE tick, so passing an unpublished
-    // id through would log the refusal a tick later, out of any authored
-    // context, with no line number and no conversation.
-    let Some(descriptor) = catalog.describe(&id) else {
-        warn!(
-            target: "crate::dialog::authored_commands",
-            "command({raw_id:?}, …): no such command is published; the installed \
-             engine knows {} others",
-            catalog.len(),
-        );
-        return;
-    };
-    let authored = [a0, a1, a2, a3, a4];
-    let instance = conversation.live().map(|live| &live.instance);
-    let roles = crate::dialog::conversation_roles(instance);
-    // The command runs for the room the conversation opened in, as a scene's
-    // commands run for the scene's room.
-    let room = instance
-        .and_then(|instance| instance.room())
-        .map(ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance::from_ordinal);
-    match prepare_arguments(descriptor, &authored).and_then(|args| roles.bind_args(&args)) {
-        Ok(args) => narrative.write(RunAuthoredCommand::new(
-            id,
-            args,
-            // ⭐ STAMPED AT THE REQUEST, not at the pump: by the time
-            // `run_requested_authored_commands` drains the channel every
-            // requester looks the same. The node is the source an author can
-            // find in a script.
-            ambition_authored_logic::AuthoredAsk::new(
-                "dialogue",
-                node.unwrap_or_else(|| "<no live conversation>".to_string()),
+    commands.request(&raw_id, [a0, a1, a2, a3, a4]);
+}
+
+/// Short dialogue words and the generic command share the same role binding and ledger.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct DialogueCommands<'w, 's> {
+    catalog: Option<Res<'w, CommandCatalog>>,
+    conversation: crate::RunnerConversation<'w, 's>,
+    narrative: NarrativeInputWriter<'w, 's, RunAuthoredCommand>,
+}
+
+impl DialogueCommands<'_, '_> {
+    pub fn ask<const N: usize>(&mut self, id: &str, args: [String; N]) {
+        const {
+            assert!(N <= MAX_AUTHORED_ARGS);
+        }
+        let mut args = args.into_iter();
+        self.request(id, std::array::from_fn(|_| args.next()));
+    }
+
+    fn request(&mut self, raw_id: &str, authored: [Option<String>; MAX_AUTHORED_ARGS]) {
+        let conversation = &self.conversation;
+        let catalog = self.catalog.as_deref();
+        // The runner fired it, so it is its conversation's.
+        let node = conversation
+            .live()
+            .map(|live| live.instance.node().to_string());
+        let Some(id) = CommandId::parse(raw_id) else {
+            warn!(
+                target: "crate::dialog::authored_commands",
+                "command({raw_id:?}, …): not a `domain.verb` id; nothing was asked for",
+            );
+            return;
+        };
+        let Some(catalog) = catalog else {
+            warn!(
+                target: "crate::dialog::authored_commands",
+                "command({raw_id:?}, …): no domain in this composition has published \
+                 any command, so there is nothing to ask for",
+            );
+            return;
+        };
+        // an unpublished id is refused HERE rather than passed through, which
+        // is the opposite of what the condition verb does — and the difference is
+        // the ledger. A condition's refusal is produced by the catalog at the moment
+        // it is asked, so passing through gets the catalog's own better message. A
+        // command's request is stamped for a FUTURE tick, so passing an unpublished
+        // id through would log the refusal a tick later, out of any authored
+        // context, with no line number and no conversation.
+        let Some(descriptor) = catalog.describe(&id) else {
+            warn!(
+                target: "crate::dialog::authored_commands",
+                "command({raw_id:?}, …): no such command is published; the installed \
+                 engine knows {} others",
+                catalog.len(),
+            );
+            return;
+        };
+        let instance = conversation.live().map(|live| &live.instance);
+        let roles = crate::dialog::conversation_roles(instance);
+        // The command runs for the room the conversation opened in, as a scene's
+        // commands run for the scene's room.
+        let room = instance
+            .and_then(|instance| instance.room())
+            .map(ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance::from_ordinal);
+        match prepare_arguments(descriptor, &authored).and_then(|args| roles.bind_args(&args)) {
+            Ok(args) => {
+                let mut request = RunAuthoredCommand::new(
+                    id,
+                    args,
+                    // ⭐ STAMPED AT THE REQUEST, not at the pump: by the time
+                    // `run_requested_authored_commands` drains the channel every
+                    // requester looks the same. The node is the source an author can
+                    // find in a script.
+                    ambition_authored_logic::AuthoredAsk::new(
+                        "dialogue",
+                        node.unwrap_or_else(|| "<no live conversation>".to_string()),
+                    ),
+                )
+                .in_room(room);
+                request.caller = instance.and_then(|live| live.initiator()).map(|id| {
+                    ambition_platformer2d_shared_tangle::lifecycle::LiveBodyId::new(
+                        id.clone(),
+                        room,
+                    )
+                });
+                use ambition_input::InputOwner;
+                request.seat = match conversation.input_owner() {
+                    Some(InputOwner::Participant(id)) => Some(id.slot()),
+                    Some(InputOwner::Primary) => {
+                        Some(ambition_input::ParticipantId::PRIMARY.slot())
+                    }
+                    Some(InputOwner::AllParticipants) | None => None,
+                };
+                self.narrative.write(request);
+            }
+            Err(refusal) => warn!(
+                target: "crate::dialog::authored_commands",
+                "command({raw_id:?}, …) was refused: {refusal}",
             ),
-        ).in_room(room)),
-        Err(refusal) => warn!(
-            target: "crate::dialog::authored_commands",
-            "command({raw_id:?}, …) was refused: {refusal}",
-        ),
+        }
     }
 }
 
@@ -123,7 +171,7 @@ fn request_authored_command(
 /// See the module header: Yarn hands a command its parameters untyped, so there
 /// is no value-side type to infer from even if inferring were a good idea.
 fn prepare_arguments(
-    descriptor: &CommandDescriptor,
+    descriptor: &PublishedCommand,
     authored: &[Option<String>; MAX_AUTHORED_ARGS],
 ) -> Result<Vec<AuthoredArg>, String> {
     let given = authored.iter().filter(|slot| slot.is_some()).count();
@@ -143,7 +191,7 @@ fn prepare_arguments(
             descriptor
                 .params
                 .iter()
-                .map(|p| p.name)
+                .map(|p| p.name.as_str())
                 .collect::<Vec<_>>()
                 .join(", "),
         ));
@@ -169,18 +217,14 @@ fn prepare_arguments(
 /// as quoted text and a quoted string is not an identity, so authored dialogue
 /// refuses references in its own words rather than borrowing a message written
 /// for a road that can mint them.
-fn prepare_one(id: &CommandId, param: &ParamSpec, text: &str) -> Result<AuthoredArg, String> {
+fn prepare_one(id: &CommandId, param: &ParamSpec<String>, text: &str) -> Result<AuthoredArg, String> {
     if matches!(param.kind, ParamKind::Reference) {
         return Err(crate::dialog::reference_is_not_authorable_by_dialogue(
             id.as_str(),
-            param.name,
+            &param.name,
         ));
     }
-    ambition_authored_logic::prepare_authored_arg(
-        id.as_str(),
-        param,
-        text,
-    )
+    ambition_authored_logic::prepare_authored_arg(id.as_str(), param, text)
 }
 
 #[cfg(test)]

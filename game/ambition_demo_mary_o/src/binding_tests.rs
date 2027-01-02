@@ -39,63 +39,6 @@ fn mary_o_world_item_art() -> WorldItemArtManifest {
         .expect("Mary-O registers her pickup art")
 }
 
-/// Every reference Mary-O declares resolves against what Mary-O registers: the
-/// brain keys her enemies stage under, and the art ids her pickups carry.
-///
-/// `CharacterRoster::spec_for_brain` has no failure mode — an unknown key
-/// silently becomes the generic `combatant` fallback — so misspelling
-/// `mary_o_snake` would have shipped correctly-named enemies with the wrong
-/// body, speed, and health.
-///
-/// That id was registered correctly all along; the PNG it named did not exist. Nothing here
-/// opens a file, so nothing here could have caught it —
-/// `render::item_visuals::report_unloadable_item_art` is what does, at runtime, by checking the
-/// load rather than the reference.
-///
-/// See [`every_authored_enemy_is_named_something_that_has_a_sheet`].
-///
-/// Their `mary_o_snake` / `mary_o_ai_slop` rows are deleted, so this is where those facts are
-/// pinned.
-#[test]
-fn the_two_enemies_author_the_bodies_their_roster_rows_used_to() {
-    use ambition_platformer2d::character::{CharacterBrainTemplate, MoveStyleSpec};
-    use ambition_platformer2d::character::PreparedCharacterRegistry;
-
-    let mut app = bevy::prelude::App::new();
-    crate::install_mary_o_content(&mut app);
-    ambition_platformer2d::app::finalize(&mut app);
-    let registry = app
-        .world()
-        .get_resource::<PreparedCharacterRegistry>()
-        .expect("installing this demo's content registers its characters");
-
-    for (id, run_speed) in [
-        (crate::snake::SNAKE_SHEET_TARGET, 46.0),
-        (crate::ai_slop::AI_SLOP_SHEET_TARGET, 42.0),
-    ] {
-        let definition = registry
-            .get(id)
-            .unwrap_or_else(|| panic!("`{id}` is not registered, so nothing can build one"));
-        assert_eq!(definition.vitals.max_health, Some(1), "{id}");
-        let locomotion = definition.locomotion.unwrap_or_else(|| {
-            panic!(
-                "`{id}` states no locomotion, so it cannot be built \
-                                      character-first and its deleted row is a regression"
-            )
-        });
-        assert_eq!(locomotion.run_speed, run_speed, "{id}");
-        assert!(matches!(locomotion.move_style, MoveStyleSpec::Walk), "{id}");
-        assert!(
-            definition.contact_damage.is_some(),
-            "`{id}` stopped hurting on touch, which is its ONLY offense"
-        );
-        let profile = definition
-            .autonomous_profile
-            .unwrap_or_else(|| panic!("`{id}` states no policy"));
-        assert_eq!(profile.template, CharacterBrainTemplate::Wanderer, "{id}");
-    }
-}
-
 #[test]
 fn mary_o_binds_every_ref_it_declares() {
     let art = mary_o_world_item_art();

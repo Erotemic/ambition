@@ -73,14 +73,14 @@ fn feedback() {
         let to = [line[2], line[3] - 12.0];
         if charge.phase == 1 {
             this.requests.push(request("lightning", #{
-                key: "guitar_warning_" + i, from: #{ world: from }, to: #{ world: to },
+                key: "guitar_warning_" + i, from: from, to: to,
                 look: "force", glow: [0.9, 0.55, 0.12, 0.4], hold_s: 0.05,
             }));
         } else if charge.phase == 2 {
             let dx = to[0] - from[0];
             let dy = to[1] - from[1];
             this.requests.push(request("held_ray", #{
-                slot: i, generation: charge.generation, from: #{ world: from },
+                slot: i, generation: charge.generation, from: from,
                 toward: [dx, dy], reach: sqrt(dx * dx + dy * dy),
                 width: global::RAY_WIDTH, damage: 4, lifetime_s: global::LIVE_S,
                 look: "force",

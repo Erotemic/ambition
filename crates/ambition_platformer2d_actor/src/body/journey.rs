@@ -112,6 +112,8 @@ pub enum JourneyRefusal {
     Incapacitated = 4,
     /// The occurrence is gone for good (consumed or dead): nothing walks.
     Gone = 5,
+    /// The road is blocked and no guard can go with this traveler.
+    NoEscort = 6,
 }
 
 impl JourneyRefusal {
@@ -121,6 +123,7 @@ impl JourneyRefusal {
             Self::CannotLeaveWhole => "cannot_leave_whole",
             Self::Incapacitated => "incapacitated",
             Self::Gone => "gone",
+            Self::NoEscort => "no_escort",
         }
     }
 }

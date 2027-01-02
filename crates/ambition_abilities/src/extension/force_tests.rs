@@ -1,7 +1,7 @@
 //! Held fields use each body's collision box in its own live room.
 
 use super::*;
-use ambition_combat_port::{HeldForce, HeldForcePort};
+use ambition_combat_port::{ForceField, ForceFieldPort};
 use ambition_extension_host::ExtensionHostPlugin;
 use ambition_extension_sdk::{
     wire, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
@@ -17,20 +17,20 @@ use bevy::ecs::schedule::ScheduleLabel;
 struct Sim;
 
 #[derive(Component)]
-struct Field(HeldForce);
+struct Field(ForceField);
 
 struct FieldTick;
 impl Port for FieldTick {
     const KEY: PortKey = PortKey::new("test.field_tick", 1);
     const ROLE: PortRole = PortRole::Trigger;
-    type Value = HeldForce;
+    type Value = ForceField;
 
-    fn encode(value: &HeldForce, out: &mut Vec<u8>) {
-        HeldForcePort::encode(value, out);
+    fn encode(value: &ForceField, out: &mut Vec<u8>) {
+        ForceFieldPort::encode(value, out);
     }
 
-    fn decode(reader: &mut wire::WireReader<'_>) -> Result<HeldForce, wire::WireError> {
-        HeldForcePort::decode(reader)
+    fn decode(reader: &mut wire::WireReader<'_>) -> Result<ForceField, wire::WireError> {
+        ForceFieldPort::decode(reader)
     }
 }
 
@@ -42,7 +42,7 @@ fn collect_fields(mut pending: ResMut<ExtensionInvocations>, fields: Query<(Enti
 
 fn hold_field(invocation: &mut Invocation<'_>) -> Result<(), Fault> {
     let field = invocation.trigger::<FieldTick>()?.clone();
-    invocation.submit::<HeldForcePort>(field)
+    invocation.submit::<ForceFieldPort>(field)
 }
 
 fn velocities_in(min: [f32; 2], max: [f32; 2]) -> [Vec2; 5] {
@@ -52,13 +52,13 @@ fn velocities_in(min: [f32; 2], max: [f32; 2]) -> [Vec2; 5] {
         .init_resource::<ambition_time::SimTick>()
         .insert_resource(ambition_time::WorldTime::new(0.0, 1.0 / 60.0))
         .install_extension_trigger::<FieldTick, _>(BOSS_CONDUCT, "test", collect_fields)
-        .install_extension_submitted_request::<HeldForcePort, _>(
+        .install_extension_submitted_request::<ForceFieldPort, _>(
             BOSS_CONDUCT,
             "ambition_abilities",
-            lower_held_forces::<InBossConduct>,
+            lower_force_fields::<InBossConduct>,
         )
         .add_extension_module(ModuleDescriptor {
-            key: ModuleKey::new("test", "held_force"),
+            key: ModuleKey::new("test", "force_field"),
             api: ambition_extension_sdk::API_VERSION,
             code: CodeIdentity::StaticNative {
                 build: None,
@@ -69,6 +69,7 @@ fn velocities_in(min: [f32; 2], max: [f32; 2]) -> [Vec2; 5] {
             entries: vec![EntryDescriptor {
                 replies: Vec::new(),
                 asks: Vec::new(),
+                queries: Vec::new(),
                 tables: Vec::new(),
                 params: Vec::new(),
                 key: "hold".into(),
@@ -79,7 +80,7 @@ fn velocities_in(min: [f32; 2], max: [f32; 2]) -> [Vec2; 5] {
                 },
                 reads: vec![],
                 writes: vec![],
-                requests: vec![HeldForcePort::KEY],
+                requests: vec![ForceFieldPort::KEY],
                 after: vec![],
                 limits: Limits { max_requests: 1 },
                 on_idle: IdlePolicy::Invoke,
@@ -94,13 +95,12 @@ fn velocities_in(min: [f32; 2], max: [f32; 2]) -> [Vec2; 5] {
         app.world_mut().spawn((RoomInstanceRoot, instance));
     }
     app.world_mut().spawn((
-        Field(HeldForce {
-            slot: 0,
-            min,
-            max,
+        Field(ForceField {
+            at: ambition_combat_port::Where::World(((Vec2::from(min) + Vec2::from(max)) * 0.5).into()),
+            size: (Vec2::from(max) - Vec2::from(min)).into(),
             force: [60.0, 0.0],
             lift: 0.0,
-            well: None,
+            pull: None,
         }),
         SimId::placement("field"),
         InRoomInstance(room),

@@ -970,3 +970,29 @@ fn the_party_comes_to_a_guest_who_is_in_the_pit_first() {
     }
     panic!("the party did not come: {}", party_state(&mut scene.sim));
 }
+
+#[test]
+fn a_blocked_resident_asks_for_help_and_can_leave_the_escort() {
+    use crate::alices_reading_reaches_bob::npc;
+    use crate::common::scenario::Scenario;
+    use ambition_platformer2d::actors::body::journey::{Journey, SETBACKS_BEFORE_BLOCKED};
+
+    let mut scene = Scenario::in_room(INN);
+    set_hour(scene.sim.world_mut(), 6.0);
+    scene.sim.world_mut().resource_mut::<DayClock>().day = 1;
+    scene.sim.step_n(base(), 5);
+    let cricket = npc(scene.sim.app_mut(), "npc_hobford_cricket");
+    scene.run("actor.travel_to npc_hobford_cricket intro_salt_roots @salt_mine_sample goes_on_its_way -").unwrap();
+    {
+        let mut road = scene.sim.world_mut().get_mut::<Journey>(cricket).unwrap();
+        road.setbacks = SETBACKS_BEFORE_BLOCKED;
+        road.wait = 30;
+    }
+    scene.sim.rebase_rollback_history().unwrap();
+    scene.until("expedition.active mine_escort", 1.0).unwrap();
+    assert!(scene.holds("expedition.accompanying mine_escort npc_hobford_cricket"));
+    scene.run("expedition.leave mine_escort npc_hobford_cricket").unwrap();
+    scene.sim.step_n(base(), 30);
+    assert!(!scene.holds("expedition.outbound mine_escort"));
+    assert!(!scene.holds("expedition.accompanying mine_escort npc_hobford_cricket"));
+}

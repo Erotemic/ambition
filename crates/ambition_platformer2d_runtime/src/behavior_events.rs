@@ -674,13 +674,14 @@ fn publish_defeats(world: &mut World, mut reader: Local<Option<DefeatReads>>) {
     let facts: Vec<_> = reader.get_mut(world).expect("defeat messages are installed").read().cloned().collect();
     let mut objects = OccurrenceView::default();
     for fact in facts {
+        let Some(object) = fact.object else { continue; };
         let authority = if world.contains_resource::<SimulationIslands>() {
-            SimulationIsland::Room(SessionScopeId(fact.object.session), fact.room)
-        } else { SimulationIsland::Session(SessionScopeId(fact.object.session)) };
-        let value = ObjectDefeated {object: fact.object, by: fact.by};
-        let report = publish_captured::<ObjectDefeatedPort>(&mut DeferredWorld::from(&mut *world), &mut objects, fact.object, authority, &value);
+            SimulationIsland::Room(SessionScopeId(object.session), fact.room)
+        } else { SimulationIsland::Session(SessionScopeId(object.session)) };
+        let value = ObjectDefeated {object, by: fact.by};
+        let report = publish_captured::<ObjectDefeatedPort>(&mut DeferredWorld::from(&mut *world), &mut objects, object, authority, &value);
         if report.overflow != 0 || report.cross_island != 0 || report.unavailable != 0 {
-            warn!(?report, object = ?fact.object, "Native defeat notification delivery was limited.");
+            warn!(?report, ?object, "Native defeat notification delivery was limited.");
         }
     }
 }

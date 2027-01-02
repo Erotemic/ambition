@@ -1274,6 +1274,20 @@ title: hobford_fifty_two
 title: hobford_cricket
 ---
 <<present_speaker "npc_hobford_cricket">>
+<<if condition_pair("expedition.accompanying", "mine_escort", "npc_hobford_cricket")>>
+    Cricket: I couldn't get through to the salt seam alone. I've asked for a guard.
+    <<if condition_pair("expedition.accompanying", "mine_escort", "@initiator")>>
+        <<jump guard_road>>
+    <<else>>
+        Cricket: Can you watch my back too?
+        -> I'll come with you.
+            <<command "expedition.join" "mine_escort" "@initiator">>
+            Cricket: Thanks. Keep the lamp between us.
+        -> I can't go today.
+            Cricket: That's all right. I'll stay with the guard.
+    <<endif>>
+    <<stop>>
+<<endif>>
 <<if condition("expedition.loss", "salt_mine_check")>>
     Cricket: I put the lamp away. I can't look at it just yet.
     <<stop>>

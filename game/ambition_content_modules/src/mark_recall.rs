@@ -8,9 +8,9 @@
 //! (`ambition.items.set_mark`) and reads it (`ambition.items.mark`, which
 //! gives no mark of another live room).
 
+use ambition_combat_port::{Strike, StrikePort, Where, Shape};
 use ambition_combat_port::{
-    BodySound, BodySoundPort, Destination, Effect, EffectPort, MarkPort, Place, SetMark, SetMarkPort, Strike,
-    StrikePort, StrikeVolume, Transit, TransitPort, WieldedAlternatePort, WieldedUsePort, Wielder,
+    BodySound, BodySoundPort, Effect, EffectPort, MarkPort, SetMark, SetMarkPort, Transit, TransitPort, WieldedAlternatePort, WieldedUsePort, Wielder,
 };
 use ambition_extension_sdk::{native_module, 
     phases::WIELDED_USE, EntryDescriptor, EntryFn, Fault, IdlePolicy, Invocation, Limits,
@@ -63,11 +63,11 @@ fn mark(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     if !w.driven {
         return Ok(());
     }
-    let here = Place::World(w.position);
-    inv.submit::<SetMarkPort>(SetMark { at: here })?;
+    let here = Where::World(w.position);
+    inv.submit::<SetMarkPort>(SetMark { at: here.clone() })?;
     inv.submit::<BodySoundPort>(BodySound {
         cue: "player.dash".into(),
-        at: here,
+        at: here.clone(),
     })?;
     inv.submit::<EffectPort>(Effect {
         at: here,
@@ -86,19 +86,18 @@ fn recall(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let Some(at) = inv.observe::<MarkPort>()?.at else {
         return Ok(());
     };
-    let there = Place::World(at);
+    let there = Where::World(at);
     inv.submit::<TransitPort>(Transit {
-        to: Destination::To(at),
-        facing: None,
+        to: Where::World(at),
+        through_walls: true,
+        ..Default::default()
     })?;
     inv.submit::<StrikePort>(Strike {
-        volume: StrikeVolume::Circle { at: there, radius: STRIKE_RADIUS },
-        damage: STRIKE_DAMAGE,
-        knockback: None,
+        ..Strike::new(there.clone(), Shape::Circle(STRIKE_RADIUS), STRIKE_DAMAGE)
     })?;
     inv.submit::<BodySoundPort>(BodySound {
         cue: "player.blink".into(),
-        at: there,
+        at: there.clone(),
     })?;
     inv.submit::<EffectPort>(Effect {
         at: there,

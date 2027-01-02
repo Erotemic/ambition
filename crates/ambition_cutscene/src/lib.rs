@@ -1162,6 +1162,8 @@ pub enum CutsceneEvent {
 /// its answering seat is holding.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PlayingCutscene {
+    /// Admission number in the room. Zero is a direct start outside the queue.
+    pub run: u32,
     /// Authoritative while the cutscene plays.
     pub runtime: CutsceneRuntime,
     /// The current picture, republished each tick from `runtime`.
@@ -1191,7 +1193,7 @@ impl PlayingCutscene {
     /// before any tick, so a cutscene snapshotted the frame it starts is not
     /// blank.
     pub fn new(runtime: CutsceneRuntime, room: Option<u32>) -> Self {
-        Self { presentation: runtime.presentation(), runtime, room, roles: Vec::new(), skip_hold: 0.0 }
+        Self { run: 0, presentation: runtime.presentation(), runtime, room, roles: Vec::new(), skip_hold: 0.0 }
     }
 
     /// This cutscene with its roles bound.
@@ -1413,6 +1415,8 @@ impl ActiveCutscene {
 /// playback and its skip hold (ISL-1b).
 #[derive(Clone, Debug, PartialEq)]
 pub struct CutsceneState {
+    /// Admission number in the room. Zero is a direct start outside the queue.
+    pub run: u32,
     pub runtime: CutsceneRuntime,
     pub room: u32,
     pub roles: Vec<(String, String)>,
@@ -1423,7 +1427,7 @@ impl CutsceneState {
     /// The state of a room's playing cutscene; `None` for the world's.
     pub fn of(cutscene: &PlayingCutscene) -> Option<Self> {
         Some(Self {
-            runtime: cutscene.runtime.clone(),
+            run: cutscene.run, runtime: cutscene.runtime.clone(),
             room: cutscene.room?,
             roles: cutscene.roles.clone(),
             skip_hold: cutscene.skip_hold,
@@ -1432,8 +1436,17 @@ impl CutsceneState {
 
     /// The cutscene this state plays again, its picture with it.
     pub fn playing(self) -> PlayingCutscene {
-        PlayingCutscene { skip_hold: self.skip_hold, roles: self.roles, ..PlayingCutscene::new(self.runtime, Some(self.room)) }
+        PlayingCutscene { run: self.run, skip_hold: self.skip_hold, roles: self.roles, ..PlayingCutscene::new(self.runtime, Some(self.room)) }
     }
+}
+
+/// Keep only this room's rows. Other rooms can change during its replay.
+#[derive(Clone, Debug, PartialEq)]
+struct QueueChange {
+    room: u32,
+    tick: u64,
+    serial: Option<u32>,
+    rows: Vec<(usize, CutsceneTrigger)>,
 }
 
 /// Each room's cutscene changes within the rewind horizon, oldest first: the
@@ -1445,12 +1458,50 @@ impl CutsceneState {
 /// Rollback state with a real value: a playing cutscene changes it each tick.
 #[derive(Resource, Clone, Debug, Default, PartialEq)]
 pub struct CutscenesInRooms {
+    waiting: CutsceneTriggerQueue,
+    queue_changes: Vec<QueueChange>,
     /// Each room's cutscene as last seen, in room order.
     seen: Vec<CutsceneState>,
     changes: Vec<(u32, u64, Option<CutsceneState>)>,
 }
 
 impl CutscenesInRooms {
+    /// Save the old positions of a room's triggers when that room changes.
+    pub fn observe_queue(&mut self, queue: &CutsceneTriggerQueue, tick: u64, horizon: u64) {
+        if &self.waiting == queue { return; }
+        let mut rooms = std::collections::BTreeSet::new();
+        for t in self.waiting.0.iter().chain(&queue.0) {
+            rooms.extend(t.room);
+        }
+        for (&room, serial) in &queue.1 {
+            if self.waiting.1.get(&room) != Some(serial) { rooms.extend(room); }
+        }
+        for room in rooms {
+            let key = Some(room);
+            if self.waiting.1.get(&key) == queue.1.get(&key)
+                && self.waiting.0.iter().filter(|t| t.room == key).eq(queue.0.iter().filter(|t| t.room == key)) {
+                continue;
+            }
+            let rows = self.waiting.0.iter().cloned().enumerate()
+                .filter(|(_, t)| t.room == key).collect();
+            self.queue_changes.push(QueueChange {
+                room, tick, serial: self.waiting.1.get(&key).copied(), rows,
+            });
+        }
+        self.waiting.clone_from(queue);
+        self.queue_changes.retain(|change| change.tick.saturating_add(horizon) >= tick);
+    }
+
+    pub fn retract_queue(&mut self, queue: &mut CutsceneTriggerQueue, room: u32, tick: u64) {
+        for index in (0..self.queue_changes.len()).rev() {
+            let change = &self.queue_changes[index];
+            if change.room == room && change.tick > tick {
+                queue.restore(self.queue_changes.remove(index));
+            }
+        }
+        self.waiting.clone_from(queue);
+    }
+
     /// The cutscenes are `now` on tick `tick`: log each room's change, and
     /// drop the changes older than `horizon` ticks.
     pub fn observe(&mut self, now: &ActiveCutscene, tick: u64, horizon: u64) {
@@ -1606,12 +1657,21 @@ impl CutsceneLibrary {
 /// this build, so no mechanical answer to *"which schedule writes this"* is
 /// available; the guard makes the question unavoidable instead of answering it.
 #[derive(Resource, Clone, Debug, Default, PartialEq)]
-pub struct CutsceneTriggerQueue(pub Vec<CutsceneTrigger>);
+pub struct CutsceneTriggerQueue(pub Vec<CutsceneTrigger>, std::collections::BTreeMap<Option<u32>, u32>);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Admission {
+    Created(u32),
+    Joined(u32),
+    Refused,
+}
 
 /// A queued cutscene: its id, and the live room it plays for (by ordinal;
 /// `None` for the whole world).
 #[derive(Clone, Debug, PartialEq)]
 pub struct CutsceneTrigger {
+    /// Admission number in the room. Zero is a direct start outside the queue.
+    pub run: u32,
     pub id: String,
     pub room: Option<u32>,
     /// A scene composed at run time, which plays in place of the library's
@@ -1620,27 +1680,40 @@ pub struct CutsceneTrigger {
 }
 
 impl CutsceneTriggerQueue {
-    /// Queue a cutscene of the whole world.
     pub fn request(&mut self, id: impl Into<String>) {
-        self.push(CutsceneTrigger { id: id.into(), room: None, scene: None });
+        self.admit(id.into(), None, None);
     }
 
-    /// Queue a cutscene that plays for the live room with ordinal `room`.
     pub fn request_in(&mut self, id: impl Into<String>, room: u32) {
-        self.push(CutsceneTrigger { id: id.into(), room: Some(room), scene: None });
+        self.admit(id.into(), Some(room), None);
     }
 
-    /// Queue a composed scene ([`CutsceneScript::composed`]) that plays for
-    /// the live room with ordinal `room`.
     pub fn request_scene_in(&mut self, scene: CutsceneScript, room: u32) {
-        self.push(CutsceneTrigger { id: scene.id.clone(), room: Some(room), scene: Some(std::sync::Arc::new(scene)) });
+        self.admit(scene.id.clone(), Some(room), Some(scene));
     }
 
-    /// A trigger already waiting is not queued twice: two producers on one
-    /// tick (a room entry and a volume) ask for the same cutscene.
-    fn push(&mut self, trigger: CutsceneTrigger) {
-        if !self.0.contains(&trigger) {
-            self.0.push(trigger);
+    /// Only an equal request that still waits can share this run.
+    pub fn admit(&mut self, id: String, room: Option<u32>, scene: Option<CutsceneScript>) -> Admission {
+        if let Some(other) = self.0.iter().find(|t| t.room == room && t.id == id && t.scene.as_deref() == scene.as_ref()) {
+            return Admission::Joined(other.run);
+        }
+        let previous = self.1.entry(room).or_default();
+        let Some(run) = previous.checked_add(1) else { return Admission::Refused };
+        *previous = run;
+        self.0.push(CutsceneTrigger { run, id, room, scene: scene.map(std::sync::Arc::new) });
+        Admission::Created(run)
+    }
+
+    fn restore(&mut self, change: QueueChange) {
+        let key = Some(change.room);
+        self.0.retain(|t| t.room != key);
+        for (index, trigger) in change.rows {
+            self.0.insert(index.min(self.0.len()), trigger);
+        }
+        if let Some(serial) = change.serial {
+            self.1.insert(key, serial);
+        } else {
+            self.1.remove(&key);
         }
     }
 }
@@ -2516,22 +2589,41 @@ mod snapshot {
         }
     }
 
+    impl SnapshotState for CutsceneTrigger {
+        fn encode(&self, out: &mut Vec<u8>) {
+            put_u32(out, self.run);
+            put_str(out, &self.id);
+            match self.room {
+                Some(room) => {
+                    put_bool(out, true);
+                    put_u32(out, room);
+                }
+                None => put_bool(out, false),
+            }
+            put_bool(out, self.scene.is_some());
+            if let Some(scene) = &self.scene {
+                scene.encode(out);
+            }
+        }
+
+        fn decode(reader: &mut Reader<'_>) -> Option<Self> {
+            let run = reader.u32()?;
+            let id = reader.str()?.to_owned();
+            let room = if reader.bool()? { Some(reader.u32()?) } else { None };
+            let scene = if reader.bool()? { Some(std::sync::Arc::new(CutsceneScript::decode(reader)?)) } else { None };
+            Some(Self { run, id, room, scene })
+        }
+    }
+
     impl SnapshotState for CutsceneTriggerQueue {
         fn encode(&self, out: &mut Vec<u8>) {
             put_u32(out, self.0.len() as u32);
-            for trigger in &self.0 {
-                put_str(out, &trigger.id);
-                match trigger.room {
-                    Some(room) => {
-                        put_bool(out, true);
-                        put_u32(out, room);
-                    }
-                    None => put_bool(out, false),
-                }
-                put_bool(out, trigger.scene.is_some());
-                if let Some(scene) = &trigger.scene {
-                    scene.encode(out);
-                }
+            for trigger in &self.0 { trigger.encode(out); }
+            put_u32(out, self.1.len() as u32);
+            for (room, serial) in &self.1 {
+                put_bool(out, room.is_some());
+                if let Some(id) = room { put_u32(out, *id); }
+                put_u32(out, *serial);
             }
         }
 
@@ -2539,12 +2631,14 @@ mod snapshot {
             let count = reader.u32()? as usize;
             let mut triggers = Vec::with_capacity(count.min(64));
             for _ in 0..count {
-                let id = reader.str()?.to_owned();
-                let room = if reader.bool()? { Some(reader.u32()?) } else { None };
-                let scene = if reader.bool()? { Some(std::sync::Arc::new(CutsceneScript::decode(reader)?)) } else { None };
-                triggers.push(CutsceneTrigger { id, room, scene });
+                triggers.push(CutsceneTrigger::decode(reader)?);
             }
-            Some(Self(triggers))
+            let mut counters = std::collections::BTreeMap::new();
+            for _ in 0..reader.u32()? {
+                let key = if reader.bool()? { Some(reader.u32()?) } else { None };
+                counters.insert(key, reader.u32()?);
+            }
+            Some(Self(triggers, counters))
         }
     }
 
@@ -2604,7 +2698,7 @@ mod snapshot {
                     None => put_bool(out, false),
                 }
                 put_roles(&cutscene.roles, out);
-                put_f32(out, cutscene.skip_hold);
+                put_u32(out, cutscene.run); put_f32(out, cutscene.skip_hold);
             }
             put_u32(out, self.failed.len() as u32);
             for run in &self.failed {
@@ -2624,7 +2718,7 @@ mod snapshot {
                 let runtime = runtime_state(reader, script)?;
                 let room = if reader.bool()? { Some(reader.u32()?) } else { None };
                 let roles = roles(reader)?;
-                playing.push(PlayingCutscene { roles, skip_hold: reader.f32()?, ..PlayingCutscene::new(runtime, room) });
+                playing.push(PlayingCutscene { roles, run: reader.u32()?, skip_hold: reader.f32()?, ..PlayingCutscene::new(runtime, room) });
             }
             let count = reader.u32()? as usize;
             let mut failed = Vec::with_capacity(count.min(64));
@@ -2651,7 +2745,7 @@ mod snapshot {
                     put_runtime_state(&state.runtime, out);
                     put_u32(out, state.room);
                     put_roles(&state.roles, out);
-                    put_f32(out, state.skip_hold);
+                    put_u32(out, state.run); put_f32(out, state.skip_hold);
                 }
                 _ => put_bool(out, false),
             }
@@ -2665,7 +2759,7 @@ mod snapshot {
             let runtime = runtime_state(reader, script)?;
             let room = reader.u32()?;
             let roles = roles(reader)?;
-            Some(Some(Self { runtime, room, roles, skip_hold: reader.f32()? }))
+            Some(Some(Self { runtime, room, roles, run: reader.u32()?, skip_hold: reader.f32()? }))
         }
     }
 
@@ -2685,6 +2779,18 @@ mod snapshot {
 
     impl SnapshotState for CutscenesInRooms {
         fn encode(&self, out: &mut Vec<u8>) {
+            self.waiting.encode(out);
+            put_u32(out, self.queue_changes.len() as u32);
+            for change in &self.queue_changes {
+                put_u32(out, change.room);
+                ambition_platformer2d_core::snapshot::put_u64(out, change.tick);
+                put_u32(out, change.serial.unwrap_or(0));
+                put_u32(out, change.rows.len() as u32);
+                for (at, entry) in &change.rows {
+                    put_u32(out, *at as u32);
+                    entry.encode(out);
+                }
+            }
             let scripts = script_table(self);
             let index_of = |state: Option<&CutsceneState>| {
                 state.and_then(|state| {
@@ -2711,6 +2817,18 @@ mod snapshot {
         }
 
         fn decode(reader: &mut Reader<'_>) -> Option<Self> {
+            let waiting = CutsceneTriggerQueue::decode(reader)?;
+            let mut queue_changes = Vec::new();
+            for _ in 0..reader.u32()? {
+                let room = reader.u32()?;
+                let tick = reader.u64()?;
+                let serial = Some(reader.u32()?).filter(|n| *n != 0);
+                let mut rows = Vec::new();
+                for _ in 0..reader.u32()? {
+                    rows.push((reader.u32()? as usize, CutsceneTrigger::decode(reader)?));
+                }
+                queue_changes.push(QueueChange { room, tick, serial, rows });
+            }
             let count = reader.u32()? as usize;
             let mut scripts = Vec::with_capacity(count.min(64));
             for _ in 0..count {
@@ -2726,7 +2844,7 @@ mod snapshot {
             for _ in 0..count {
                 changes.push((reader.u32()?, reader.u64()?, CutsceneState::decode(reader, &scripts)?));
             }
-            Some(Self { seen, changes })
+            Some(Self { seen, changes, waiting, queue_changes })
         }
     }
 

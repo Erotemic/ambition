@@ -19,7 +19,7 @@ the actions and names no key.
 | `F4` | Toggle world inspector |
 | `F5` | Toggle overview camera |
 | `F6` | Toggle FPS overlay |
-| `Shift+F6` | Toggle and reset gamepad-axis probe |
+| `Shift+F6` | Show controller routes and reset the stick peaks |
 | `F7` | Toggle portal gun |
 | `F8` | Dump a gameplay trace |
 | `Shift+F8` | Dump the portal view cone |
@@ -59,7 +59,17 @@ projectile state, and damage labels. The visual implementation is in
 combat volumes; for offscreen screenshots, `capture_scene --combat-overlay`
 enables the same class of evidence.
 
-## Gamepad-axis probe (`Shift+F6`)
+## Controller routes and stick axes (`Shift+F6`)
+
+Follow a device to its seat. The seat shows the input context and the
+body it drives. The pad numbers are the connection slots. A disconnected
+pad can keep its claim. A free pad can take an open seat or recover a
+claim. A shared seat keeps the pad it used last.
+
+Start joins an open seat in a running game. On a seat that has joined,
+Start opens the pause menu. If a menu owns the input, check the context
+on the seat. A remote seat gets its input from a peer.
+The display does not change the assignments.
 
 The probe samples the raw Bevy `Gamepad` axes by connected controller and holds
 observed peaks. Toggle it to reset peak values; toggle it off to log a readout

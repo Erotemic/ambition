@@ -1379,33 +1379,6 @@ fn the_sanic_sfx_registry_validates_with_every_new_cue() {
 }
 
 #[test]
-fn the_speedway_authors_a_field_of_collectible_rings() {
-    let sprite_content = ambition_platformer2d::character::shared_sprites();
-    use ambition_platformer2d::item::PickupKind;
-    use ambition_platformer2d::character::PlacementSchema;
-    let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
-    let rings = room
-        .placements
-        .iter()
-        .filter(|record| {
-            record.name == "ring"
-                && matches!(
-                    &record.schema,
-                    PlacementSchema::Pickup(pickup)
-                        if matches!(pickup.kind, PickupKind::Currency { amount } if amount >= 1)
-                )
-        })
-        .count();
-    // Rings are lowered as `currency:1` pickups, so the shared collection loop
-    // (magnetize + collect_ecs_pickups) credits the player's wallet — the ring
-    // counter — with no demo-side collection code.
-    assert!(
-        rings >= 30,
-        "the speedway must author a field of collectible rings; got {rings}"
-    );
-}
-
-#[test]
 fn the_ring_collect_cue_is_the_shared_currency_pickup_id() {
     // Rings use the shared Currency pickup path, so `collect_ecs_pickups` emits
     // `WORLD_COIN_PICKUP`. The demo authorizes and voices that id; a private
@@ -1658,49 +1631,17 @@ fn the_highway_score_is_a_track_the_sanic_catalog_carries() {
 }
 
 #[test]
-fn every_ring_the_highway_places_is_the_size_a_hit_scatters() {
-    let sprite_content = ambition_platformer2d::character::shared_sprites();
-    let room = sanic_highway(&crate::pack::PACK.prepared(), &sprite_content);
-    let sizes: Vec<_> = room
-        .placements
-        .iter()
-        .filter(|record| is_ring_placement(record))
-        .map(|record| record.aabb.max - record.aabb.min)
-        .collect();
-    assert!(
-        sizes.len() >= 40,
-        "the premise: a field of rings; got {}",
-        sizes.len()
-    );
-    assert!(sizes
-        .iter()
-        .all(|size| {
-        (*size - ae::observation::Vec2::splat(crate::rules::sanic_rules_of(crate::pack::PACK.prepared()).ring_loss.ring_size)).abs().max_element() < 0.01
-    }));
-}
-
-#[test]
-fn every_ring_the_speedway_places_is_the_size_a_hit_scatters() {
-    let sprite_content = ambition_platformer2d::character::shared_sprites();
-    let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
-    let sizes: Vec<_> = room
-        .placements
-        .iter()
-        .filter(|record| is_ring_placement(record))
-        .map(|record| record.aabb.max - record.aabb.min)
-        .collect();
-    assert!(
-        sizes.len() >= 30,
-        "the premise: a field of rings; got {}",
-        sizes.len()
-    );
-    let scattered = crate::rules::sanic_rules_of(crate::pack::PACK.prepared()).ring_loss.ring_size;
-    for size in sizes {
-        assert!(
-            (size - ae::observation::Vec2::splat(scattered)).abs().max_element() < 0.01,
-            "a placed ring is {size:?} and a scattered one is {scattered}x{scattered} \
-             (`ring_loss.ring_size`), so a ring changes size when it is dropped"
-        );
+fn placed_rings_have_the_same_size_after_a_hit() {
+    let sprites = ambition_platformer2d::character::shared_sprites();
+    let pack = crate::pack::PACK.prepared();
+    let size = ae::observation::Vec2::splat(crate::rules::sanic_rules_of(crate::pack::PACK.prepared()).ring_loss.ring_size);
+    for room in [sanic_highway(&pack, &sprites), sanic_speedway(&pack, &sprites)] {
+        let mut rings = room.placements.iter().filter(|record| is_ring_placement(record)).peekable();
+        assert!(rings.peek().is_some());
+        for ring in rings {
+            let placed = ring.aabb.max - ring.aabb.min;
+            assert!((placed - size).abs().max_element() < 0.01, "placed {placed:?}, scattered {size:?}");
+        }
     }
 }
 

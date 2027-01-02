@@ -122,7 +122,7 @@ fn declare() {
               writes: ["marshal_gallus.rope"], requests: ["attack_mark", "spawn_module_entity", "effect", "sound"], limit: 10, idle: "reset" },
            #{ key: "haul", phase: "module_entity_tick",
               trigger: #{ port: "module_entity_tick", selector: "marshal_gallus.lasso_loop" },
-              writes: ["marshal_gallus.haul"], requests: ["launch_toucher", "effect", "end_module_entity"], limit: 6 },
+              writes: ["marshal_gallus.haul"], requests: ["launch", "effect", "end_module_entity"], limit: 6 },
            #{ key: "high_noon", phase: "technique_execution",
               trigger: #{ port: "boss_special", selector: "gallus_high_noon" },
               writes: ["marshal_gallus.noon"], requests: ["attack_mark", "projectile", "effect", "sound"], limit: 14, idle: "reset" },
@@ -422,7 +422,7 @@ fn haul() {
         // the loop. A short throw from near, a long one from across the yard.
         let speed = max(-760.0, min(760.0, dx * 2.4));
         let lift = if lasso.pulled { body.velocity[1] } else { -300.0 };
-        this.requests.push(request("launch_toucher", #{ toucher: i, velocity: [speed, lift] }));
+        this.requests.push(request("launch", #{ who: #{ id: body.id }, flinchless: true, velocity: [speed, lift] }));
         if !lasso.pulled {
             this.requests.push(request("effect", #{ at: body.position, fx: "dash_streak", scale: 1.0 }));
         }

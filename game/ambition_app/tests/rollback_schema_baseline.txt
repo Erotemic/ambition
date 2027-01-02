@@ -1,12 +1,13 @@
 ggrs-rollback-schema-v628
+ability.body_path	component-clone	BodyPath	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.bomb_fuse	component-clone	BombFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.cooldown	component-clone	AbilityCooldown	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.gravity_grenade_fuse	component-clone	GravityGrenadeFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
-ability.held_course	component-clone	HeldCourse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.module_entity	component-clone	ModuleEntity	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.observer_slow	component-clone	ObserverSlowAsked	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.pending_transit	component-clone	PendingTransit	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.player_mark	component-clone	PlayerMark	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+ability.scripted_walk	component-clone	ScriptedWalk	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actions.mailbox	component-canonical	ActionMailbox	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 activity.seat	component-clone	AtActivity	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.action_set	component-clone	ActionSet	bevy_ggrs clone snapshot; not in the session checksum
@@ -97,6 +98,7 @@ actor.proper_time_scale	component-canonical	ProperTimeScale	bevy_ggrs canonical 
 actor.ranged_refire	component-canonical	RangedRefire	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 actor.recharacterize_request	component-clone	RecharacterizeBody	bevy_ggrs clone snapshot; not in the session checksum
 actor.render_size	component-clone	ActorRenderSize	bevy_ggrs clone snapshot; not in the session checksum
+actor.requested_defeat	component-canonical	RequestedDefeat	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 actor.resident_witnesses	resource-clone-custom-checksum	ResidentWitnesses	bevy_ggrs clone snapshot + the harm each resident saw, recent sightings with their room and tick
 actor.rig_feet_offset	component-clone	RigFeetOffset	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.ruleset_owns_death	component-canonical	RulesetOwnsDeath	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
@@ -175,7 +177,6 @@ boss.limb_surface_contact	component-clone-custom-checksum	LimbSurfaceContact	bev
 boss.overrides	component-clone	BossOverrides	bevy_ggrs clone snapshot; not in the session checksum
 boss.performing	component-clone-custom-checksum	Performing	bevy_ggrs clone snapshot + the tick a boss's minion began to perform, out of the fight
 boss.phase	component-canonical	BossPhase	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
-boss.scripted_mount_walk	component-clone	ScriptedMountWalk	bevy_ggrs clone snapshot; not in the session checksum
 capture.captured_by	component-clone	CapturedBy	bevy_ggrs clone snapshot; entity handle remapped, probed through the target's stable sim identity
 checkpoint.authored_pending	resource-clone-custom-checksum	PendingAuthoredCheckpoint	bevy_ggrs clone snapshot + the seat of an authored checkpoint asked and not yet committed
 combat.attack_allegiance	component-canonical	AttackAllegiance	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
@@ -722,14 +723,21 @@ scope.room_instance	component-canonical	InRoomInstance	bevy_ggrs canonical codec
 scope.round	component-canonical	RoundScopedEntity	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 scope.session	component-clone	SessionScopedEntity	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 script.behavior_instance	component-canonical	BehaviorInstance	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+script.blocks	component-clone	Changes	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+script.clock	component-clone	EventClock	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+script.contacts	component-clone	Strikes	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 script.cutscene_asks	component-canonical	CutsceneAsks	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+script.defeats	component-canonical	Defeats	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 script.hud_values	component-canonical	ScriptHudValues	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 script.local_call_watches	component-canonical	LocalCallWatches	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 script.native_event_mailbox	component-canonical	EventMailbox	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 script.object_call_results	component-canonical	ObjectCallResults	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 script.object_scripts_bound	component-canonical	ObjectScriptsBound	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+script.pending_commands	component-clone	PendingCommands	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 script.retirements_heard	component-canonical	RetirementsHeard	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+script.returned	component-canonical	Returned	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 script.story_begun	component-canonical	StoryBegun	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+script.visits	component-clone	Visits	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 script.world_value_changes	component-canonical	WorldValueChanges	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 session.mode_visit	component-clone	ModeVisit	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 session.participants	component-canonical	SessionParticipants	bevy_ggrs canonical codec snapshot + identical canonical checksum projection

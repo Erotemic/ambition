@@ -1,3 +1,5 @@
+import "show.rhai" as acts;
+import "ambition/std.rhai" as std;
 // The Kitchen Arena of Brothlehem (`noodle_village/make_specs.py`
 // `kitchen_arena`): a cooking contest of four rounds, fought with the moves
 // that a body already has. Yarn (`noodle.yarn` `noodle_quison`) calls a rival;
@@ -162,7 +164,6 @@ fn made() {
     this.state.contest.made = made;
 }
 
-fn command(line) { this.requests.push(request("story_command", #{ line: line })); }
 fn title(text, seconds) { this.requests.push(request("caption", #{ text: text, duration_s: seconds })); }
 
 // A line over the head of a body in the room.
@@ -177,15 +178,11 @@ fn say(form, text) {
 }
 
 fn scene(id, beats) {
-    let text = "(beats: [" + beats.reduce(|sum, beat| sum + beat + ", ", "") + "])";
+    let text = std::sequence(beats);
     this.requests.push(request("play_cutscene", #{ id: id, scene: text }));
 }
 fn pan(x, y, seconds, zoom) { `CameraPan(target: (${x}, ${y}), seconds: ${seconds}, zoom: Some(${zoom}))` }
-fn release(seconds) { `CameraRelease(seconds: ${seconds})` }
-fn wait(seconds) { `Wait(seconds: ${seconds})` }
-fn sound(cue) { `Sound(cue: "${cue}")` }
 fn flag(id, on) { `SetFlag(id: "${id}", on: ${on})` }
-fn run(line) { `Command(line: "${line}")` }
 fn speech(character, text) { `Dialogue(speaker_character_id: "${character}", text: "${text}")` }
 fn banner(text, seconds) { `Banner(text: "${text}", seconds: ${seconds})` }
 
@@ -265,29 +262,29 @@ fn kind_of(state) {
 // How far a slide has gone at `t`, as the room eases it.
 fn eased(t) { let u = min(max(t, 0.0), 1.0); u * u * (3.0 - 2.0 * u) }
 
-fn show(name, on) { this.command(`set_piece.show ${name} ${on}`); }
+fn show(name, on) { this.requests.push(std::command(`set_piece.show ${name} ${on}`)); }
 // Put the middle of a free piece at a place, now.
-fn place(name, x, y) { this.command(`set_piece.slide ${name} ${x - global::HOME[0]} ${y - global::HOME[1]} 0`); }
+fn place(name, x, y) { this.requests.push(std::command(`set_piece.slide ${name} ${x - global::HOME[0]} ${y - global::HOME[1]} 0`)); }
 // A thing in the hands of a cook.
 fn hold(name, cook) { this.place(name, cook.position[0], cook.position[1] - cook.size[1] * 0.5 - 14.0); }
 
 fn gauge(cook, rival, seconds) {
     let climb = |score| -min(max(score, 0.0), 40.0) / 40.0 * global::GAUGE_CLIMB;
-    this.command(`set_piece.slide arena_marker_cook 0 ${climb.call(cook)} ${seconds}`);
-    this.command(`set_piece.slide arena_marker_rival 0 ${climb.call(rival)} ${seconds}`);
+    this.requests.push(std::command(`set_piece.slide arena_marker_cook 0 ${climb.call(cook)} ${seconds}`));
+    this.requests.push(std::command(`set_piece.slide arena_marker_rival 0 ${climb.call(rival)} ${seconds}`));
 }
 
 // The room as it is with no contest.
 fn put_away() {
     this.gauge(0.0, 0.0, 0.6);
-    this.command("set_piece.slide arena_timer 0 0 0.6");
-    this.command("set_piece.turn arena_needle -96 0.5");
-    this.command("fire.set arena_stove 0.4 1");
-    this.command("set_piece.show arena_bowl_ready false");
-    for rival in global::RIVALS { this.command(`actor.release ${rival}`); }
+    this.requests.push(std::command("set_piece.slide arena_timer 0 0 0.6"));
+    this.requests.push(std::command("set_piece.turn arena_needle -96 0.5"));
+    this.requests.push(std::command("fire.set arena_stove 0.4 1"));
+    this.requests.push(std::command("set_piece.show arena_bowl_ready false"));
+    for rival in global::RIVALS { this.requests.push(std::command(`actor.release ${rival}`)); }
     for n in 1..=4 {
-        this.command(`set_piece.show arena_lamp_${n} false`);
-        this.command(`set_piece.show arena_bowl_${n} false`);
+        this.requests.push(std::command(`set_piece.show arena_lamp_${n} false`));
+        this.requests.push(std::command(`set_piece.show arena_bowl_${n} false`));
     }
     this.clear_table();
 }
@@ -302,7 +299,7 @@ fn clear_table() {
     for n in 1..=global::SOOTS { this.show(`arena_soot_${n}`, false); }
     for n in 1..=global::LAYERS {
         this.show(`arena_layer_${n}`, false);
-        this.command(`set_piece.turn arena_layer_${n} 0 0`);
+        this.requests.push(std::command(`set_piece.turn arena_layer_${n} 0 0`));
     }
     for k in 0..8 { this.show(`arena_card_${k}`, false); }
     this.show("arena_dial", true);
@@ -392,7 +389,7 @@ fn fly(state, props) {
 
 fn noodle_cut() {
     this.say("npc_quison", "THE NOODLE! You have shortened a LIFE!");
-    this.command("world.sound show.crowd_aww");
+    this.requests.push(std::command("world.sound show.crowd_aww"));
 }
 
 fn board(state, props) {
@@ -404,7 +401,7 @@ fn board(state, props) {
             this.noodle_cut();
         } else {
             state.points = min(state.points + 0.75, 10.0);
-            this.command("world.sound kitchen.chop");
+            this.requests.push(std::command("world.sound kitchen.chop"));
         }
     }
     state.next -= this.dt;
@@ -457,7 +454,7 @@ fn dough(state, props, bodies) {
         }
         let across = if offset >= 0.0 { 4.0 } else { -4.0 };
         this.toss(ball, across, 640.0 + 20.0 * state.level);
-        this.command("world.sound kitchen.dough");
+        this.requests.push(std::command("world.sound kitchen.dough"));
         state.points = min(state.points + 10.0 / (12.0 + 2.0 * state.level), 10.0);
     } else if ball.on_ground {
         state = this.sweep(state, global::DOUGH);
@@ -475,8 +472,8 @@ fn fire(state, props) {
     if bellows == () { return state; }
     if bellows.struck_recently && !state.was_struck {
         state.heat = min(state.heat + 0.36, 2.0);
-        this.command("world.sound kitchen.bellows");
-        this.command(`fire.flare arena_stove ${min(state.heat + 0.5, 2.0)} 0.3`);
+        this.requests.push(std::command("world.sound kitchen.bellows"));
+        this.requests.push(std::command(`fire.flare arena_stove ${min(state.heat + 0.5, 2.0)} 0.3`));
     }
     state.was_struck = bellows.struck_recently;
     state.heat = max(state.heat - this.dt * (0.24 + 0.025 * state.level), 0.0);
@@ -485,8 +482,8 @@ fn fire(state, props) {
         state.points = min(state.points + this.dt * 10.0 / (global::SECONDS[2] * 0.66), 10.0);
     }
     if state.beat <= 0.0 {
-        this.command(`set_piece.turn arena_needle ${-120.0 + state.heat * 120.0} 0.1`);
-        this.command(`fire.set arena_stove ${state.heat} 0.1`);
+        this.requests.push(std::command(`set_piece.turn arena_needle ${-120.0 + state.heat * 120.0} 0.1`));
+        this.requests.push(std::command(`fire.set arena_stove ${state.heat} 0.1`));
     }
     state
 }
@@ -497,17 +494,17 @@ fn service(state, bodies) {
     if lost(state, cooks) {
         state.carrier = "";
         this.show("arena_bowl_held", false);
-        this.command("set_piece.show arena_bowl_ready true");
+        this.requests.push(std::command("set_piece.show arena_bowl_ready true"));
     }
     for cook in cooks {
         let feet = cook.position[1] + cook.size[1] * 0.5;
         if state.carrier == "" {
             if feet > global::FLOOR - 60.0 && abs(cook.position[0] - global::STOVE_X) < 46.0 {
                 state.carrier = cook.id;
-                this.command("set_piece.show arena_bowl_ready false");
+                this.requests.push(std::command("set_piece.show arena_bowl_ready false"));
                 this.hold("arena_bowl_held", cook);
                 this.show("arena_bowl_held", true);
-                this.command("world.sound kitchen.bowl");
+                this.requests.push(std::command("world.sound kitchen.bowl"));
             }
             continue;
         }
@@ -521,12 +518,12 @@ fn service(state, bodies) {
             this.show("arena_bowl_held", false);
             // A bowl is worth more while it is hot.
             state.points = min(state.points + 2.4 + 1.2 * state.left / global::SECONDS[3], 10.0);
-            this.command("world.sound kitchen.bowl");
-            this.command(`set_piece.show arena_bowl_${n + 1} true`);
-            this.command(`set_piece.show arena_lamp_${n + 1} false`);
-            this.command(`actor.pose ${global::RIVALS[n]} happy hold`);
+            this.requests.push(std::command("world.sound kitchen.bowl"));
+            this.requests.push(std::command(`set_piece.show arena_bowl_${n + 1} true`));
+            this.requests.push(std::command(`set_piece.show arena_lamp_${n + 1} false`));
+            this.requests.push(std::command(`actor.pose ${global::RIVALS[n]} happy hold`));
             let left = who.filter(|other| (state.served & (1 << other)) == 0).len();
-            if left == 0 { state.left = 0.0; } else { this.command("set_piece.show arena_bowl_ready true"); }
+            if left == 0 { state.left = 0.0; } else { this.requests.push(std::command("set_piece.show arena_bowl_ready true")); }
             break;
         }
     }
@@ -552,27 +549,27 @@ fn oil(state, props) {
             // The next one goes in.
             for other in ["raw", "gold", "burnt"] {
                 this.show(`${fry}_${other}`, other == "raw");
-                this.command(`set_piece.slide ${fry}_${other} 0 0 0`);
+                this.requests.push(std::command(`set_piece.slide ${fry}_${other} 0 0 0`));
             }
             state = roll(state);
             ready = 1.5 + 1.7 * drawn(state);
-            this.command("world.sound kitchen.bellows");
+            this.requests.push(std::command("world.sound kitchen.bellows"));
         } else if was >= 0.0 && blow {
             let done = look.call(was);
             if done == "gold" {
                 state.points = min(state.points + 1.0, 10.0);
-                this.command("world.sound kitchen.bowl");
+                this.requests.push(std::command("world.sound kitchen.bowl"));
             } else {
                 if done == "raw" { this.say("npc_quison", "PALE! It is still a bean!"); }
-                this.command("world.sound kitchen.dough");
+                this.requests.push(std::command("world.sound kitchen.dough"));
             }
             // It flies out of the pan.
-            this.command(`set_piece.slide ${fry}_${done} ${if n == 0 { 40 } else { -40 }} -150 0.4`);
+            this.requests.push(std::command(`set_piece.slide ${fry}_${done} ${if n == 0 { 40 } else { -40 }} -150 0.4`));
             now = -0.55;
         } else if was >= 0.0 && look.call(now) != look.call(was) {
             this.show(`${fry}_${look.call(was)}`, false);
             this.show(`${fry}_${look.call(now)}`, true);
-            if look.call(now) == "burnt" { this.command("world.sound show.crowd_aww"); }
+            if look.call(now) == "burnt" { this.requests.push(std::command("world.sound show.crowd_aww")); }
         } else if now > ready + golden + 1.1 {
             this.show(`${fry}_burnt`, false);
             now = -0.3;
@@ -592,7 +589,7 @@ fn pull(state, bodies) {
         if x > 1230.0 { x = 1230.0; speed = -abs(speed); }
         state.things[n] = [x, speed];
         this.place(`arena_wheel_${n + 1}`, x, global::FLOOR - 24.0);
-        this.command(`set_piece.turn arena_wheel_${n + 1} ${(x * 2.6) % 360.0} 0`);
+        this.requests.push(std::command(`set_piece.turn arena_wheel_${n + 1} ${(x * 2.6) % 360.0} 0`));
     }
     state.next -= this.dt;
     let cooks = bodies.filter(|body| body.driven && body.alive);
@@ -608,8 +605,8 @@ fn pull(state, bodies) {
         if carries { this.hold("arena_skein", cook); }
         if state.next <= 0.0 && feet > global::FLOOR - 34.0 && (abs(x - state.things[0][0]) < 30.0 || abs(x - state.things[1][0]) < 30.0) {
             // A wheel: the noodle slips, and the cook goes back for its end.
-            this.command(`actor.push ${cook.form} ${if x < 740.0 { 120 } else { -120 }} -260`);
-            this.command("world.sound kitchen.dough");
+            this.requests.push(std::command(`actor.push ${cook.form} ${if x < 740.0 { 120 } else { -120 }} -260`));
+            this.requests.push(std::command("world.sound kitchen.dough"));
             state.next = 1.0;
             if carries {
                 state.carrier = "";
@@ -628,12 +625,12 @@ fn pull(state, bodies) {
                 this.show(`arena_strands_${state.count}`, true);
                 this.say("npc_quison", ["ONE!", "TWO!", "FOUR!", "EIGHT!", "SIXTEEN!", "THIRTY-TWO!"][state.count - 1]);
             }
-            this.command("world.sound kitchen.chop");
+            this.requests.push(std::command("world.sound kitchen.chop"));
         } else {
             state.carrier = cook.id;
             this.hold("arena_skein", cook);
             this.show("arena_skein", true);
-            this.command("world.sound kitchen.dough");
+            this.requests.push(std::command("world.sound kitchen.dough"));
         }
         state.want = 1 - state.want;
     }
@@ -656,10 +653,10 @@ fn gold(state, bodies) {
             if leaf {
                 state.points = min(state.points + 0.62, 10.0);
                 state.count += 1;
-                this.command("world.sound kitchen.bowl");
+                this.requests.push(std::command("world.sound kitchen.bowl"));
             } else {
                 state.points = max(state.points - 0.9, 0.0);
-                this.command("world.sound show.crowd_aww");
+                this.requests.push(std::command("world.sound show.crowd_aww"));
                 this.say("npc_quison", "That is SOOT!");
             }
         }
@@ -714,35 +711,35 @@ fn layers(state, props) {
         if now >= 0.0 {
             // The next layer comes out at one end of the rail.
             swing = max(1.35 - 0.07 * state.count - 0.03 * state.level, 0.62);
-            this.command(`set_piece.slide ${layer} ${-side * global::SWING} 0 0`);
+            this.requests.push(std::command(`set_piece.slide ${layer} ${-side * global::SWING} 0 0`));
             this.show(layer, true);
-            this.command(`set_piece.slide ${layer} ${side * global::SWING} 0 ${swing}`);
+            this.requests.push(std::command(`set_piece.slide ${layer} ${side * global::SWING} 0 ${swing}`));
             now = 0.0;
         }
     } else if blow {
         let at = side * global::SWING * (2.0 * eased(was / swing) - 1.0);
         let off = at - top;
         let miss = abs(off);
-        this.command("world.sound kitchen.gong");
+        this.requests.push(std::command("world.sound kitchen.gong"));
         if miss > 72.0 {
             let way = if off > 0.0 { 1.0 } else { -1.0 };
-            this.command(`set_piece.slide ${layer} ${at + way * 50.0} ${global::FLOOR - 24.0 - 364.0} 0.45`);
-            this.command(`set_piece.turn ${layer} ${way * 14.0} 0.45`);
-            this.command("world.sound show.crowd_aww");
+            this.requests.push(std::command(`set_piece.slide ${layer} ${at + way * 50.0} ${global::FLOOR - 24.0 - 364.0} 0.45`));
+            this.requests.push(std::command(`set_piece.turn ${layer} ${way * 14.0} 0.45`));
+            this.requests.push(std::command("world.sound show.crowd_aww"));
         } else {
             // Close is as good as straight: it settles on the one below.
             if miss < 9.0 {
                 at = top;
                 state.points = min(state.points + 1.45, 10.0);
                 this.title("PERFECT!", 0.7);
-                this.command("world.sound kitchen.bowl");
+                this.requests.push(std::command("world.sound kitchen.bowl"));
             } else {
                 state.points = min(state.points + 1.25 * (1.0 - miss / 90.0), 10.0);
-                this.command("world.sound kitchen.dough");
+                this.requests.push(std::command("world.sound kitchen.dough"));
             }
             state.served += 1;
             top = at;
-            this.command(`set_piece.slide ${layer} ${at} ${global::FLOOR - 30.0 - 24.0 * state.served - 364.0} 0.2`);
+            this.requests.push(std::command(`set_piece.slide ${layer} ${at} ${global::FLOOR - 30.0 - 24.0 * state.served - 364.0} 0.2`));
         }
         state.count += 1;
         side = -side;
@@ -750,7 +747,7 @@ fn layers(state, props) {
     } else if now >= swing {
         side = -side;
         now = 0.0;
-        this.command(`set_piece.slide ${layer} ${side * global::SWING} 0 ${swing}`);
+        this.requests.push(std::command(`set_piece.slide ${layer} ${side * global::SWING} 0 ${swing}`));
     }
     state.things[0] = [now, side];
     state.things[1] = [top, swing];
@@ -766,13 +763,13 @@ fn secret(state, props) {
         if k == state.want {
             state.points = min(state.points + 1.3, 10.0);
             state.count = 2;
-            this.command("world.sound kitchen.chop");
-            this.command("world.sound kitchen.bowl");
+            this.requests.push(std::command("world.sound kitchen.chop"));
+            this.requests.push(std::command("world.sound kitchen.bowl"));
         } else {
             state.points = max(state.points - 1.0, 0.0);
             if k == global::NOODLE { this.noodle_cut(); } else {
                 this.say("npc_quison", "Did I SAY that one?");
-                this.command("world.sound show.crowd_aww");
+                this.requests.push(std::command("world.sound show.crowd_aww"));
             }
         }
     }
@@ -789,7 +786,7 @@ fn secret(state, props) {
             state.want = (drawn(state) * 8.0).to_int() % 8;
             this.show(`arena_card_${state.want}`, true);
             this.say("npc_quison", global::CALLS[state.want]);
-            this.command("world.sound kitchen.bowl");
+            this.requests.push(std::command("world.sound kitchen.bowl"));
             state.next = 0.45;
         }
     } else if state.next <= 0.0 {
@@ -813,24 +810,24 @@ fn secret(state, props) {
 fn verdict(state) {
     let rival = global::RIVALS[state.level - 1];
     let won = state.cook >= state.rival;
-    let beats = [pan(758.0, 236.0, 0.9, 1.1), sound("show.drumroll"), wait(1.0)];
+    let beats = [pan(758.0, 236.0, 0.9, 1.1), acts::sound("show.drumroll"), acts::wait(1.0)];
     let turn = 0;
     for n in judges(state.level) {
         // A judge gives a number near a quarter of the score. The three do
         // not agree, and the gauge has the truth.
         let given = min(max(state.cook / 4.0 + [0.4, -0.5, 0.1][turn], 1.0), 10.0).round().to_int();
         beats += [
-            run(`actor.pose ${global::RIVALS[n]} ${if given >= 6 { "happy" } else { "think" }} hold`),
-            sound("show.panel_slide"),
+            acts::run(`actor.pose ${global::RIVALS[n]} ${if given >= 6 { "happy" } else { "think" }} hold`),
+            acts::sound("show.panel_slide"),
             banner(`${global::NAMES[n]}: ${given}`, 1.1),
         ];
         turn += 1;
     }
     beats += [
         pan(1010.0, 330.0, 0.8, 1.3),
-        sound("show.reveal_crash"),
+        acts::sound("show.reveal_crash"),
         banner(`YOU ${tenth(state.cook)}   ${global::NAMES[state.level - 1]} ${tenth(state.rival)}`, 2.6),
-        sound(if won { "show.crowd_cheer" } else { "show.crowd_aww" }),
+        acts::sound(if won { "show.crowd_cheer" } else { "show.crowd_aww" }),
     ];
     if won { beats.push(flag(`arena_beat_${state.level}`, true)); }
     beats += [
@@ -838,8 +835,8 @@ fn verdict(state) {
         flag(`arena_call_${state.level}`, false),
         flag("arena_on", false),
         pan(208.0, 470.0, 0.8, 1.0),
-        run(`actor.pose npc_quison ${if won { "celebrate" } else { "talk" }} loop`),
-        wait(0.8),
+        acts::run(`actor.pose npc_quison ${if won { "celebrate" } else { "talk" }} loop`),
+        acts::wait(0.8),
         // The cook is on the gallery, out of earshot. He calls them down, and
         // the rest is said when they talk to him (`noodle_arena__verdict`).
         speech("npc_quison", if won && state.level == 5 {
@@ -849,15 +846,15 @@ fn verdict(state) {
         } else {
             "It was... food. Come down here. We will talk about the food."
         }),
-        run("actor.release npc_quison"),
-        release(0.6),
-        wait(0.6),
+        acts::run("actor.release npc_quison"),
+        acts::release(0.6),
+        acts::wait(0.6),
     ];
     this.scene("kitchen_arena_verdict", beats);
 }
 
 fn send_home(level) {
-    if level <= 4 { this.command(`actor.walk_to ${global::RIVALS[level - 1]} arena_seat_${level} goes_on_its_way`); }
+    if level <= 4 { this.requests.push(std::command(`actor.walk_to ${global::RIVALS[level - 1]} arena_seat_${level} goes_on_its_way`)); }
 }
 
 fn contest() {
@@ -880,9 +877,9 @@ fn contest() {
     if state.phase == global::IDLE {
         // A contest that the cook walked out of: the room was built again.
         if "arena_on" in flags {
-            this.command("world.set_flag arena_on false");
-            for n in 1..=5 { if `arena_call_${n}` in flags { this.command(`world.set_flag arena_call_${n} false`); } }
-            for n in 1..=9 { if `arena_try_${n}` in flags { this.command(`world.set_flag arena_try_${n} false`); } }
+            this.requests.push(std::command("world.set_flag arena_on false"));
+            for n in 1..=5 { if `arena_call_${n}` in flags { this.requests.push(std::command(`world.set_flag arena_call_${n} false`)); } }
+            for n in 1..=9 { if `arena_try_${n}` in flags { this.requests.push(std::command(`world.set_flag arena_try_${n} false`)); } }
             this.state.contest = state;
             return;
         }
@@ -899,8 +896,8 @@ fn contest() {
             state.titled = false;
             state.seed = seeded(state.seed, n, this.tick);
             this.put_away();
-            this.command("world.set_flag arena_on true");
-            this.command(`world.set_flag arena_try_${n} false`);
+            this.requests.push(std::command("world.set_flag arena_on true"));
+            this.requests.push(std::command(`world.set_flag arena_try_${n} false`));
             this.state.contest = state;
             return;
         }
@@ -921,21 +918,21 @@ fn contest() {
             let beats = [
                 flag("arena_on", true),
                 pan(208.0, 470.0, 0.8, 0.9),
-                run("actor.pose npc_quison taunt hold"),
-                wait(0.6),
-                sound("kitchen.gong"),
+                acts::run("actor.pose npc_quison taunt hold"),
+                acts::wait(0.6),
+                acts::sound("kitchen.gong"),
                 banner("TO THE KITCHENS!", 1.6),
             ];
             if n <= 4 {
-                beats.push(run(`actor.walk_to ${global::RIVALS[n - 1]} arena_counter goes_on_its_way`));
+                beats.push(acts::run(`actor.walk_to ${global::RIVALS[n - 1]} arena_counter goes_on_its_way`));
             }
             beats += [
                 pan(if n <= 4 { 860.0 } else { 208.0 }, if n <= 4 { 236.0 } else { 470.0 }, 0.9, 1.0),
-                sound("show.reveal_crash"),
+                acts::sound("show.reveal_crash"),
                 banner(`YOUR RIVAL: ${global::NAMES[n - 1]}`, 2.0),
-                run("actor.release npc_quison"),
-                release(0.7),
-                wait(0.7),
+                acts::run("actor.release npc_quison"),
+                acts::release(0.7),
+                acts::wait(0.7),
             ];
             this.scene("kitchen_arena_opening", beats);
             break;
@@ -945,9 +942,9 @@ fn contest() {
     }
 
     if "arena_quit" in flags {
-        this.command("world.set_flag arena_quit false");
-        this.command("world.set_flag arena_on false");
-        this.command(`world.set_flag arena_call_${state.level} false`);
+        this.requests.push(std::command("world.set_flag arena_quit false"));
+        this.requests.push(std::command("world.set_flag arena_on false"));
+        this.requests.push(std::command(`world.set_flag arena_call_${state.level} false`));
         state = this.clear_food(state);
         this.put_away();
         if state.only == 0 { this.send_home(state.level); }
@@ -969,8 +966,8 @@ fn contest() {
                 // The title goes up once, and the round starts when it goes.
                 this.title(global::TITLES[index], 2.0);
                 this.say("npc_quison", global::ORDERS[index]);
-                this.command("set_piece.slide arena_timer 0 0 0.6");
-                if state.kind == 3 { this.command("set_piece.turn arena_needle -60 0.6"); }
+                this.requests.push(std::command("set_piece.slide arena_timer 0 0 0.6"));
+                if state.kind == 3 { this.requests.push(std::command("set_piece.turn arena_needle -60 0.6")); }
                 state.titled = true;
                 state.left = 2.4;
             } else {
@@ -988,11 +985,11 @@ fn contest() {
                 state.left = global::SECONDS[index];
                 state = this.lay_table(state);
                 state.phase = global::PLAY;
-                this.command(`set_piece.slide arena_timer 0 ${-global::NOODLE_LENGTH} ${state.left}`);
-                if state.only == 0 { this.command(`actor.pose ${rival} ${if state.level == 5 { "interact" } else { "item_swing" }} loop`); }
+                this.requests.push(std::command(`set_piece.slide arena_timer 0 ${-global::NOODLE_LENGTH} ${state.left}`));
+                if state.only == 0 { this.requests.push(std::command(`actor.pose ${rival} ${if state.level == 5 { "interact" } else { "item_swing" }} loop`)); }
                 if state.kind == 4 {
-                    this.command("set_piece.show arena_bowl_ready true");
-                    for n in judges(state.level) { this.command(`set_piece.show arena_lamp_${n + 1} true`); }
+                    this.requests.push(std::command("set_piece.show arena_bowl_ready true"));
+                    for n in judges(state.level) { this.requests.push(std::command(`set_piece.show arena_lamp_${n + 1} true`)); }
                 }
             }
         }
@@ -1021,10 +1018,10 @@ fn contest() {
             state.rival += state.rival_round;
             this.gauge(state.cook, state.rival, 0.4);
             state = this.clear_food(state);
-            if state.only == 0 { this.command(`actor.release ${rival}`); }
+            if state.only == 0 { this.requests.push(std::command(`actor.release ${rival}`)); }
             this.title("TIME!", 1.2);
-            this.command("world.sound kitchen.gong");
-            if state.points >= 7.0 { this.command("world.sound show.crowd_cheer"); }
+            this.requests.push(std::command("world.sound kitchen.gong"));
+            if state.points >= 7.0 { this.requests.push(std::command("world.sound show.crowd_cheer")); }
             state.phase = global::REST;
             state.left = 1.8;
         }
@@ -1037,7 +1034,7 @@ fn contest() {
             if state.only > 0 {
                 // A practice ends with a number, and nobody is beaten.
                 this.put_away();
-                this.command("world.set_flag arena_on false");
+                this.requests.push(std::command("world.set_flag arena_on false"));
                 this.say("npc_quison", `${tenth(state.cook)}! Out of ten! ${if state.cook >= 9.0 { "I felt that in my SPOON!" } else if state.cook >= 6.0 { "There is a cook in there!" } else { "Again! The noodles forgive you!" }}`);
                 state.phase = global::IDLE;
             } else if state.round < 4 {

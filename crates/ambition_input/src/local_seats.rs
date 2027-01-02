@@ -203,17 +203,7 @@ pub fn claim_local_seats(
     // taken first left its player's seat empty and put the player on
     // another one. A claimed channel whose controller is not in its slot
     // takes back only that controller.
-    let open = claimable
-        .iter()
-        .copied()
-        .find(|channel| {
-            claims.pad_of(*channel, &order).is_none()
-                && claims
-                    .by_channel
-                    .get(&channel.slot())
-                    .is_some_and(|mark| order.may_reclaim(claimer, mark))
-        })
-        .or_else(|| claimable.iter().copied().find(|channel| !claims.is_claimed(*channel)));
+    let open = claims.next_claim(&claimable, &order, claimer);
     if let Some((open, mark)) = open.zip(order.mark(claimer)) {
         claims.claim(open, mark);
     }

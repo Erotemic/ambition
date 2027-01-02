@@ -106,6 +106,9 @@ impl CommandOutcome {
 /// The caller's room and optional action receipt travel with native work.
 #[derive(Clone, Debug, Default)]
 pub struct CommandContext {
+    /// The body and seat at the time of the request. A world command can have neither.
+    pub caller: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveBodyId>,
+    pub seat: Option<u8>,
     pub room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
     pub reply: Option<ambition_platformer2d_shared_tangle::action_results::ActionReply>,
 }
@@ -171,10 +174,26 @@ impl std::fmt::Debug for DeferredCancel {
     }
 }
 
+/// The catalog owns the names and help of the admitted generation.
+#[derive(Clone,Debug)]
+pub struct PublishedCommand {
+    pub id: CommandId,
+    pub summary: String,
+    pub params: Vec<ParamSpec<String>>,
+}
+
+pub type ModuleRunner = fn(&mut World, &PublishedCommand, &[AuthoredArg], &CommandContext) -> CommandOutcome;
+
+#[derive(Clone,Copy)]
+enum Runner {
+    Native(CommandRunner),
+    Module(ModuleRunner),
+}
+
 #[derive(Clone)]
 struct Registered {
-    descriptor: CommandDescriptor,
-    run: CommandRunner,
+    descriptor: PublishedCommand,
+    run: Runner,
     answers: CommandAnswers,
     /// The source file of the call that published it.
     published_at: &'static str,
@@ -217,7 +236,30 @@ impl CommandCatalog {
                 existing.descriptor.summary
             );
         }
-        self.rows.insert(id, Registered { descriptor, run, answers, published_at });
+        let descriptor = PublishedCommand {
+            id: descriptor.id,
+            summary: descriptor.summary.into(),
+            params: descriptor.params.iter().map(|p| ParamSpec {
+                name: p.name.into(), kind: p.kind, summary: p.summary,
+            }).collect(),
+        };
+        self.rows.insert(id, Registered { descriptor, run: Runner::Native(run), answers, published_at });
+    }
+
+    pub fn is_native(&self, id: &CommandId) -> bool {
+        self.rows.get(id).is_some_and(|row| matches!(row.run, Runner::Native(_)))
+    }
+
+    /// Replace the module vocabulary at publication. A refused generation keeps the old rows.
+    pub fn replace_modules(&mut self, commands: Vec<PublishedCommand>, run: ModuleRunner, deferred: Deferred) {
+        self.rows.retain(|_, row| matches!(row.run, Runner::Native(_)));
+        for descriptor in commands {
+            let id = descriptor.id.clone();
+            let row = Registered {
+                descriptor, run: Runner::Module(run), answers: CommandAnswers::Later(deferred), published_at: "module",
+            };
+            assert!(self.rows.insert(id, row).is_none(), "a module command must have one owner");
+        }
     }
 
     /// The source file of the call that published `id`.
@@ -279,14 +321,14 @@ impl CommandCatalog {
                 self.rows.len()
             ));
         };
-        let expected = row.descriptor.params;
+        let expected = &row.descriptor.params;
         if args.len() != expected.len() {
             return CommandOutcome::refused(format!(
                 "`{id}` takes {} argument(s) ({}), got {}",
                 expected.len(),
                 expected
                     .iter()
-                    .map(|p| p.name)
+                    .map(|p| p.name.as_str())
                     .collect::<Vec<_>>()
                     .join(", "),
                 args.len()
@@ -297,7 +339,10 @@ impl CommandCatalog {
                 return CommandOutcome::refused(format!("`{id}` argument `{}` {why}", spec.name));
             }
         }
-        let outcome = (row.run)(world, args, context);
+        let outcome = match row.run {
+            Runner::Native(run) => run(world, args, context),
+            Runner::Module(run) => run(world, &row.descriptor, args, context),
+        };
         if outcome == CommandOutcome::Queued && matches!(row.answers, CommandAnswers::AtOnce) {
             // Nothing declares how this work ends or is canceled.
             tracing::error!(
@@ -314,11 +359,11 @@ impl CommandCatalog {
     ///
     /// ordered because this is what a diagnostic prints and what a test
     /// compares.
-    pub fn describe_all(&self) -> impl Iterator<Item = &CommandDescriptor> {
+    pub fn describe_all(&self) -> impl Iterator<Item = &PublishedCommand> {
         self.rows.values().map(|row| &row.descriptor)
     }
 
-    pub fn describe(&self, id: &CommandId) -> Option<&CommandDescriptor> {
+    pub fn describe(&self, id: &CommandId) -> Option<&PublishedCommand> {
         self.rows.get(id).map(|row| &row.descriptor)
     }
 
@@ -326,7 +371,7 @@ impl CommandCatalog {
     pub fn describe_domain<'a>(
         &'a self,
         domain: &'a str,
-    ) -> impl Iterator<Item = &'a CommandDescriptor> + 'a {
+    ) -> impl Iterator<Item = &'a PublishedCommand> + 'a {
         self.describe_all()
             .filter(move |descriptor| descriptor.id.domain() == domain)
     }
@@ -423,6 +468,9 @@ fn cancel_authored_command(
 /// fact, which stamps the tick it applies from.
 #[derive(Message, Clone, Debug, PartialEq)]
 pub struct RunAuthoredCommand {
+    /// The body and seat at the time of the request. A world command can have neither.
+    pub caller: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveBodyId>,
+    pub seat: Option<u8>,
     pub id: CommandId,
     pub args: Vec<AuthoredArg>,
     /// Which authored thing asked for it. Carried on the REQUEST rather than
@@ -442,6 +490,8 @@ impl RunAuthoredCommand {
             id,
             args,
             asked_by,
+            caller: None,
+            seat: None,
             room: None,
             reply: None,
         }
@@ -521,7 +571,9 @@ pub fn run_requested_authored_commands(world: &mut World) {
             use ambition_platformer2d_shared_tangle::action_results::{action_is_pending, publish_action_result};
             use ambition_extension_sdk::action::ActionStage;
             if !action_is_pending(world, request.reply.as_ref()) { continue; }
-            let context = CommandContext { room: request.room, reply: request.reply };
+            let context = CommandContext {
+                room: request.room, reply: request.reply, caller: request.caller, seat: request.seat,
+            };
             let outcome = catalog.run(world, &request.id, &request.args, &request.asked_by, &context);
             match outcome {
                 CommandOutcome::Refused(reason) => {

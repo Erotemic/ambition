@@ -3,8 +3,9 @@
 //! for as long as it hurts, and a crawler appears beside it, on the boss's side.
 //! Migrated from the native system (fast-iteration I4/I7).
 
+use ambition_combat_port::{Strike, StrikePort, Where, Knockback, Shape};
 use ambition_boss_special_port::{BossCaster, BossSpecialCast, BossSummon, BossSummonPort};
-use ambition_combat_port::{AttackMark, AttackMarkPort, DamageBox, DamageBoxPort};
+use ambition_combat_port::{AttackMark, AttackMarkPort, };
 use ambition_extension_sdk::{native_module, 
     phases::TECHNIQUE_EXECUTION, EntryDescriptor, Fault, IdlePolicy, Invocation,
     Limits, ModuleDescriptor, Port, SchemaKey, TriggerBinding,
@@ -40,7 +41,7 @@ pub fn module() -> ModuleDescriptor {
         schemas: vec![strike::locked_schema(STRIKE), strike::number_schema(NUMBER)],
         entries: vec![EntryDescriptor {
             writes: vec![STRIKE, NUMBER],
-            requests: vec![DamageBoxPort::KEY, BossSummonPort::KEY, AttackMarkPort::KEY],
+            requests: vec![StrikePort::KEY, BossSummonPort::KEY, AttackMarkPort::KEY],
             limits: Limits { max_requests: 3 },
             // An idle tick ends the strike; the number continues.
             on_idle: IdlePolicy::ResetStateExcept(vec![NUMBER]),
@@ -68,12 +69,10 @@ fn trap(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         hold_s: HAZARD_DURATION_S,
         ..danger::technique(1, (pit.into(), HALF_EXTENT.into()), 0.0, "ground", true)
     })?;
-    inv.submit::<DamageBoxPort>(DamageBox {
-        center: pit,
-        half_extent: HALF_EXTENT,
-        damage: DAMAGE,
-        knockback: KNOCKBACK,
-        lifetime_s: HAZARD_DURATION_S.max(0.05),
+    inv.submit::<StrikePort>(Strike {
+        knockback: Knockback::Feel(KNOCKBACK),
+        seconds: HAZARD_DURATION_S.max(0.05),
+        ..Strike::new(Where::World(pit), Shape::from_half_extent(HALF_EXTENT), DAMAGE)
     })?;
     let to_boss_x = caster.position[0] - pit[0];
     // Boss straight above or below the pit: the left side, so the crawler is

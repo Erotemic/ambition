@@ -23,7 +23,7 @@ fn declare() {
             key: "perform", phase: "boss_conduct",
             trigger: #{ port: "boss_conduct", selector: "mother_lode" },
             writes: ["mother_lode.beat", "mother_lode.seam"],
-            requests: ["attack_mark", "held_damage_box", "drawn_row", "projectile",
+            requests: ["attack_mark", "strike", "drawn_row", "projectile",
                        "sound", "burst", "camera_shake", "effect"],
             limit: 26,
         }],

@@ -263,8 +263,8 @@ fn a_fault_or_missing_mana_fires_nothing() {
     assert!(faults.recent.iter().any(|f| format!("{:?}", f.fault).contains("zap fault")));
     sim.rollback_health().unwrap();
 
-    let competing = SOURCE.replace("entries: [#{ key: \"zap\"", "entries: [#{ key: \"drain\", phase: \"technique_execution\", trigger: #{ port: \"technique_use\", selector: \"lightning\" }, requests: [\"spend_mana\"], limit: 1 }, #{ key: \"zap\"")
-        + "\nfn drain() { if this.trigger.user.pressed { this.requests.push(request(\"spend_mana\", #{ amount: this.trigger.user.mana })); } }\n";
+    let competing = SOURCE.replace("entries: [#{ key: \"zap\"", "entries: [#{ key: \"drain\", phase: \"technique_execution\", trigger: #{ port: \"technique_use\", selector: \"lightning\" }, requests: [\"spend\"], limit: 1 }, #{ key: \"zap\"")
+        + "\nfn drain() { if this.trigger.user.pressed { this.requests.push(request(\"spend\", #{ amount: this.trigger.user.mana })); } }\n";
     let file = ScriptFile::new("cost", &competing);
     let mut sim = sandbox(vec![file.0.clone()], true);
     let body = primary(&mut sim);

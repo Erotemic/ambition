@@ -2,10 +2,9 @@
 //! play a cue, throw particles, shake the view, carry a volume and keep the live
 //! part of a move.
 
+use ambition_combat_port::{Strike, StrikePort, Where, Knockback, Shape};
 use ambition_combat_port::{
-    BodySound, BodySoundPort, Burst, BurstPort, CameraShake, CameraShakePort, Place, RidingHitbox, RidingHitboxPort,
-    RidingKnockback,
-};
+    BodySound, BodySoundPort, Burst, BurstPort, CameraShake, CameraShakePort, };
 use ambition_extension_sdk::{Fault, Invocation};
 use bevy_math::Vec2;
 
@@ -63,7 +62,7 @@ pub fn glide(at: Vec2, goal: Vec2, speed: f32, dt: f32) -> Vec2 {
 }
 
 pub fn play(inv: &mut Invocation<'_>, cue: &str, at: Vec2) -> Result<(), Fault> {
-    inv.submit::<BodySoundPort>(BodySound { cue: cue.into(), at: Place::World(at.into()) })
+    inv.submit::<BodySoundPort>(BodySound { cue: cue.into(), at: Where::World(at.into()) })
 }
 
 pub fn burst(inv: &mut Invocation<'_>, at: Vec2, count: u32, speed: f32, color: [f32; 4], kind: &str) -> Result<(), Fault> {
@@ -85,15 +84,11 @@ pub fn riding(
     life: f32,
     name: &str,
 ) -> Result<(), Fault> {
-    inv.submit::<RidingHitboxPort>(RidingHitbox {
-        offset: Vec2::new(centre.x * side, centre.y).into(),
-        half_extent: half.into(),
-        circle_radius: None,
-        damage,
-        knockback: RidingKnockback::FeelScale(knockback),
-        launch_dir: None,
-        lifetime_s: life,
-        name: name.into(),
-        follows_owner: true,
+    inv.submit::<StrikePort>(Strike {
+        name: Some(name.into()),
+        shown_by_body: true,
+        knockback: Knockback::Feel(knockback),
+        seconds: life,
+        ..Strike::new(Where::Offset(Vec2::new(centre.x * side, centre.y).into()), Shape::from_half_extent(half.into()), damage)
     })
 }

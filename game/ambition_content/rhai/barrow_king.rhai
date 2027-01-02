@@ -16,7 +16,7 @@ fn declare() {
             key: "perform", phase: "boss_conduct",
             trigger: #{ port: "boss_conduct", selector: "barrow_king" },
             writes: ["barrow_king.beat", "barrow_king.cast"],
-            requests: ["attack_mark", "held_damage_box", "drawn_row", "sound", "burst", "camera_shake",
+            requests: ["attack_mark", "strike", "drawn_row", "sound", "burst", "camera_shake",
                        "effect"],
             limit: 22,
         }],

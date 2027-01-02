@@ -243,6 +243,8 @@ pub struct EntryDescriptor {
     pub asks: Vec<crate::AskSpec>,
     /// Tables of the game that the entry reads, by name.
     pub tables: Vec<Name>,
+    /// Each observation owner decodes its own settings at admission.
+    pub queries: Vec<(PortKey, Vec<u8>)>,
     /// What a move states for this entry: legal on a trigger whose value has
     /// authored params (`move_effect`, `struck`).
     pub params: Vec<ParamSpec>,
@@ -261,6 +263,19 @@ pub struct EntryDescriptor {
 }
 
 impl EntryDescriptor {
+    pub fn query<P: crate::script::QueryPort>(&mut self, settings: P::Settings) {
+        if !self.reads.contains(&P::KEY) {
+            self.reads.push(P::KEY);
+        }
+        let mut bytes = Vec::new();
+        crate::structure::put(&settings, &mut bytes);
+        self.queries.push((P::KEY, bytes));
+    }
+
+    /// Admission replaces this declaration with the requests that the phase offers.
+    pub const PHASE_REQUESTS: PortKey = PortKey::new("phase.*", 0);
+
+
     /// A native entry that reads, writes and asks for nothing. State the rest
     /// with the struct update syntax:
     /// `EntryDescriptor { requests, ..EntryDescriptor::new(..) }`.
@@ -275,6 +290,7 @@ impl EntryDescriptor {
             after: Vec::new(),
             replies: Vec::new(),
             asks: Vec::new(),
+            queries: Vec::new(),
             tables: Vec::new(),
             params: Vec::new(),
             limits: Limits::default(),
@@ -372,6 +388,10 @@ impl ModuleDescriptor {
             for reply in &entry.replies { d.str(reply); }
             d.u32(entry.asks.len() as u32);
             for ask in &entry.asks { d.str(&ask.name).str(&ask.line); }
+            d.u32(entry.queries.len() as u32);
+            for (key, bytes) in &entry.queries {
+                d.str(&key.name).u16(key.version).u32(bytes.len() as u32).bytes(bytes);
+            }
             d.u32(entry.tables.len() as u32);
             for table in &entry.tables { d.str(table); }
             d.u32(entry.params.len() as u32);
@@ -437,6 +457,11 @@ impl ModuleDescriptor {
             put_u32(out, entry.replies.len() as u32);
             for reply in &entry.replies { put_str(out, reply); }
             crate::AskSpec::put_list(&entry.asks, out);
+            put_u32(out, entry.queries.len() as u32);
+            for (port, bytes) in &entry.queries {
+                port.put(out);
+                crate::wire::put_bytes(out, bytes);
+            }
             put_u32(out, entry.tables.len() as u32);
             for table in &entry.tables { put_str(out, table); }
             put_u32(out, entry.params.len() as u32);
@@ -496,6 +521,9 @@ impl ModuleDescriptor {
                 .collect::<Result<_, _>>()?;
             let asks = crate::AskSpec::read_list(r)?;
             let m = r.read_len()?;
+            let queries = (0..m).map(|_| Ok((PortKey::read(r)?, r.bytes()?.to_vec())))
+                .collect::<Result<Vec<_>, crate::wire::WireError>>()?;
+            let m = r.read_len()?;
             let tables = (0..m).map(|_| r.str().map(|s| Name::from(s.to_owned()))).collect::<Result<_, _>>()?;
             let m = r.read_len()?;
             let params = (0..m).map(|_| ParamSpec::read(r)).collect::<Result<_, _>>()?;
@@ -523,6 +551,7 @@ impl ModuleDescriptor {
                 replies,
                 asks,
                 tables,
+                queries,
                 params,
                 limits,
                 on_idle,

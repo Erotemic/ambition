@@ -1,7 +1,9 @@
 //! The hold adapter in a tiny App: a native entry submits one
-//! `BodyHold::Seize` for its body, through the real host, and
+//! `Seize` for its body, through the real host, and
 //! `lower_body_holds` lowers it.
 
+use ambition_combat_port::hold::{Act, Seize};
+use ambition_combat_port::Where;
 use super::*;
 use ambition_extension_host::{ExtensionHostPlugin, ExtensionInvocations};
 use ambition_extension_sdk::{
@@ -39,13 +41,7 @@ const REACH_OFFSET: [f32; 2] = [100.0, 0.0];
 const REACH_HALF: [f32; 2] = [60.0, 10.0];
 
 fn seize(inv: &mut Invocation<'_>) -> Result<(), Fault> {
-    inv.submit::<BodyHoldPort>(BodyHold::Seize {
-        reach_offset: REACH_OFFSET,
-        reach_half: REACH_HALF,
-        hold_at: None,
-        hold_offset: [20.0, 0.0],
-        hold_s: 2.0,
-    })
+    inv.submit::<BodyHoldPort>(Act::Seize(Seize { at:Where::Ahead(REACH_OFFSET),size:REACH_HALF.map(|half| half * 2.0),hold_at:Where::Ahead([20.0, 0.0]),seconds:2.0 }).into())
 }
 
 fn collect_pokes(mut invocations: ResMut<ExtensionInvocations>, bodies: Query<Entity, With<Seizes>>) {
@@ -72,7 +68,7 @@ fn seizes(down: ae::Vec2, facing: f32, victim_at: ae::Vec2) -> bool {
         .add_message::<crate::capture::CapturePummelRequested>()
         .add_message::<crate::capture::CaptureThrowRequested>()
         .install_extension_trigger::<Poke, _>(BOSS_CONDUCT, "test", collect_pokes)
-        .install_extension_request::<BodyHoldPort, _>(BOSS_CONDUCT, "ambition_combat", lower_body_holds)
+        .install_extension_request::<BodyHoldPort, _>(BOSS_CONDUCT, "ambition_combat", lower_body_holds::<InBossConduct>)
         .add_extension_module(ModuleDescriptor {
             key: ModuleKey::new("test", "seizer"),
             api: ambition_extension_sdk::API_VERSION,
@@ -85,6 +81,7 @@ fn seizes(down: ae::Vec2, facing: f32, victim_at: ae::Vec2) -> bool {
             entries: vec![EntryDescriptor {
                 replies: Vec::new(),
                 asks: Vec::new(),
+                queries: Vec::new(),
                 tables: Vec::new(),
                 params: Vec::new(),
                 key: "seize".into(),
@@ -214,7 +211,7 @@ fn contest(contestants: &[Contestant]) -> (App, Vec<Entity>) {
         .add_message::<crate::capture::CapturePummelRequested>()
         .add_message::<crate::capture::CaptureThrowRequested>()
         .install_extension_trigger::<Poke, _>(BOSS_CONDUCT, "test", collect_pokes_in_delivery_order)
-        .install_extension_request::<BodyHoldPort, _>(BOSS_CONDUCT, "ambition_combat", lower_body_holds)
+        .install_extension_request::<BodyHoldPort, _>(BOSS_CONDUCT, "ambition_combat", lower_body_holds::<InBossConduct>)
         .add_extension_module(ModuleDescriptor {
             key: ModuleKey::new("test", "contest"),
             api: ambition_extension_sdk::API_VERSION,
@@ -227,6 +224,7 @@ fn contest(contestants: &[Contestant]) -> (App, Vec<Entity>) {
             entries: vec![EntryDescriptor {
                 replies: Vec::new(),
                 asks: Vec::new(),
+                queries: Vec::new(),
                 tables: Vec::new(),
                 params: Vec::new(),
                 key: "seize".into(),
@@ -359,13 +357,7 @@ thread_local! {
 /// number for the point: it states the NAME, and the engine places it.
 fn seize_at_a_named_point(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let (hold_at, hold_offset) = JAW_HOLD.with_borrow(Clone::clone);
-    inv.submit::<BodyHoldPort>(BodyHold::Seize {
-        reach_offset: [0.0, 0.0],
-        reach_half: [200.0, 200.0],
-        hold_at,
-        hold_offset,
-        hold_s: 2.0,
-    })
+    inv.submit::<BodyHoldPort>(Act::Seize(Seize { at:Where::Ahead([0.0, 0.0]),size:[400.0, 400.0],hold_at:hold_at.map_or(Where::Ahead(hold_offset), Where::Point),seconds:2.0 }).into())
 }
 
 /// A rig of one `jaw` joint at `(40, -30)` from the feet, with a `jaw`
@@ -431,7 +423,7 @@ const FEET: crate::body_rig::RigFeetOffset = crate::body_rig::RigFeetOffset(ae::
 const CAPTOR_AT: ae::Vec2 = ae::Vec2::new(300.0, 100.0);
 
 /// One captor and one victim in its reach. The captor's entry seizes at the
-/// point `hold_at` names, plus `hold_offset`; then the capture relation poses
+/// point `hold_at` names, or `hold_offset`; then the capture relation poses
 /// the victim, as it does at the end of each tick. Returns where the victim
 /// is FROM THE CAPTOR (world axes), or `None` when nothing was seized.
 fn held_from_the_captor(captor: JawCaptor, hold_at: Option<&str>, hold_offset: [f32; 2]) -> Option<ae::Vec2> {
@@ -446,7 +438,7 @@ fn held_from_the_captor(captor: JawCaptor, hold_at: Option<&str>, hold_offset: [
         .add_message::<crate::capture::CapturePummelRequested>()
         .add_message::<crate::capture::CaptureThrowRequested>()
         .install_extension_trigger::<Poke, _>(BOSS_CONDUCT, "test", collect_pokes)
-        .install_extension_request::<BodyHoldPort, _>(BOSS_CONDUCT, "ambition_combat", lower_body_holds)
+        .install_extension_request::<BodyHoldPort, _>(BOSS_CONDUCT, "ambition_combat", lower_body_holds::<InBossConduct>)
         .add_extension_module(ModuleDescriptor {
             key: ModuleKey::new("test", "jaw_holder"),
             api: ambition_extension_sdk::API_VERSION,
@@ -459,6 +451,7 @@ fn held_from_the_captor(captor: JawCaptor, hold_at: Option<&str>, hold_offset: [
             entries: vec![EntryDescriptor {
                 replies: Vec::new(),
                 asks: Vec::new(),
+                queries: Vec::new(),
                 tables: Vec::new(),
                 params: Vec::new(),
                 key: "seize".into(),
@@ -531,7 +524,7 @@ fn held_from_the_captor(captor: JawCaptor, hold_at: Option<&str>, hold_offset: [
 /// A MODULE HOLDS A BODY AT A POINT ITS RIG NAMES, AND KEEPS NO NUMBER FOR IT.
 ///
 /// The art package states a named point on a joint of the body's rig. A hold
-/// names the point (`BodyHold::Seize::hold_at`); the capture relation places
+/// names the point (`Seize::hold_at`); the capture relation places
 /// it from the rig's pose when it poses the held body. Moved in the rig, the
 /// point moves the held body, and the module is not edited.
 #[test]
@@ -551,13 +544,7 @@ fn a_module_holds_a_body_at_the_attachment_its_rig_names() {
         Some(ae::Vec2::new(61.0, -10.0)),
         "the point moved in the rig and the held body did not follow it"
     );
-    // The hold's offset is measured from the point, on the captor's axes.
-    assert_eq!(
-        held_from_the_captor(JawCaptor::new(jaw_rig(5.0)), jaw, [3.0, 2.0]),
-        Some(ae::Vec2::new(44.0, -8.0)),
-        "the offset of the hold is not measured from the named point"
-    );
-    // The point and the offset mirror with the captor's facing.
+    // The point mirrors with the captor.
     assert_eq!(
         held_from_the_captor(
             JawCaptor {
@@ -565,9 +552,9 @@ fn a_module_holds_a_body_at_the_attachment_its_rig_names() {
                 ..JawCaptor::new(jaw_rig(5.0))
             },
             jaw,
-            [3.0, 2.0]
+            [0.0, 0.0]
         ),
-        Some(ae::Vec2::new(-44.0, -8.0)),
+        Some(ae::Vec2::new(-41.0, -10.0)),
         "a captor that faces the other way does not hold at its mirrored jaw"
     );
     // A body that states no feet has them straight below, half its height.
@@ -639,7 +626,7 @@ fn a_hold_at_a_point_of_a_rig_with_no_pose_leaves_the_captive_where_it_is() {
                 ..JawCaptor::new(jaw_rig(5.0))
             },
             Some("jaw"),
-            [3.0, 2.0]
+            [0.0, 0.0]
         ),
         Some(ae::Vec2::new(30.0, 0.0)),
     );
@@ -704,15 +691,15 @@ fn the_attachment_observation_gives_each_point_from_the_position_of_the_body() {
         ))
         .id();
     let bare = world.spawn(ae::BodyKinematics::default()).id();
-    assert_eq!(body_attachments_of(&world, body), None, "a rig with no pose gave a point");
+    assert_eq!(body_now::points(&world, body), None, "a rig with no pose gave a point");
     world
         .run_system_once(crate::body_rig::resolve_body_rig_poses)
         .expect("the rig pose resolves");
-    let points = body_attachments_of(&world, body).expect("a posed rig has its points");
+    let points = body_now::points(&world, body).expect("a posed rig has its points");
     // Local: the facing is not in it. The module mirrors, as for a hold.
-    assert_eq!(points.get("jaw"), Some([41.0, -10.0]));
-    assert_eq!(points.get("hand"), None);
-    assert_eq!(body_attachments_of(&world, bare), None, "a body with no rig gave points");
+    assert_eq!(points.iter().find(|p| p.name == "jaw").map(|p| p.at), Some([41.0, -10.0]));
+    assert_eq!(points.iter().find(|p| p.name == "hand").map(|p| p.at), None);
+    assert_eq!(body_now::points(&world, bare), None, "a body with no rig gave points");
 }
 
 
@@ -724,7 +711,7 @@ fn cast_world(
     owner: Entity,
     room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
 ) -> Option<(ae::Vec2, crate::strike::RayStrike, ae::VolumeShape)> {
-    let ambition_combat_port::Spot::World(at) = ray.from else { panic!("a world ray") };
+    let ambition_combat_port::Where::World(at) = ray.from else { panic!("a world ray") };
     cast_ray(ray, ae::Vec2::from(at), ray.width, walls, passages, owner, room)
 }
 
@@ -746,7 +733,7 @@ fn a_held_ray_uses_the_same_scaled_path_for_reach_and_strike_material() {
         (104.0,-1.0,40.0,-60.0,-63.0),
     ] {
         let request=HeldRay {
-            slot:0,generation:0,from:ambition_combat_port::Spot::World([origin,0.0]),
+            slot:0,generation:0,from:ambition_combat_port::Where::World([origin,0.0]),
             toward:[direction,0.0],reach:40.0,width:4.0,damage:1,knockback:1.0,
             launch_dir:None,lifetime_s:0.5,look:"laser".into(),
             damage_types: Vec::new(),
@@ -779,7 +766,7 @@ fn a_subunit_ray_does_not_extend_through_its_first_wall() {
     let world=ae::World::new("short ray",ae::Vec2::splat(100.0),ae::Vec2::ZERO,
         vec![ae::Block::solid("wall",ae::Vec2::new(0.25,-1.0),ae::Vec2::new(1.0,2.0))]);
     let mut request=HeldRay {
-        slot:0,generation:0,from:ambition_combat_port::Spot::World([0.0,0.0]),
+        slot:0,generation:0,from:ambition_combat_port::Where::World([0.0,0.0]),
         toward:[f32::MAX,0.0],reach:40.0,width:0.1,damage:1,knockback:1.0,
         launch_dir:None,lifetime_s:0.5,look:"laser".into(),
         damage_types: Vec::new(),
@@ -803,7 +790,7 @@ fn a_held_ray_stops_when_its_edge_hits_a_wall_that_its_centre_misses() {
     let world = ae::World::new("wide ray", ae::Vec2::splat(100.0), ae::Vec2::ZERO,
         vec![ae::Block::solid("edge", ae::Vec2::new(12.0, 1.5), ae::Vec2::new(2.0, 2.0))]);
     let request = HeldRay {
-        slot: 0, generation: 0, from: ambition_combat_port::Spot::World([0.0, 0.0]),
+        slot: 0, generation: 0, from: ambition_combat_port::Where::World([0.0, 0.0]),
         toward: [1.0, 0.0], reach: 40.0, width: 4.0, damage: 1, knockback: 1.0,
         launch_dir: None, lifetime_s: 0.5, look: "laser".into(),
         damage_types: Vec::new(),
@@ -829,12 +816,9 @@ fn a_riding_request_keeps_world_geometry_then_follows_body_material() {
                 material: ae::frame::BodyMaterial::new(2.0, axes).unwrap(),
                 ..Default::default()
             };
-            let request = ambition_combat_port::RidingHitbox {
-                offset: [30.0, -20.0], half_extent: [8.0, 12.0], circle_radius: radius,
-                damage: 1, knockback: RidingKnockback::FeelScale(1.0), launch_dir: None,
-                lifetime_s: 0.1, name: "material strike".into(), follows_owner: true,
-            };
-            let (offset, half_extent, shape) = canonical_riding_shape(&body, &request).unwrap();
+            let (offset, half_extent, shape) = canonical_strike_shape(
+                &body, body.pos + ae::Vec2::new(30.0, -20.0), ae::Vec2::new(8.0, 12.0), radius,
+            ).unwrap();
             let strike = crate::strike::Hitbox { status: None,
                 properties: Default::default(),
                 owner: Entity::PLACEHOLDER, source: crate::strike::HitSide::Boss,

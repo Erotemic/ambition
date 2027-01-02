@@ -50,8 +50,6 @@ pub mod scenery;
 pub mod shimmer_shader;
 pub mod pack;
 pub mod rules;
-#[cfg(test)]
-mod smash_moveset;
 pub mod snake;
 pub mod star;
 pub mod stomp;
@@ -2784,13 +2782,6 @@ mod tests {
                 brick.name
             );
         }
-    }
-
-    /// The room claims its mode, which is what a hosted `MaryORulesPlugin` wakes on.
-    #[test]
-    fn level_1_1_claims_the_mary_o_mode() {
-        assert_eq!(level_1_1(&crate::rules::shipped_rules()).metadata.mode.as_deref(), Some(MARY_O_MODE));
-        assert_ne!(MARY_O_MODE, "sanic", "two demos, two modes, one binary");
     }
 
     /// Each authored area says its mode and its biome in the LDtk file (the

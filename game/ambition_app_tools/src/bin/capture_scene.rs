@@ -488,7 +488,7 @@ fn main() {
         for flag in &config.save_flags {
             data.set_flag(flag.clone(), true);
         }
-        app.insert_resource(ambition_platformer2d::session::AmbitionGameSave(data));
+        app.insert_resource(ambition_platformer2d::session::AmbitionGameSave::opened(data));
     }
 
     install_capture_presentation(&mut app, &config);
@@ -2119,12 +2119,13 @@ fn parse_key(name: &str) -> Result<KeyCode, String> {
         // Held under a click: `hold:ctrl,click:…,release:ctrl`.
         "ctrl" => Ok(KeyCode::ControlLeft),
         "shift" => Ok(KeyCode::ShiftLeft),
+        "f6" => Ok(KeyCode::F6),
         "alt" => Ok(KeyCode::AltLeft),
         "r" => Ok(KeyCode::KeyR),
         "s" => Ok(KeyCode::KeyS),
         other => Err(format!(
             "--press does not know the key '{other}'. Known: up, down, left, \
-                 right, enter, space, escape, z, x, c, a, d, e, f, g, i, k, t, tab, minus, equal, home, l, r, s, wait, wait:N, \
+                 right, enter, space, escape, z, x, c, a, d, e, f, g, i, k, t, tab, minus, equal, home, l, r, s, shift, ctrl, alt, f6, wait, wait:N, \
                  hold:KEY, release:KEY, touch:XxY"
         )),
     }
@@ -4350,6 +4351,7 @@ fn world_is_ready(
 ///   blocked by a node on top is not blocked.
 #[derive(SystemParam)]
 struct Glass<'w, 's> {
+    keys: MessageWriter<'w, bevy::input::keyboard::KeyboardInput>,
     fingers: MessageWriter<'w, TouchInput>,
     pointers: MessageWriter<'w, PointerInput>,
     mouse: ResMut<'w, mouse::Mouse>,
@@ -4358,6 +4360,20 @@ struct Glass<'w, 's> {
 }
 
 impl Glass<'_, '_> {
+    // The input pass clears button edges before it reads the next frame.
+    // Send the same message that a physical key sends.
+    fn key(&mut self, key_code: KeyCode, down: bool) {
+        use bevy::input::{ButtonState, keyboard::{Key, KeyboardInput, NativeKey}};
+        self.keys.write(KeyboardInput {
+            key_code,
+            logical_key: Key::Unidentified(NativeKey::Unidentified),
+            state: if down { ButtonState::Pressed } else { ButtonState::Released },
+            text: None,
+            repeat: false,
+            window: Entity::PLACEHOLDER,
+        });
+    }
+
     fn location(&self, at: Vec2) -> Option<Location> {
         let image = self.target.as_ref()?.image.clone();
         let target = RenderTarget::Image(ImageRenderTarget::from(image)).normalize(None)?;
@@ -4421,7 +4437,6 @@ impl Glass<'_, '_> {
 fn drive_press_frame(
     config: &SceneCaptureConfig,
     runtime: &mut SceneCaptureRuntime,
-    keys: &mut ButtonInput<KeyCode>,
     glass: &mut Glass,
 ) {
     if glass.mouse.busy() {
@@ -4433,7 +4448,7 @@ fn drive_press_frame(
         return;
     }
     if let Some(key) = runtime.press_held.take() {
-        keys.release(key);
+        glass.key(key, false);
         complete_press_sequence_if_spent(config, runtime);
     } else if let Some(at) = runtime.touch_held.take() {
         let id = runtime.next_touch_id - 1;
@@ -4454,7 +4469,7 @@ fn drive_press_frame(
                 runtime.press_wait = 2;
             }
             PressStep::Tap(key) => {
-                keys.press(key);
+                glass.key(key, true);
                 runtime.press_held = Some(key);
                 eprintln!(
                     "capture_scene: pressed {key:?} ({} of {})",
@@ -4465,7 +4480,7 @@ fn drive_press_frame(
             PressStep::Hold(key) => {
                 // Not recorded in `press_held`: that field is the tap awaiting
                 // release next frame, and a hold outlives its step.
-                keys.press(key);
+                glass.key(key, true);
                 eprintln!(
                     "capture_scene: holding {key:?} ({} of {})",
                     runtime.press_cursor + 1,
@@ -4473,7 +4488,7 @@ fn drive_press_frame(
                 );
             }
             PressStep::Release(key) => {
-                keys.release(key);
+                glass.key(key, false);
                 eprintln!(
                     "capture_scene: released {key:?} ({} of {})",
                     runtime.press_cursor + 1,
@@ -4543,7 +4558,6 @@ fn request_capture(
     )>,
     art_demand: Option<Res<CharacterLoadDemand>>,
     art_states: Option<Res<CharacterLoadStates>>,
-    mut keys: ResMut<ButtonInput<KeyCode>>,
     mut glass: Glass,
     sim_tick: Option<Res<ambition_platformer2d::time::SimTick>>,
     seam: SeamProbe,
@@ -4625,7 +4639,7 @@ fn request_capture(
         // The photograph shows the world as the previous frame's input
         // left it; for a tap, the key is still down.
         if !press_during_shutter_is_open(&config, &runtime) {
-            drive_press_frame(&config, &mut runtime, &mut keys, &mut glass);
+            drive_press_frame(&config, &mut runtime, &mut glass);
             return;
         }
         // A shutter frame drives nothing, so it is not a press frame. Counting

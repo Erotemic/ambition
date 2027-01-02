@@ -44,15 +44,15 @@
 //! its 640 x 480 frame), in its frame pixels, and carried into the world by
 //! [`Body`] about the middle of his body box, which is his position.
 
+use ambition_combat_port::{Strike, StrikePort, Where, Knockback, Shape};
 use ambition_boss_special_port::{
-    BossConduct, BossConductPort, BossDismissSummon, BossDismissSummonPort, BossGuard, BossGuardPort, BossScale,
-    BossScalePort, BossSummon, BossSummonPort, ConductedPose, ConductedPosePort, DrawnRow, DrawnRowPort, Pose,
+    BossConduct, BossConductPort, BossDismissSummon, BossDismissSummonPort, BodyState, BodyStatePort,
+    BossSummon, BossSummonPort, ConductedPose, ConductedPosePort, DrawnRow, DrawnRowPort, Pose,
     SummonSide,
 };
 use ambition_combat_port::{
     BodySoundPort, BurstPort, CuePort, CameraShakePort, HeldRay, HeldRayPort, Lightning, LightningAura,
-    LightningAuraPort, LightningPort, RidingHitbox, RidingHitboxPort, RidingKnockback, Spot,
-};
+    LightningAuraPort, LightningPort, };
 use crate::conduct_kit::{LivePart, ease, play, burst, shake};
 use crate::cues::{self, cue};
 use ambition_extension_sdk::{native_module, 
@@ -489,12 +489,11 @@ pub fn module() -> ModuleDescriptor {
                 CameraShakePort::KEY,
                 BossSummonPort::KEY,
                 BossDismissSummonPort::KEY,
-                RidingHitboxPort::KEY,
+                StrikePort::KEY,
                 HeldRayPort::KEY,
                 ProjectileSpawnPort::KEY,
                 BodySoundPort::KEY,
-                BossGuardPort::KEY,
-                BossScalePort::KEY,
+                BodyStatePort::KEY,
             ],
             limits: Limits { max_requests: 64 },
             ..EntryDescriptor::new(
@@ -510,13 +509,13 @@ pub fn module() -> ModuleDescriptor {
 
 /// A line of `look` from `from` to `to`, held `hold` seconds; asked again
 /// under the same `key`, the same line held on.
-fn line(inv: &mut Invocation<'_>, key: &str, from: Spot, to: Spot, look: &str, glow: Option<[f32; 4]>, hold: f32) -> Result<(), Fault> {
+fn line(inv: &mut Invocation<'_>, key: &str, from: Where, to: Where, look: &str, glow: Option<[f32; 4]>, hold: f32) -> Result<(), Fault> {
     inv.submit::<LightningPort>(Lightning { key: key.into(), from, to, look: look.into(), glow, hold_s: hold })
 }
 
 /// A sight line: where a shot is about to go.
 fn sight(inv: &mut Invocation<'_>, key: &str, from: Vec2, to: Vec2) -> Result<(), Fault> {
-    line(inv, key, Spot::World(from.into()), Spot::World(to.into()), "sight", None, HOLD_S)
+    line(inv, key, Where::World(from.into()), Where::World(to.into()), "sight", None, HOLD_S)
 }
 
 /// A shot down a line: a ray from `from` along `dir`, as far as `reach` or
@@ -526,7 +525,7 @@ fn ray(
     inv: &mut Invocation<'_>,
     slot: u32,
     generation: u32,
-    from: Spot,
+    from: Where,
     dir: Vec2,
     reach: f32,
     width: f32,
@@ -605,7 +604,7 @@ fn call_uplink(inv: &mut Invocation<'_>, c: &mut Conductor, hall: Hall, x: f32, 
         holds: Vec::new(),
     })?;
     let feet = Vec2::new(x, hall.floor - 4.0);
-    line(inv, "uplink_drop", Spot::World([x, hall.floor - 520.0]), Spot::World([x, hall.floor - DISH]), "strike", Some(TETHER), 0.3)?;
+    line(inv, "uplink_drop", Where::World([x, hall.floor - 520.0]), Where::World([x, hall.floor - DISH]), "strike", Some(TETHER), 0.3)?;
     play(inv, SFX_ZAP, feet)?;
     play(inv, SFX_LAND, feet)?;
     shake(inv, 6.0)?;
@@ -639,8 +638,8 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         c.hall_right = h.right;
         // A new fight, at his own size: a body that the hall's life switch
         // brought back has the size and the guard of its last one.
-        inv.submit::<BossScalePort>(BossScale { scale: 1.0 })?;
-        inv.submit::<BossGuardPort>(BossGuard { guarded: false })?;
+        inv.submit::<BodyStatePort>(BodyState { scale: Some(1.0), ..Default::default() })?;
+        inv.submit::<BodyStatePort>(BodyState { guarded: Some(false), ..Default::default() })?;
     }
     let hall = Hall { floor: c.hall_floor, left: c.hall_left, right: c.hall_right };
     c.ticks = c.ticks.wrapping_add(1);
@@ -692,7 +691,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             dismiss_uplink(inv, &mut c, hall)?;
             if c.guarded {
                 c.guarded = false;
-                inv.submit::<BossGuardPort>(BossGuard { guarded: false })?;
+                inv.submit::<BodyStatePort>(BodyState { guarded: Some(false), ..Default::default() })?;
             }
             burst(inv, at, 30, 320.0, CRIMSON, "spark")?;
             shake(inv, 8.0)?;
@@ -780,7 +779,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             // The Emergency Powers: the uplink's power into his sceptre.
             if t < DRAIN_S && c.uplink_up {
                 let (_, _, dish) = pods(&c, hall);
-                line(inv, "drain", Spot::World(dish.into()), Spot::World(orb.into()), "force", Some(TETHER), HOLD_S)?;
+                line(inv, "drain", Where::World(dish.into()), Where::World(orb.into()), "force", Some(TETHER), HOLD_S)?;
                 if c.ticks % 3 == 0 {
                     burst(inv, dish, 4, 160.0, CRIMSON, "spark")?;
                 }
@@ -793,14 +792,14 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             }
             if t >= DRAIN_S {
                 let u = ((t - DRAIN_S) / (BEAT_S - DRAIN_S)).min(1.0);
-                inv.submit::<BossScalePort>(BossScale { scale: 1.0 + (EMERGENCY_GROWTH - 1.0) * ease(u) })?;
+                inv.submit::<BodyStatePort>(BodyState { scale: Some(1.0 + (EMERGENCY_GROWTH - 1.0) * ease(u)), ..Default::default() })?;
             }
         }
         if t >= BEAT_S {
             c.beat = None;
             if c.transitions >= 2 {
                 c.emergency = true;
-                inv.submit::<BossScalePort>(BossScale { scale: EMERGENCY_GROWTH })?;
+                inv.submit::<BodyStatePort>(BodyState { scale: Some(EMERGENCY_GROWTH), ..Default::default() })?;
             }
         } else {
             c.beat = Some(t);
@@ -906,14 +905,14 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         && part.is_some_and(|p| p.mv.is_order());
     if guarded != c.guarded {
         c.guarded = guarded;
-        inv.submit::<BossGuardPort>(BossGuard { guarded })?;
+        inv.submit::<BodyStatePort>(BodyState { guarded: Some(guarded), ..Default::default() })?;
     }
     if c.uplink_up && c.uplink_seen && (guarded || c.ticks % 20 < 2) {
         // The tether from its dish to his orb: taut while it guards him, a
         // flicker otherwise.
         let (_, _, dish) = pods(&c, hall);
         let orb = Vec2::new(b.orb_standing().x * side, b.orb_standing().y);
-        line(inv, "tether", Spot::World(dish.into()), Spot::Body(orb.into()), "force", Some(TETHER), HOLD_S)?;
+        line(inv, "tether", Where::World(dish.into()), Where::Offset(orb.into()), "force", Some(TETHER), HOLD_S)?;
     }
 
     // ── Where he goes ──
@@ -962,14 +961,14 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                 if c.shots == 0 {
                     c.shots = 1;
                     c.ray_generation = c.ray_generation.wrapping_add(1);
-                    ray(inv, 0, c.ray_generation, Spot::World(low.into()), dir, width, LINE_WIDTH, LINE_DAMAGE, LINE_KNOCKBACK, LINE_S)?;
+                    ray(inv, 0, c.ray_generation, Where::World(low.into()), dir, width, LINE_WIDTH, LINE_DAMAGE, LINE_KNOCKBACK, LINE_S)?;
                     play(inv, SFX_LINE, low)?;
                     burst(inv, low, 10, 200.0, CRIMSON, "spark")?;
                 }
                 if c.shots == 1 && p.t >= HIGH_AT {
                     c.shots = 2;
                     c.ray_generation = c.ray_generation.wrapping_add(1);
-                    ray(inv, 1, c.ray_generation, Spot::World(high.into()), dir, width, LINE_WIDTH, LINE_DAMAGE, LINE_KNOCKBACK, LINE_S)?;
+                    ray(inv, 1, c.ray_generation, Where::World(high.into()), dir, width, LINE_WIDTH, LINE_DAMAGE, LINE_KNOCKBACK, LINE_S)?;
                     play(inv, SFX_LINE, high)?;
                     burst(inv, high, 10, 200.0, CRIMSON, "spark")?;
                 }
@@ -1033,7 +1032,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             (Move::Crossfire, true) if !c.fired => {
                 let aim = Vec2::new(c.aim_x, c.aim_y);
                 c.ray_generation = c.ray_generation.wrapping_add(1);
-                ray(inv, 2, c.ray_generation, Spot::World(high.into()), aim, width * 1.5, CROSSFIRE_WIDTH, LINE_DAMAGE, LINE_KNOCKBACK, CROSSFIRE_S)?;
+                ray(inv, 2, c.ray_generation, Where::World(high.into()), aim, width * 1.5, CROSSFIRE_WIDTH, LINE_DAMAGE, LINE_KNOCKBACK, CROSSFIRE_S)?;
                 play(inv, SFX_LINE, high)?;
                 burst(inv, high, 14, 220.0, CRIMSON, "spark")?;
             }
@@ -1125,7 +1124,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                     inv,
                     3,
                     c.ray_generation,
-                    Spot::Body(orb.into()),
+                    Where::Offset(orb.into()),
                     mandate_dir(u, side),
                     MANDATE_REACH * b.grown(),
                     MANDATE_WIDTH,
@@ -1225,16 +1224,12 @@ fn mandate_dir(u: f32, side: f32) -> Vec2 {
 /// The sceptre's arc in front of him.
 fn swing(inv: &mut Invocation<'_>, b: Body, side: f32) -> Result<(), Fault> {
     let (centre, half) = b.sweep_box();
-    inv.submit::<RidingHitboxPort>(RidingHitbox {
-        offset: Vec2::new(centre.x * side, centre.y).into(),
-        half_extent: half.into(),
-        circle_radius: None,
-        damage: SWEEP_DAMAGE,
-        knockback: RidingKnockback::FeelScale(SWEEP_KNOCKBACK),
-        launch_dir: None,
-        lifetime_s: SWEEP_LIVE_S,
-        name: "sl_sweep".into(),
-        follows_owner: true,
+    inv.submit::<StrikePort>(Strike {
+        name: Some("sl_sweep".into()),
+        shown_by_body: true,
+        knockback: Knockback::Feel(SWEEP_KNOCKBACK),
+        seconds: SWEEP_LIVE_S,
+        ..Strike::new(Where::Offset(Vec2::new(centre.x * side, centre.y).into()), Shape::from_half_extent(half.into()), SWEEP_DAMAGE)
     })?;
     play(inv, SFX_SWEEP, Vec2::ZERO)
 }

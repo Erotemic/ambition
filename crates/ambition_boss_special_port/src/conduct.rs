@@ -307,77 +307,39 @@ ambition_extension_sdk::port_record! {
 }
 ambition_extension_sdk::script_port!(ConductedPosePort);
 
-/// The request port marker for a boss's guard: whether its hull turns blows.
-///
-/// Port card:
-///
-/// * **Operation** — guard the boss (`guarded`), or drop its guard. A
-///   guarded boss takes no HP from melee or projectile hits: they clang off
-///   with a spark, the way a puzzle boss's do. The guard holds until changed,
-///   so a conductor states it every tick it has an opinion. The Mockingbird
-///   keeps its guard up out of reach and drops it when it dives in to bite.
-/// * **Owner** — `ambition_boss_encounter::extension` (`BossEncounter::guarded`).
-/// * **Scope** — the boss the invocation ran for. A scope that is not a boss
-///   is refused.
-/// * **Time** — `boss_conduct`, this tick: before combat reads it.
-pub struct BossGuardPort;
+/// Change the given facts before the host checks a pose.
+pub struct BodyStatePort;
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct BossGuard {
-    pub guarded: bool,
-}
-
-impl Port for BossGuardPort {
-    const KEY: PortKey = PortKey::new("ambition.boss.guard", 1);
-    const ROLE: PortRole = PortRole::Request;
-    type Value = BossGuard;
-
-    fn encode(v: &BossGuard, out: &mut Vec<u8>) {
-        wire::put_bool(out, v.guarded);
-    }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<BossGuard, WireError> {
-        Ok(BossGuard { guarded: r.bool()? })
-    }
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct BodyState {
+    pub passes_walls: Option<bool>,
+    pub guarded: Option<bool>,
+    pub scale: Option<f32>,
 }
 
 ambition_extension_sdk::port_record! {
-    BossGuard {
-        /// Refuse damage from melee and projectile hits until the guard changes.
-        guarded: bool,
+    BodyState {
+        /// The body can pass through solids.
+        passes_walls: Option<bool> = None,
+        /// The boss turns blows.
+        guarded: Option<bool> = None,
+        /// Scale the boss from its original size.
+        scale: Option<f32> = None,
     }
 }
-ambition_extension_sdk::script_port!(BossGuardPort);
 
-/// The request port marker for a boss that stone does not hold.
-///
-/// * **Value** — [`BossIntangible`]: while `on`, the boss's conducted pose is
-///   taken as given, with no sweep against the room's solids, so a spirit
-///   flies through walls, floors and ceilings. Holds until changed.
-/// * **Owner** — `ambition_boss_encounter::conduct`, lowered into the body
-///   fact `PassesSolids`.
-/// * **Scope** — the boss the invocation ran for; another scope is ignored.
-/// * **Time** — `boss_conduct`, this tick, before its conducted pose is applied.
-pub struct BossIntangiblePort;
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct BossIntangible {
-    pub on: bool,
-}
-
-impl Port for BossIntangiblePort {
-    const KEY: PortKey = PortKey::new("ambition.boss.intangible", 1);
+impl Port for BodyStatePort {
+    const KEY: PortKey = PortKey::new("ambition.motion.body_state", 1);
     const ROLE: PortRole = PortRole::Request;
-    type Value = BossIntangible;
-
-    fn encode(v: &BossIntangible, out: &mut Vec<u8>) {
-        wire::put_bool(out, v.on);
+    type Value = BodyState;
+    fn encode(v: &BodyState, out: &mut Vec<u8>) {
+        ambition_extension_sdk::structure::put(v,out)
     }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<BossIntangible, WireError> {
-        Ok(BossIntangible { on: r.bool()? })
+    fn decode(r: &mut WireReader<'_>) -> Result<BodyState, WireError> {
+        ambition_extension_sdk::structure::read(r)
     }
 }
+ambition_extension_sdk::script_port!(BodyStatePort);
 
 /// A conductor can protect health from blows and spend it on a phase change.
 /// The take respects the new floor. Zero health starts the usual defeat.
@@ -412,41 +374,6 @@ impl Port for BossVitalsPort {
 }
 ambition_extension_sdk::script_port!(BossVitalsPort);
 
-/// The request port marker for a boss's size.
-///
-/// Port card:
-///
-/// * **Operation** — draw and build the boss at `scale` times the size it was
-///   built at: its drawn quad, its body box and its hurt volumes, with its
-///   feet where they were. The size holds until changed, so a conductor that
-///   grows its boss (a serum, a transformation) states the scale each tick it
-///   changes it. `1.0` is the size the boss was built at.
-/// * **Owner** — `ambition_boss_encounter::conduct` (`BossEncounter::scale`).
-/// * **Scope** — the boss the invocation ran for. A scope that is not a boss
-///   is refused.
-/// * **Time** — `boss_conduct`, this tick: before movement and combat read
-///   the body.
-pub struct BossScalePort;
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct BossScale {
-    pub scale: f32,
-}
-
-impl Port for BossScalePort {
-    const KEY: PortKey = PortKey::new("ambition.boss.scale", 1);
-    const ROLE: PortRole = PortRole::Request;
-    type Value = BossScale;
-
-    fn encode(v: &BossScale, out: &mut Vec<u8>) {
-        wire::put_f32(out, v.scale);
-    }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<BossScale, WireError> {
-        Ok(BossScale { scale: r.f32()? })
-    }
-}
-
 /// The request port marker for what a boss stages around it: how lit its
 /// room is, a flash over the room, and its name card.
 ///
@@ -471,6 +398,11 @@ pub struct BossStage {
     pub flash: f32,
     pub card: f32,
 }
+
+ambition_extension_sdk::port_record! {
+    BossStage { lit: f32 = 1.0, flash: f32 = 0.0, card: f32 = 0.0, }
+}
+ambition_extension_sdk::script_port!(BossStagePort);
 
 impl Default for BossStage {
     /// A lit room, no flash, no card.
@@ -713,6 +645,7 @@ pub struct MountLimb {
 /// The mount or limb host at the read cut.
 #[derive(Clone, Debug, PartialEq)]
 pub struct MountView {
+    pub id: Option<String>,
     pub position: [f32; 2],
     pub velocity: [f32; 2],
     pub size: [f32; 2],
@@ -733,7 +666,7 @@ pub struct MountView {
 }
 
 impl Port for MountViewPort {
-    const KEY: PortKey = PortKey::new("ambition.boss.mount", 6);
+    const KEY: PortKey = PortKey::new("ambition.boss.mount", 7);
     const ROLE: PortRole = PortRole::Observation;
     type Value = MountView;
 
@@ -981,160 +914,6 @@ impl Port for LimbStrikePort {
     }
 }
 
-/// The request port marker for a launch of the body a boss conducts.
-///
-/// Port card:
-///
-/// * **Operation** — launch the mount at `velocity` (world units per second,
-///   +Y down), through the body's launch gateway (`BodyFlightState`): the
-///   body step spends it. `flinchless` says the launch is the body's own (a
-///   hop), not a hit: it does not tumble.
-/// * **Owner** — `ambition_boss_encounter::conduct`.
-/// * **Scope** — the boss the invocation ran for; the mount is the body it
-///   conducts (fights beside, else rides). A boss that conducts no body is
-///   refused with a warning.
-/// * **Time** — `boss_conduct`; the next body step moves the mount.
-pub struct MountLaunchPort;
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct MountLaunch {
-    pub velocity: [f32; 2],
-    pub flinchless: bool,
-}
-
-impl Port for MountLaunchPort {
-    const KEY: PortKey = PortKey::new("ambition.boss.mount_launch", 1);
-    const ROLE: PortRole = PortRole::Request;
-    type Value = MountLaunch;
-
-    fn encode(v: &MountLaunch, out: &mut Vec<u8>) {
-        wire::put_vec2(out, v.velocity);
-        wire::put_bool(out, v.flinchless);
-    }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<MountLaunch, WireError> {
-        Ok(MountLaunch { velocity: r.vec2()?, flinchless: r.bool()? })
-    }
-}
-
-/// The request port marker for a walk of the body a boss conducts.
-///
-/// Port card:
-///
-/// * **Operation** — the mount walks along the room's floor to `to_x` (world
-///   x) at `speed` (world units per second), and stops there; `speed` 0 stops
-///   it where it is. A script's walk to a mark (`CommandedMove`): while it
-///   walks, its rider does not steer it.
-/// * **Owner** — `ambition_boss_encounter::conduct`.
-/// * **Scope** — the boss the invocation ran for; the mount is the body it
-///   conducts (fights beside, else rides). A boss that conducts no body is
-///   refused with a warning.
-/// * **Time** — `boss_conduct`; the walk stands until the next request, and
-///   the next body step moves the mount.
-pub struct MountWalkPort;
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct MountWalk {
-    pub to_x: f32,
-    pub speed: f32,
-}
-
-impl Port for MountWalkPort {
-    const KEY: PortKey = PortKey::new("ambition.boss.mount_walk", 1);
-    const ROLE: PortRole = PortRole::Request;
-    type Value = MountWalk;
-
-    fn encode(v: &MountWalk, out: &mut Vec<u8>) {
-        wire::put_f32(out, v.to_x);
-        wire::put_f32(out, v.speed);
-    }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<MountWalk, WireError> {
-        Ok(MountWalk { to_x: r.f32()?, speed: r.f32()? })
-    }
-}
-
-/// The request port marker for a walk of the boss's own body.
-///
-/// Port card:
-///
-/// * **Operation** — the boss walks along its floor to `to_x` (world x) at
-///   `speed` (world units per second), and stops there; `speed` 0 stops it
-///   where it is. A script's walk to a mark (`CommandedMove`), the road a
-///   lured boss walks: it moves under its own body step, so it meets walls,
-///   falls off ledges and goes through portals as any walking body does.
-///   The value is a [`MountWalk`]: the same walk, of the boss itself.
-/// * **Owner** — `ambition_boss_encounter::conduct`.
-/// * **Scope** — the boss the invocation ran for. A scope that is not a boss
-///   is refused.
-/// * **Time** — `boss_conduct`; the walk stands until the next request, and
-///   the next body step moves the boss.
-pub struct BossWalkPort;
-
-impl Port for BossWalkPort {
-    const KEY: PortKey = PortKey::new("ambition.boss.walk", 1);
-    const ROLE: PortRole = PortRole::Request;
-    type Value = MountWalk;
-
-    fn encode(v: &MountWalk, out: &mut Vec<u8>) {
-        MountWalkPort::encode(v, out)
-    }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<MountWalk, WireError> {
-        MountWalkPort::decode(r)
-    }
-}
-
-/// The request port marker for a drive of the boss's own body: the script
-/// holds its velocity.
-///
-/// Port card:
-///
-/// * **Operation** — the boss moves at `velocity` (world units per second,
-///   +Y down) under its own body step, so it meets walls and floors and goes
-///   through portals as any moving body does. The drive holds until the next
-///   request; one with no velocity gives the body back to its pattern. A boss
-///   is a free mover with direct velocity, so the drive is its velocity
-///   target, written on the same control road as a walk
-///   ([`BossWalkPort`]): the body step clamps it to the body's flight
-///   terminal. The body has no gravity: a script that wants an arc adds its
-///   own (`velocity[1] += g * dt`) each tick. A car drives this way.
-///   A drive releases the saddle pose until the drive ends.
-/// * **Owner** — `ambition_boss_encounter::conduct`
-///   (`ambition_characters::control::CommandedVelocity`).
-/// * **Scope** — the boss the invocation ran for. A scope that is not a boss
-///   is refused.
-/// * **Time** — `boss_conduct`; the next body step moves the boss.
-pub struct BossDrivePort;
-
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct BossDrive {
-    pub velocity: Option<[f32; 2]>,
-}
-
-impl Port for BossDrivePort {
-    const KEY: PortKey = PortKey::new("ambition.boss.drive", 1);
-    const ROLE: PortRole = PortRole::Request;
-    type Value = BossDrive;
-
-    fn encode(v: &BossDrive, out: &mut Vec<u8>) {
-        ambition_extension_sdk::structure::put(v, out)
-    }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<BossDrive, WireError> {
-        ambition_extension_sdk::structure::read(r)
-    }
-}
-
-ambition_extension_sdk::port_record! {
-    BossDrive {
-        /// The velocity to hold (world units per second, +Y down). Omit it to
-        /// give the body back to its pattern.
-        velocity: Option<[f32; 2]> = None,
-    }
-}
-ambition_extension_sdk::script_port!(BossDrivePort);
-
 /// The request port marker for a beaten boss's yield: it lives on, out of the
 /// fight, and talks.
 ///
@@ -1188,42 +967,6 @@ ambition_extension_sdk::port_record! {
     }
 }
 ambition_extension_sdk::script_port!(BossYieldPort);
-
-/// The request port marker for a launch of the body a boss fights.
-///
-/// Port card:
-///
-/// * **Operation** — launch the boss's target at `velocity` (world units per
-///   second, +Y down), through the body's launch gateway (`BodyFlightState`):
-///   the body step spends it. It is the reaction of a blow on the body that
-///   struck (two blows that meet throw both back): `flinchless` says it does
-///   not tumble.
-/// * **Owner** — `ambition_boss_encounter::conduct`.
-/// * **Scope** — the boss the invocation ran for; the body is its target. A
-///   boss with no target is refused with a warning.
-/// * **Time** — `boss_conduct`; the next body step moves the body.
-pub struct FoeLaunchPort;
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct FoeLaunch {
-    pub velocity: [f32; 2],
-    pub flinchless: bool,
-}
-
-impl Port for FoeLaunchPort {
-    const KEY: PortKey = PortKey::new("ambition.boss.foe_launch", 1);
-    const ROLE: PortRole = PortRole::Request;
-    type Value = FoeLaunch;
-
-    fn encode(v: &FoeLaunch, out: &mut Vec<u8>) {
-        wire::put_vec2(out, v.velocity);
-        wire::put_bool(out, v.flinchless);
-    }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<FoeLaunch, WireError> {
-        Ok(FoeLaunch { velocity: r.vec2()?, flinchless: r.bool()? })
-    }
-}
 
 /// The request port marker for a worn gear that a body puts on or takes off.
 ///
@@ -1361,7 +1104,8 @@ mod tests {
         let bare = BossConduct { telegraph: None, active: Some(LiveMove { key: "x".into(), remaining: 1.0 }), target: None, hall: None, target_body: None, predecessor: None, reach: None, points: Vec::new(), route: Vec::new(), ..conduct };
         assert_eq!(round::<BossConductPort>(&bare), bare);
         for guarded in [false, true] {
-            assert_eq!(round::<BossGuardPort>(&BossGuard { guarded }), BossGuard { guarded });
+            let state = BodyState { guarded: Some(guarded), ..Default::default() };
+            assert_eq!(round::<BodyStatePort>(&state), state);
         }
         for pose in [None, Some(Pose { position: [1.0, 1.0], velocity: [0.0, 2.0] })] {
             for side in [None, Some(-1.0)] {
@@ -1390,6 +1134,7 @@ mod tests {
             struck: 1,
         };
         let view = MountView {
+            id: Some("giant".into()),
             position: [900.0, 1040.0],
             velocity: [0.0, -520.0],
             size: [439.4, 414.7],
@@ -1407,18 +1152,7 @@ mod tests {
         assert_eq!(MountViewPort::from_script(&MountViewPort::to_script(&view)).unwrap(), view);
         let bare = MountView { saddle: None, back: None, ledges: Vec::new(), hall: None, limbs: Vec::new(), ..view };
         assert_eq!(round::<MountViewPort>(&bare), bare);
-        for flinchless in [false, true] {
-            let launch = MountLaunch { velocity: [0.0, -520.0], flinchless };
-            assert_eq!(round::<MountLaunchPort>(&launch), launch);
-            let walk = MountWalk { to_x: if flinchless { -40.5 } else { 900.0 }, speed: 135.0 };
-            assert_eq!(round::<MountWalkPort>(&walk), walk);
-            let foe = FoeLaunch { velocity: [12.0, -340.0], flinchless };
-            assert_eq!(round::<FoeLaunchPort>(&foe), foe);
-            for who in [Wearer::Boss, Wearer::Mount, Wearer::Target] {
-                let wear = Wear { who, gear: "space_helmet".into(), on: flinchless };
-                assert_eq!(round::<WearPort>(&wear), wear);
-            }
-        }
+
         for flag in [false, true] {
             let opening = LimbOpening { slot: "hand_left".into(), open: flag };
             assert_eq!(round::<LimbOpeningPort>(&opening), opening);

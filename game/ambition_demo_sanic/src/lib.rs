@@ -371,8 +371,6 @@ pub mod hud_values;
 pub mod provider;
 pub mod rules;
 pub mod scenery;
-#[cfg(test)]
-mod smash_moveset;
 pub mod text;
 pub mod trail;
 pub use provider::{

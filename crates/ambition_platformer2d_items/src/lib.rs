@@ -4,6 +4,7 @@
 //! pressed pickup belongs to `ambition_held_items`.
 
 pub mod conditions;
+mod item_commands;
 pub mod costumes;
 pub mod goods;
 pub mod match_spawn;

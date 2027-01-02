@@ -1,4 +1,6 @@
 [
+    // The menu has a picture of each dyed bow: give a new colour also to `DYES` in
+    // `item_icons.py` of the sprite renderer, and publish `item_props`.
     (id: "rose", name: "Rose", color: (255, 63, 116)),
     (id: "blue", name: "Blue", color: (63, 125, 255)),
     (id: "teal", name: "Teal", color: (34, 184, 168)),

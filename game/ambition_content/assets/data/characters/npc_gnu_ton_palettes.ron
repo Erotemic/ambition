@@ -1,0 +1,59 @@
+(
+    characters: {
+        // GNU-ton in other colours, for Smash. The game changes the colours of the same
+        // sheet and portrait (`color_shift`), so these looks have no art. A range keeps
+        // the other colours of the art out of a swap.
+        "npc_gnu_ton_crimson": (
+            display_name: "GNU-ton (Crimson)",
+            manifest: "sprites/full/gnu_ton_scholar_fighter_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#304878", to: "#8c2c34", reach: 24.0, saturation: (0.42, 1.0), value: (0.2, 1.0)),
+                (from: "#8a3040", to: "#c8a040", reach: 22.0, saturation: (0.5, 1.0), value: (0.24, 0.72)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_gnu_ton"),
+            generation: Some((lineage: "npc_gnu_ton", era: "palette_crimson")),
+            tags: ["smash_skin"],
+        ),
+        "npc_gnu_ton_jade": (
+            display_name: "GNU-ton (Jade)",
+            manifest: "sprites/full/gnu_ton_scholar_fighter_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#304878", to: "#2f6a50", reach: 24.0, saturation: (0.42, 1.0), value: (0.2, 1.0)),
+                (from: "#8a3040", to: "#7c4a2c", reach: 22.0, saturation: (0.5, 1.0), value: (0.24, 0.72)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_gnu_ton"),
+            generation: Some((lineage: "npc_gnu_ton", era: "palette_jade")),
+            tags: ["smash_skin"],
+        ),
+        "npc_gnu_ton_violet": (
+            display_name: "GNU-ton (Violet)",
+            manifest: "sprites/full/gnu_ton_scholar_fighter_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#304878", to: "#5c3c80", reach: 24.0, saturation: (0.42, 1.0), value: (0.2, 1.0)),
+                (from: "#8a3040", to: "#2f7a78", reach: 22.0, saturation: (0.5, 1.0), value: (0.24, 0.72)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_gnu_ton"),
+            generation: Some((lineage: "npc_gnu_ton", era: "palette_violet")),
+            tags: ["smash_skin"],
+        ),
+        "npc_gnu_ton_amber": (
+            display_name: "GNU-ton (Amber)",
+            manifest: "sprites/full/gnu_ton_scholar_fighter_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#304878", to: "#a8742c", reach: 24.0, saturation: (0.42, 1.0), value: (0.2, 1.0)),
+                (from: "#8a3040", to: "#34508a", reach: 22.0, saturation: (0.5, 1.0), value: (0.24, 0.72)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_gnu_ton"),
+            generation: Some((lineage: "npc_gnu_ton", era: "palette_amber")),
+            tags: ["smash_skin"],
+        ),
+    },
+)

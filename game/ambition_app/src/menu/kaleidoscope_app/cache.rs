@@ -46,7 +46,7 @@ pub(crate) fn republish_kaleidoscope_pages(
             Some(body) => body.inventory(&owned),
             None => ambition_platformer2d::items::Inventory::new(&owned, None),
         };
-        let cells = body_source.cells(system_nav.open_items).with_switches(body_source.items(), Some(&settings));
+        let cells = body_source.cells(system_nav.open_items).with_switches(body_source.items(), Some(&settings)).with_dyes(body.as_ref().map(|body| body_source.dyed(body.participant)).unwrap_or_default());
         let open = ui_state.visible;
         let just_opened = open && !*was_open;
         *was_open = open;

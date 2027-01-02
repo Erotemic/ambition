@@ -464,6 +464,17 @@ impl ClipRequest {
             let owner = request.head_mut();
             owner.occurrence = Some(u32::from(getup.occurrence));
             owner.time = Some(ClipTime::ActionSeconds(getup.elapsed));
+            // A sheet with no `getup` lay down with its death, so it stands up
+            // the same way: that row from its end to its start.
+            use ae::movement::knockdown::GetupKind::{Getup, GetupAttack};
+            if let (Getup | GetupAttack, Some((first, rest))) = (getup.kind, chain.split_first()) {
+                let standing = request.head().clone();
+                let row = |rows| ClipCandidate { rows, ..standing.clone() };
+                let mut rising = row(ClipRows::One("death"));
+                rising.time = Some(ClipTime::Phase(1.0 - getup.phase()));
+                request.candidates = vec![row(ClipRows::One(first)), rising];
+                request.candidates.extend(ClipRows::chain(rest).map(row));
+            }
         }
         // A ground roll's row runs on the roll's progress, travel and endlag
         // together, so the drawn roll ends when the roll does.

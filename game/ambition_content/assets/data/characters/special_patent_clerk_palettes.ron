@@ -1,0 +1,55 @@
+(
+    characters: {
+        // Patent Clerk in other colours, for Smash. The game changes the colours of the same
+        // sheet and portrait (`color_shift`), so these looks have no art. A range keeps
+        // the other colours of the art out of a swap.
+        "special_patent_clerk_navy": (
+            display_name: "Patent Clerk (Navy)",
+            manifest: "sprites/full/patent_clerk_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#2f323b", to: "#243a66", reach: 75.0, saturation: (0.1, 0.45), value: (0.205, 0.32)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("special_patent_clerk"),
+            generation: Some((lineage: "special_patent_clerk", era: "palette_navy")),
+            tags: ["smash_skin"],
+        ),
+        "special_patent_clerk_wine": (
+            display_name: "Patent Clerk (Wine)",
+            manifest: "sprites/full/patent_clerk_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#2f323b", to: "#5c2230", reach: 75.0, saturation: (0.1, 0.45), value: (0.205, 0.32)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("special_patent_clerk"),
+            generation: Some((lineage: "special_patent_clerk", era: "palette_wine")),
+            tags: ["smash_skin"],
+        ),
+        "special_patent_clerk_forest": (
+            display_name: "Patent Clerk (Forest)",
+            manifest: "sprites/full/patent_clerk_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#2f323b", to: "#26503a", reach: 75.0, saturation: (0.1, 0.45), value: (0.205, 0.32)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("special_patent_clerk"),
+            generation: Some((lineage: "special_patent_clerk", era: "palette_forest")),
+            tags: ["smash_skin"],
+        ),
+        "special_patent_clerk_umber": (
+            display_name: "Patent Clerk (Umber)",
+            manifest: "sprites/full/patent_clerk_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#2f323b", to: "#5c4028", reach: 75.0, saturation: (0.1, 0.45), value: (0.205, 0.32)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("special_patent_clerk"),
+            generation: Some((lineage: "special_patent_clerk", era: "palette_umber")),
+            tags: ["smash_skin"],
+        ),
+    },
+)

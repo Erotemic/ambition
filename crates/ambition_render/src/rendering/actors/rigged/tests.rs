@@ -1837,6 +1837,11 @@ fn a_blink_performed_on_a_body_warps_it_on_the_row_it_draws_and_ends() {
     assert_eq!(warp_of(&app, root), Vec4::ZERO);
 }
 
+fn red_to_blue() -> ambition_characters::actor::character_catalog::ColorSwapSpec {
+    use ambition_characters::actor::character_catalog::{ColorSwapSpec, HexColor};
+    ColorSwapSpec { from: HexColor([1.0, 0.0, 0.0]), to: HexColor([0.0, 0.0, 1.0]), reach: 20.0, saturation: (0.0, 1.0), value: (0.0, 1.0) }
+}
+
 /// A body's colour shift (`CharacterColorShift`: an enemy variant, a buff)
 /// reaches its cell of the page's material, and only its cell: one sheet
 /// draws every coloured variant. A body without one is drawn as painted.
@@ -1852,11 +1857,13 @@ fn a_color_shift_reaches_its_bodys_cell() {
         hue_degrees: 120.0,
         saturation: 0.8,
         value: 1.1,
+        swaps: [Some(red_to_blue()), None, None],
     };
     app.world_mut().entity_mut(root).insert(shift);
     app.update();
     let cells = &atlas(&app).cells;
     assert_eq!(cells.shift[cell], shift.as_uniform());
+    assert_eq!(cells.swaps[cell], shift.swap_rows());
     for (other, uniform) in cells.shift.iter().enumerate() {
         if other != cell {
             assert_eq!(*uniform, CharacterColorShift::NONE.as_uniform(), "cell {other} took another body's shift");
@@ -2898,7 +2905,7 @@ fn an_unchanged_impostor_waits_for_gpu_readiness_before_it_rests() {
     app.update();
     assert_eq!(active(&app), [false, false]);
 
-    app.world_mut().entity_mut(root).insert(CharacterColorShift { hue_degrees: 60.0, saturation: 1.0, value: 1.0 });
+    app.world_mut().entity_mut(root).insert(CharacterColorShift::hue(60.0));
     app.update();
     assert_eq!(active(&app), [false, true]);
     assert_eq!(atlas(&app).generation, revision);

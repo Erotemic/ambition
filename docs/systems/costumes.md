@@ -51,8 +51,10 @@ Use a costume when the clothes are drawn for one character. Use
   on the body gives the colour to the named tracks only.
 - `costume.dye_for <costume> <dye> <who>` dyes for one player. `costume.dye`
   dyes for all the players in the room. `costume.dyed` is the condition.
-- The flat icon and the portrait do not take the colour yet. See
-  [Level 1](../planning/game/level-1.md#open).
+- `dyed_icon` in `items.ron` names the menu picture of each colour. `{dye}` stands for the
+  dye. The colours of these pictures are in `DYES` of `item_icons.py` in the sprite
+  renderer: give a new dye to both, then publish `item_props`.
+- A conversation does not show the costume of a player, so its portrait has no colour.
 
 Rules for the bow and the bow tie (Jon, 2026-12-29):
 

@@ -2,7 +2,7 @@
     characters: {
         "npc_frontier_deputy": (
             display_name: "Deputy Reed",
-            manifest: "sprites/full/frontier_sheriff_spritesheet.ron",
+            manifest: "sprites/full/frontier_deputy_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             height_cm: Some(158.0),

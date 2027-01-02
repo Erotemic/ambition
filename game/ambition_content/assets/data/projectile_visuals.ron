@@ -767,14 +767,13 @@
         label: "pca_charge_shot_tier5",
         expiry_vfx: None,
     ),
-    // The throw of her ponytail. It has no art of its own yet, so this is the
-    // plain bolt that a shot with no look draws.
-    "polygon_bolt": (
-        source: SolidColor(rgba: (1.0, 0.45, 0.18, 0.95)),
-        size: Body(min: 8.0, scale: 1.0),
-        rotation: FlipToTravel,
-        debug_tint: (1.0, 0.45, 0.18, 1.0),
-        label: "projectile",
+    // Her ponytail, thrown: as long as the tress in her hand.
+    "polygon_ponytail": (
+        source: Sheet(target: "polygon_ponytail_throw", animation: "travel", animate: true),
+        size: FixedWidth(34.0),
+        rotation: GravityUpright,
+        debug_tint: (0.91, 0.42, 0.78, 1.0),
+        label: "ponytail",
         expiry_vfx: None,
     ),
     // The Projectile Polygon's charge shot, in five tiers told apart by shape

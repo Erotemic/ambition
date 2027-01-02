@@ -160,12 +160,17 @@ findings:
 
 ```text
 cargo run -p ambition_app_tools --release --bin fight_discovery -- \
-    --room gnu_ton_arena [--policy <name>] [--seconds 180] [--seeds 2]
+    --room trex_arena [--policy <name>] [--seconds 180] [--seeds 2]
 ```
 
 Beats come from `BossAttackState`; threat comes from `CombatObservation` rows
 for the boss, what it rides and their limbs. The policies are scripts:
 `sandbag`, `sentry`, `dodge`, `random`, `aggressor`, `summons` and `ranged`.
+`fighters` puts the [fighter brain](fighter-brain.md) in the player's seat, at levels
+2, 5 and 9 (`fighter1` to `fighter9` for one level). It gives the win rate, the hits
+taken, the time to kill and the punish conversion. The tool skips the entry scene, and
+walks to a boss that sleeps. The brain does not raise a shield, climb a giant or use an
+item, so it says nothing of a fight that needs one.
 Finding thresholds are guesses until a rated fight calibrates them.
 
 ## 5. The ceiling
@@ -178,6 +183,4 @@ agent-authored fight that Jon rates as fun.
 
 ## 6. Open
 
-- **A real player in the report (BD6).** Put the [fighter brain](fighter-brain.md) in the player
-  seat of `fight_discovery`. `win_rate` and punish conversion need it. Then run the story bosses.
 - **Rule 4** waits for a lifetime of persistent threats that data can show.

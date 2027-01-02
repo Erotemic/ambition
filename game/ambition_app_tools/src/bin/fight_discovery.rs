@@ -3,7 +3,7 @@
 //!
 //! A fight is MEASURED before it is polished. This drives the player against a
 //! boss in its real arena under a few policies (stand still, random input, a
-//! scripted aggressor), records every tick through the one combat serializer
+//! scripted aggressor, the fighter brain at three levels), records every tick through the one combat serializer
 //! ([`CombatObservation`]), and writes:
 //!
 //! * a CHOREOGRAPHY — the boss's beats in order: the move, its telegraph, its
@@ -23,7 +23,7 @@
 //!
 //! ```text
 //! cargo run -p ambition_app_tools --features game --release --bin fight_discovery -- \
-//!     --room gnu_ton_arena [--policy all|sandbag|random|aggressor] \
+//!     --room gnu_ton_arena [--policy all|sandbag|random|aggressor|fighters] \
 //!     [--seconds 180] [--seeds 2] [--out target/fight_discovery]
 //! ```
 
@@ -37,6 +37,7 @@ use ambition_app::rl_sim::{
     Platformer2dSimHarnessOptions, TimestepMode,
 };
 use ambition_platformer2d::boss_encounter::{BossConfig, BossEncounter, ConductedSequence};
+use ambition_platformer2d::characters::brain::boss_pattern::BossEncounterPhase;
 use ambition_platformer2d::characters::actor::{BodyHealth, LimbRig};
 use ambition_platformer2d::mount::RidingOn;
 use ambition_platformer2d::characters::brain::{BossAttackProfile, BossAttackState};
@@ -48,9 +49,20 @@ use ambition_platformer2d::platformer::markers::PrimaryPlayerOnly;
 use ambition_platformer2d::portal::{PlacedPortal, PortalBodyTransited, PortalRooms, PortalTransfer};
 use bevy::ecs::{message::MessageCursor, system::SystemState};
 use ambition_sim_harness::combat_observation::{sim_id_of, CombatObservation, ScenarioRoles};
+use ambition_platformer2d::actor::{SpawnActorKind, SpawnActorRequest};
+use ambition_platformer2d::characters::actor::{ActorFaction, BodyCombat, CharacterForm};
+use ambition_platformer2d::characters::brain::fighter::{FighterBrainProfile, FighterCfg, FighterState};
+use ambition_platformer2d::characters::brain::{AssignedBrain, Brain, StateMachineCfg};
+use ambition_platformer2d::combat::components::FeatureId;
+use ambition_platformer2d::combat::death_rules::OutOfPlay;
+use ambition_platformer2d::cutscene::ActiveCutscene;
+use ambition_platformer2d::combat::feel::FeelTuning;
+use ambition_platformer2d::entity_catalog::placements::CharacterBrain;
 use bevy::prelude::{Entity, World};
 
 const DT: f32 = 1.0 / 60.0;
+/// The rungs that `--policy fighters` climbs: a beginner, a regular and an expert.
+const FIGHTER_LEVELS: [u8; 3] = [2, 5, 9];
 
 // ── Options ──────────────────────────────────────────────────────────────────
 
@@ -119,6 +131,7 @@ fn parse_options() -> Options {
             vec![Policy::Replay]
         }
         "all" => vec![Policy::Sandbag, Policy::Random, Policy::Aggressor],
+        "fighters" => FIGHTER_LEVELS.map(Policy::Fighter).to_vec(),
         word => vec![Policy::parse(word).unwrap_or_else(|| usage(&format!("unknown policy {word}")))],
     };
     let out = out.unwrap_or_else(|| PathBuf::from("target/fight_discovery").join(&room));
@@ -130,7 +143,7 @@ fn usage(problem: &str) -> ! {
         eprintln!("fight_discovery: {problem}");
     }
     eprintln!(
-        "usage: fight_discovery --room <arena> [--boss <id>] [--policy all|sandbag|sentry|dodge|random|aggressor|summons|ranged] [--aim-at-boss] [--use-rising-portals] \
+        "usage: fight_discovery --room <arena> [--boss <id>] [--policy all|sandbag|sentry|dodge|random|aggressor|summons|ranged|fighters|fighter1..fighter9] [--aim-at-boss] [--use-rising-portals] \
          [--seconds N] [--seeds N] [--out DIR] [--library PATH] [--record] [--replay INPUT.json] [--rollback]"
     );
     std::process::exit(2);
@@ -138,8 +151,8 @@ fn usage(problem: &str) -> ! {
 
 // ── Player policies ──────────────────────────────────────────────────────────
 
-/// Who holds the controller. Floors and a crude opponent, not a player model:
-/// the fighter brain driving the player seat is the next rung (BD6).
+/// Who holds the controller: floors, a crude opponent, and the fighter brain,
+/// which reads the boss through its own senses and reacts as its level does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Policy {
     /// No input: what the boss does to someone who does nothing.
@@ -156,6 +169,9 @@ enum Policy {
     Summons,
     /// Charge and release the equipped projectile while facing the target.
     Ranged,
+    /// The fighter brain at this level, in a body like the player's that
+    /// takes the player's place (see [`seat_fighter`]).
+    Fighter(u8),
     /// Use a recorded input stream.
     Replay,
 }
@@ -170,12 +186,13 @@ impl Policy {
             "aggressor" => Some(Self::Aggressor),
             "summons" => Some(Self::Summons),
             "ranged" => Some(Self::Ranged),
-            _ => None,
+            _ => word.strip_prefix("fighter")?.parse().ok().filter(|level| (1..=9).contains(level)).map(Self::Fighter),
         }
     }
 
-    fn as_str(self) -> &'static str {
+    fn as_str(self) -> String {
         match self {
+            Self::Fighter(level) => return format!("fighter{level}"),
             Self::Sandbag => "sandbag",
             Self::Sentry => "sentry",
             Self::Dodge => "dodge",
@@ -185,6 +202,7 @@ impl Policy {
             Self::Ranged => "ranged",
             Self::Replay => "replay",
         }
+        .to_string()
     }
 }
 
@@ -254,7 +272,7 @@ impl Driver {
         let mut action = AgentAction::default();
         let player = ae::Vec2::from(obs.player_pos);
         match self.policy {
-            Policy::Sandbag | Policy::Replay => {}
+            Policy::Sandbag | Policy::Replay | Policy::Fighter(_) => {}
             Policy::Sentry | Policy::Dodge => {
                 if let Some(aim) = aim {
                     let dx = aim.x - player.x;
@@ -434,6 +452,95 @@ fn find_player(world: &mut World) -> Option<Entity> {
     query.iter(world).next()
 }
 
+/// Put a body with the player's character, health and verbs where the player
+/// stands, and drive it with the fighter brain at `level`.
+///
+/// A brain decides for an actor, and the home body is not one, so the home body
+/// goes out of play. The stand-in is on the player's side, so the boss and its
+/// conductor take it for their target as they take any ally.
+fn seat_fighter(sim: &mut Platformer2dSimHarness, home: Entity, level: u8, seed: u64) -> Entity {
+    const ID: &str = "fight_discovery_stand_in";
+    let world = sim.world_mut();
+    let character = world.get::<CharacterForm>(home).expect("the player wears a character").0.clone();
+    let body = world.get::<ae::BodyKinematics>(home).expect("the player has a body");
+    let (pos, half_size) = (body.pos, body.half_extent());
+    world.write_message(SpawnActorRequest {
+        id: ID.into(),
+        name: "Stand-in".into(),
+        pos,
+        half_size,
+        faction: ActorFaction::Player,
+        grudge_against: None,
+        kind: SpawnActorKind::Enemy { brain: CharacterBrain::Custom(character.as_str().into()), character },
+    });
+    sim.step(AgentAction::default());
+    let world = sim.world_mut();
+    let fighter = world
+        .query::<(Entity, &FeatureId)>()
+        .iter(world)
+        .find_map(|(entity, id)| id.as_str().contains(ID).then_some(entity))
+        .expect("the stand-in is built in the arena");
+    let mut cfg = FighterCfg::new(FighterBrainProfile::engine_default(level));
+    // The shield is a fighting game's verb (Jon, 2026-12-22).
+    cfg.raises_guard = false;
+    let state = FighterState::new(&cfg, seed + 1);
+    let health = world.get::<BodyHealth>(home).expect("the player has health").clone();
+    let abilities = world.get::<ae::BodyAbilities>(home).expect("the player has verbs").clone();
+    world.entity_mut(fighter).insert((
+        Brain::StateMachine(StateMachineCfg::Fighter { cfg: Box::new(cfg), state: Box::new(state) }),
+        AssignedBrain,
+        health,
+        abilities,
+    ));
+    world.entity_mut(home).insert(OutOfPlay);
+    fighter
+}
+
+/// Skip the scene that the room's entry starts: it holds the fight until a
+/// player presses through it. The story of the scene still runs.
+fn skip_entry_scene(sim: &mut Platformer2dSimHarness) {
+    const LONGEST_S: f32 = 30.0;
+    for _ in 0..(LONGEST_S / DT) as usize {
+        let mut scenes = sim.world_mut().resource_mut::<ActiveCutscene>();
+        if !scenes.is_playing() {
+            return;
+        }
+        scenes.iter_mut().for_each(|scene| scene.runtime.begin_skip());
+        sim.step(AgentAction::default());
+    }
+    let scenes = sim.world().resource::<ActiveCutscene>();
+    let names: Vec<_> = scenes.iter().map(|scene| scene.runtime.script.id.as_str()).collect();
+    eprintln!("the entry scene still plays after {LONGEST_S} s: {names:?}");
+}
+
+/// Walk the player at a boss that sleeps until someone comes near. The fighter
+/// brain has no opponent before the boss wakes, so it takes the seat after.
+fn walk_to_the_fight(sim: &mut Platformer2dSimHarness, boss: Entity, seed: u64) {
+    const LONGEST_S: f32 = 30.0;
+    let mut driver = Driver::new(Policy::Aggressor, seed);
+    for _ in 0..(LONGEST_S / DT) as usize {
+        let world = sim.world();
+        let asleep = world.get::<BossEncounter>(boss)
+            .is_some_and(|encounter| encounter.encounter_phase() == BossEncounterPhase::Dormant);
+        if !asleep {
+            return;
+        }
+        let aim = world.get::<ae::BodyKinematics>(boss).map(|body| body.pos);
+        let action = driver.act(&sim.observation(), aim, None, None);
+        sim.step(action);
+    }
+    eprintln!("the boss still sleeps after {LONGEST_S} s of walking at it");
+}
+
+/// The player's mercy after a hit: an actor's blows follow each other, and a
+/// player's do not.
+fn grant_mercy(world: &mut World, fighter: Entity) {
+    let seconds = FeelTuning::default().knockback_invulnerability_time;
+    if let Some(mut combat) = world.get_mut::<BodyCombat>(fighter) {
+        combat.grant_protection(seconds);
+    }
+}
+
 fn observe(
     world: &mut World, boss: Entity, player: Entity, obs: &AgentObservation, t: f32,
     aim_at_boss: bool, record: bool,
@@ -475,7 +582,9 @@ fn observe(
         let overlaps = strike["overlaps"].as_array().into_iter().flatten();
         threat_on_player |= overlaps.filter_map(|v| v.as_str()).any(|id| Some(id) == player_id.as_deref());
     }
-    let player_pos = ae::Vec2::new(obs.player_pos.0, obs.player_pos.1);
+    let player_pos = world.get::<ae::BodyKinematics>(player).map_or(ae::Vec2::from(obs.player_pos), |body| body.pos);
+    let player_hp = world.get::<BodyHealth>(player).map_or(0, |health| health.current());
+    let player_grounded = world.get::<ae::BodyGroundState>(player).is_some_and(|ground| ground.on_ground);
     let mut punishable = false;
     let mut hittable = Vec::new();
     let mut aim: Option<ae::Vec2> = None;
@@ -513,7 +622,7 @@ fn observe(
         boss_hp,
         boss_alive,
         boss_present,
-        player_hp: obs.hp,
+        player_hp,
         player_resets: obs.resets,
         threat_area,
         threat_on_player,
@@ -522,7 +631,7 @@ fn observe(
         aim: if aim_at_boss { boss_pos } else { aim.or(boss_pos) },
         nearest,
         player_pos,
-        player_grounded: obs.on_ground,
+        player_grounded,
         route: None,
         transfer: None,
     };
@@ -586,10 +695,19 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
     for _ in 0..30 {
         sim.step(AgentAction::default());
     }
+    skip_entry_scene(&mut sim);
     let world = sim.world_mut();
     let boss = find_boss(world, options.boss.as_deref())
         .unwrap_or_else(|| panic!("no boss{} in `{}`", options.boss.as_ref().map_or(String::new(), |b| format!(" `{b}`")), options.room));
     let player = find_player(world).expect("the arena seats a player");
+    let player = match policy {
+        Policy::Fighter(level) => {
+            walk_to_the_fight(&mut sim, boss, seed);
+            seat_fighter(&mut sim, player, level, seed)
+        }
+        _ => player,
+    };
+    let world = sim.world_mut();
     let mut portal_query = SystemState::<(PortalRooms, bevy::prelude::Query<(Entity, &PlacedPortal)>)>::new(world);
     let mut portal_messages = MessageCursor::<PortalBodyTransited>::default();
     let mut hit_messages = MessageCursor::<HitEvent>::default();
@@ -733,6 +851,9 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
             break;
         }
         let (boss_down, player_down) = (!tick.boss_alive, tick.player_resets > first.resets || tick.player_hp <= 0);
+        if matches!(policy, Policy::Fighter(_)) && ticks.last().is_some_and(|last: &Tick| tick.player_hp < last.player_hp) {
+            grant_mercy(sim.world_mut(), player);
+        }
         ticks.push(tick);
         if boss_down {
             outcome = "boss_defeated";
@@ -774,6 +895,7 @@ fn trace_tick(
     use serde_json::json;
 
     let kinematics = world.get::<ae::BodyKinematics>(boss);
+    let fighter = world.get::<ae::BodyKinematics>(player);
     let state = world.get::<BossEncounter>(boss);
     let health = world.get::<BodyHealth>(boss);
     let guard = world.get::<TurnsBlows>(boss).copied().unwrap_or_default();
@@ -818,7 +940,8 @@ fn trace_tick(
             "invulnerable": health.is_some_and(|h| h.health.invulnerable.any()),
             "row": pin.and_then(|p| p.rows.first()), "row_s": pin.map(|p| p.elapsed), "frame": frame,
         },
-        "player": { "pos": obs.player_pos, "vel": obs.player_vel, "hp": obs.hp, "resets": obs.resets },
+        "player": { "pos": fighter.map(|k| k.pos.to_array()), "vel": fighter.map(|k| k.vel.to_array()),
+            "hp": tick.player_hp, "resets": obs.resets },
         "summons": summons, "marks": marks, "hits": hits, "records": records, "strikes": strikes,
         "threat_area": tick.threat_area, "threat_on_player": tick.threat_on_player,
     })
@@ -1226,6 +1349,17 @@ fn report(options: &Options, all: &[(Run, Summary)]) -> String {
             j["punish_windows_converted"],
             j["dead_time_s"].as_f64().unwrap_or(0.0),
         );
+    }
+    let _ = writeln!(md, "\n## Results by policy\n");
+    let _ = writeln!(md, "| policy | win rate | median hits taken | median time to kill | punish conversion |\n|---|---|---|---|---|");
+    for policy in &options.policies {
+        let of: Vec<&serde_json::Value> = all.iter().filter(|(run, _)| run.policy == *policy).map(|(_, s)| &s.json).collect();
+        let wins: Vec<f32> = of.iter().filter_map(|j| j["time_to_kill_s"].as_f64()).map(|t| t as f32).collect();
+        let sum = |key: &str| of.iter().filter_map(|j| j[key].as_u64()).sum::<u64>();
+        let _ = writeln!(md, "| {} | {}/{} | {:.0} | {} | {}/{} |", policy.as_str(), wins.len(), of.len(),
+            median(of.iter().filter_map(|j| j["hits_taken"].as_f64()).map(|h| h as f32).collect()),
+            if wins.is_empty() { "—".to_string() } else { format!("{:.1}s", median(wins.clone())) },
+            sum("punish_windows_converted"), sum("punish_windows"));
     }
     let _ = writeln!(md, "\n## Moves (all runs)\n");
     let _ = writeln!(

@@ -1,0 +1,59 @@
+(
+    characters: {
+        // Ramen Nujan in other colours, for Smash. The game changes the colours of the same
+        // sheet and portrait (`color_shift`), so these looks have no art. A range keeps
+        // the other colours of the art out of a swap.
+        "npc_ramen_nujan_crimson": (
+            display_name: "Ramen Nujan (Crimson)",
+            manifest: "sprites/full/ramen_nujan_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#303c9c", to: "#a02c3c", reach: 20.0, saturation: (0.45, 1.0), value: (0.2, 1.0)),
+                (from: "#6a9c40", to: "#d8a83c", reach: 28.0, saturation: (0.4, 1.0), value: (0.2, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_ramen_nujan"),
+            generation: Some((lineage: "npc_ramen_nujan", era: "palette_crimson")),
+            tags: ["smash_skin"],
+        ),
+        "npc_ramen_nujan_sea": (
+            display_name: "Ramen Nujan (Sea)",
+            manifest: "sprites/full/ramen_nujan_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#303c9c", to: "#1f7a8c", reach: 20.0, saturation: (0.45, 1.0), value: (0.2, 1.0)),
+                (from: "#6a9c40", to: "#d87838", reach: 28.0, saturation: (0.4, 1.0), value: (0.2, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_ramen_nujan"),
+            generation: Some((lineage: "npc_ramen_nujan", era: "palette_sea")),
+            tags: ["smash_skin"],
+        ),
+        "npc_ramen_nujan_jade": (
+            display_name: "Ramen Nujan (Jade)",
+            manifest: "sprites/full/ramen_nujan_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#303c9c", to: "#2f7a4a", reach: 20.0, saturation: (0.45, 1.0), value: (0.2, 1.0)),
+                (from: "#6a9c40", to: "#b0403c", reach: 28.0, saturation: (0.4, 1.0), value: (0.2, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_ramen_nujan"),
+            generation: Some((lineage: "npc_ramen_nujan", era: "palette_jade")),
+            tags: ["smash_skin"],
+        ),
+        "npc_ramen_nujan_violet": (
+            display_name: "Ramen Nujan (Violet)",
+            manifest: "sprites/full/ramen_nujan_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#303c9c", to: "#6c3c9c", reach: 20.0, saturation: (0.45, 1.0), value: (0.2, 1.0)),
+                (from: "#6a9c40", to: "#d8a83c", reach: 28.0, saturation: (0.4, 1.0), value: (0.2, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_ramen_nujan"),
+            generation: Some((lineage: "npc_ramen_nujan", era: "palette_violet")),
+            tags: ["smash_skin"],
+        ),
+    },
+)

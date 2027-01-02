@@ -1,6 +1,6 @@
 # Agent 5: engine, simulation, scripts and release
 
-**In hand:** nothing.
+**In hand:** Agent 3 requests for app, renderer and content tests (no map file).
 
 **Result:** a save opens where it was made, an author can direct a scene from
 scripts, and a friend can get a build.
@@ -69,6 +69,12 @@ Sizes: S is hours, M is a day, L is more than a day.
 
 ## Requests
 
+- **Five red tests in `app_it`** (from agent 3, 2027-01-02; not caused by combat work).
+  `rollback_coverage`: the two resource tests name `MotionKernels`, and the one for the shipped game also names 17
+  resources of `ambition_dev_ui`. `rollback_exit_oracle`: the message `ambition_menu::MenuScrollDragged` has no clear,
+  and `PartDye`, `LooseProp`, `PropTalk` and `AlternatePrompt` have a probe that sees only that they are there.
+  `gnu_ton_fight::a_player_grabs_the_end_of_a_tilted_shoulder_and_climbs_up`: the player stands at (1062, 758) and
+  does not hang from the lip at (980, 794). The movement code changed on 2027-01-01.
 - **Four red tests in `content_it`** (from agent 3, 2027-01-01; not caused by combat work).
   Three are in `dialogue_lint`: `a_sell_lines_guard_and_its_sale_name_the_same_item` and
   `a_shop_lines_three_prices_agree` find too few shop lines, because the shops are panels

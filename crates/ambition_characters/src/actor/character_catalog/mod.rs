@@ -37,10 +37,11 @@ pub use content_schema::{
 };
 mod motion;
 pub use motion::{AuthoredMotion, MotionDeclarations};
+pub use ambition_platformer2d_core::color_shift::{ColorShiftSpec, ColorSwapSpec, HexColor, MAX_COLOR_SWAPS};
 pub use entry::{picture_path,
     InTalk, InWater,
     ActionSetPreset, AxisTuningSpec, BarkSituation, BodyInsets, PetAffectionEffect, PettingSpec, BrainPreset, CharacterBarks, CharacterCues, CharacterBodyKind,
-    CastImportance, CharacterCast, CharacterCatalogData, CharacterCatalogEntry, CharacterPortraitRef, ColorShiftSpec,
+    CastImportance, CharacterCast, CharacterCatalogData, CharacterCatalogEntry, CharacterPortraitRef,
     CharacterTier, CompositionLayer, MeleePreset, MomentumParamsSpec, PosedBodyScale,
     RangedPreset, SpriteTuningSpec,
 };

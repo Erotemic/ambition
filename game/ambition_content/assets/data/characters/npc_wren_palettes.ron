@@ -1,0 +1,59 @@
+(
+    characters: {
+        // Wren in other colours, for Smash. The game changes the colours of the same
+        // sheet and portrait (`color_shift`), so these looks have no art. A range keeps
+        // the other colours of the art out of a swap.
+        "npc_wren_crimson": (
+            display_name: "Wren (Crimson)",
+            manifest: "sprites/full/wren_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#7848b4", to: "#b03c48", reach: 30.0, saturation: (0.28, 1.0), value: (0.2, 1.0)),
+                (from: "#f0b040", to: "#e8dcc0", reach: 16.0, saturation: (0.55, 1.0), value: (0.3, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_wren"),
+            generation: Some((lineage: "npc_wren", era: "palette_crimson")),
+            tags: ["smash_skin"],
+        ),
+        "npc_wren_azure": (
+            display_name: "Wren (Azure)",
+            manifest: "sprites/full/wren_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#7848b4", to: "#3c78c0", reach: 30.0, saturation: (0.28, 1.0), value: (0.2, 1.0)),
+                (from: "#f0b040", to: "#f0b040", reach: 16.0, saturation: (0.55, 1.0), value: (0.3, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_wren"),
+            generation: Some((lineage: "npc_wren", era: "palette_azure")),
+            tags: ["smash_skin"],
+        ),
+        "npc_wren_jade": (
+            display_name: "Wren (Jade)",
+            manifest: "sprites/full/wren_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#7848b4", to: "#3c9468", reach: 30.0, saturation: (0.28, 1.0), value: (0.2, 1.0)),
+                (from: "#f0b040", to: "#e8c868", reach: 16.0, saturation: (0.55, 1.0), value: (0.3, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_wren"),
+            generation: Some((lineage: "npc_wren", era: "palette_jade")),
+            tags: ["smash_skin"],
+        ),
+        "npc_wren_amber": (
+            display_name: "Wren (Amber)",
+            manifest: "sprites/full/wren_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#7848b4", to: "#c88430", reach: 30.0, saturation: (0.28, 1.0), value: (0.2, 1.0)),
+                (from: "#f0b040", to: "#58407c", reach: 16.0, saturation: (0.55, 1.0), value: (0.3, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_wren"),
+            generation: Some((lineage: "npc_wren", era: "palette_amber")),
+            tags: ["smash_skin"],
+        ),
+    },
+)

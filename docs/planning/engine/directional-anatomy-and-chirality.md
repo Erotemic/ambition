@@ -32,17 +32,16 @@ do not change.
 - A turn that changes the drawn hand shows the pose of the turn clip. Do not slide each part
   from the old pose: arms then cross the chest.
 - A symmetric character continues to flip.
+- A row that shows words has a twin (`FacingRows.with_twins`), and `facing_twin` keeps the
+  words the right way round. The Patent Clerk and Carl Stargan have them.
 
 ## Open
 
-1. **Letters that reverse.** `carl_stargan`, `patent_clerk`, `paul_diracula` and the
-   practice bag have letters and one side. Look at each one as it goes left. Give it a twin
-   (`FacingRows`, as the two bandits have) only if a player can read the letters.
-2. **Goblins.** The trial is correct at the ends of a turn. Before it is on: reduce the
+1. **Goblins.** The trial is correct at the ends of a turn. Before it is on: reduce the
    movement of the support foot during a turn in a walk or a run, and test held items,
    portals and local gravity with the pairs. Then look at each goblin in both facings, and
    turn it on. Use one goblin rig for the enemy and the fighter. If a correct weapon path
    does not agree with the strike, change the mechanical contract first.
-3. **One shared helper.** After the goblins, put the row names, the pair test and the crop
+2. **One shared helper.** After the goblins, put the row names, the pair test and the crop
    rule in one authoring helper, and move the other producers to it. Give tracks stable
    anatomical names. `right_hand` is not a permanent alias of `near_hand`.

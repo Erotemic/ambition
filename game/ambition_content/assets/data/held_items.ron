@@ -437,7 +437,7 @@
             speed: 430.0,
             damage: 7,
             flight: Some((boomerang_return_s: Some(0.34), max_lifetime: 0.68)),
-            visual: Some("polygon_bolt"),
+            visual: Some("polygon_ponytail"),
             // The move's own recovery is the cadence.
             refire_s: 0.0,
         )),

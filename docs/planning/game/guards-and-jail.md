@@ -90,5 +90,5 @@ Bounty hunters, disguises, bribes, lockpicks, a skill for sneaking, taking stole
 
 ## Open
 
-- **Two looks.** The deputy of Dry Dock uses the sheet of the sheriff. The watch of Brackenford talks
+- **The sleep of the watch.** The watch of Brackenford talks
   about sleep, and `dwarf_guard` has no row for it.

@@ -1,0 +1,59 @@
+(
+    characters: {
+        // Zorlack 65536 in other colours, for Smash. The game changes the colours of the same
+        // sheet and portrait (`color_shift`), so these looks have no art. A range keeps
+        // the other colours of the art out of a swap.
+        "npc_ninja_shadow_oni_leader_crimson": (
+            display_name: "Zorlack 65536 (Crimson)",
+            manifest: "sprites/full/ninja_shadow_oni_leader_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#4a5690", to: "#9c3438", reach: 32.0, saturation: (0.25, 1.0), value: (0.13, 1.0)),
+                (from: "#dc2c2c", to: "#e8b43a", reach: 14.0, saturation: (0.6, 1.0), value: (0.3, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_ninja_shadow_oni_leader"),
+            generation: Some((lineage: "npc_ninja_shadow_oni_leader", era: "palette_crimson")),
+            tags: ["smash_skin"],
+        ),
+        "npc_ninja_shadow_oni_leader_jade": (
+            display_name: "Zorlack 65536 (Jade)",
+            manifest: "sprites/full/ninja_shadow_oni_leader_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#4a5690", to: "#3f8060", reach: 32.0, saturation: (0.25, 1.0), value: (0.13, 1.0)),
+                (from: "#dc2c2c", to: "#e8c04a", reach: 14.0, saturation: (0.6, 1.0), value: (0.3, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_ninja_shadow_oni_leader"),
+            generation: Some((lineage: "npc_ninja_shadow_oni_leader", era: "palette_jade")),
+            tags: ["smash_skin"],
+        ),
+        "npc_ninja_shadow_oni_leader_violet": (
+            display_name: "Zorlack 65536 (Violet)",
+            manifest: "sprites/full/ninja_shadow_oni_leader_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#4a5690", to: "#7a4a9c", reach: 32.0, saturation: (0.25, 1.0), value: (0.13, 1.0)),
+                (from: "#dc2c2c", to: "#3ad0c0", reach: 14.0, saturation: (0.6, 1.0), value: (0.3, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_ninja_shadow_oni_leader"),
+            generation: Some((lineage: "npc_ninja_shadow_oni_leader", era: "palette_violet")),
+            tags: ["smash_skin"],
+        ),
+        "npc_ninja_shadow_oni_leader_ivory": (
+            display_name: "Zorlack 65536 (Ivory)",
+            manifest: "sprites/full/ninja_shadow_oni_leader_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#4a5690", to: "#c8c0b0", reach: 32.0, saturation: (0.25, 1.0), value: (0.13, 1.0)),
+                (from: "#dc2c2c", to: "#c42c2c", reach: 14.0, saturation: (0.6, 1.0), value: (0.3, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_ninja_shadow_oni_leader"),
+            generation: Some((lineage: "npc_ninja_shadow_oni_leader", era: "palette_ivory")),
+            tags: ["smash_skin"],
+        ),
+    },
+)

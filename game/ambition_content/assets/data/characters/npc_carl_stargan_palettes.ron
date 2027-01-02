@@ -1,0 +1,59 @@
+(
+    characters: {
+        // Carl Stargan in other colours, for Smash. The game changes the colours of the same
+        // sheet and portrait (`color_shift`), so these looks have no art. A range keeps
+        // the other colours of the art out of a swap.
+        "npc_carl_stargan_navy": (
+            display_name: "Carl Stargan (Navy)",
+            manifest: "sprites/full/carl_stargan_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#6c2430", to: "#22406e", reach: 16.0, saturation: (0.5, 1.0), value: (0.2, 0.62)),
+                (from: "#c09054", to: "#7c94b0", reach: 7.0, saturation: (0.5, 1.0), value: (0.36, 0.83)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_carl_stargan"),
+            generation: Some((lineage: "npc_carl_stargan", era: "palette_navy")),
+            tags: ["smash_skin"],
+        ),
+        "npc_carl_stargan_brick": (
+            display_name: "Carl Stargan (Brick)",
+            manifest: "sprites/full/carl_stargan_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#6c2430", to: "#2e2e38", reach: 16.0, saturation: (0.5, 1.0), value: (0.2, 0.62)),
+                (from: "#c09054", to: "#b0503c", reach: 7.0, saturation: (0.5, 1.0), value: (0.36, 0.83)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_carl_stargan"),
+            generation: Some((lineage: "npc_carl_stargan", era: "palette_brick")),
+            tags: ["smash_skin"],
+        ),
+        "npc_carl_stargan_jade": (
+            display_name: "Carl Stargan (Jade)",
+            manifest: "sprites/full/carl_stargan_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#6c2430", to: "#e0d4b8", reach: 16.0, saturation: (0.5, 1.0), value: (0.2, 0.62)),
+                (from: "#c09054", to: "#5c8a5c", reach: 7.0, saturation: (0.5, 1.0), value: (0.36, 0.83)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_carl_stargan"),
+            generation: Some((lineage: "npc_carl_stargan", era: "palette_jade")),
+            tags: ["smash_skin"],
+        ),
+        "npc_carl_stargan_violet": (
+            display_name: "Carl Stargan (Violet)",
+            manifest: "sprites/full/carl_stargan_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#6c2430", to: "#d8a83c", reach: 16.0, saturation: (0.5, 1.0), value: (0.2, 0.62)),
+                (from: "#c09054", to: "#8a6ca8", reach: 7.0, saturation: (0.5, 1.0), value: (0.36, 0.83)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_carl_stargan"),
+            generation: Some((lineage: "npc_carl_stargan", era: "palette_violet")),
+            tags: ["smash_skin"],
+        ),
+    },
+)

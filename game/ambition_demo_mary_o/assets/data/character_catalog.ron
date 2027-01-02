@@ -228,6 +228,61 @@
             ],
             form_of: Some("mary_o"),
         ),
+        // Mary-O in other colours, for Smash. The game changes the colours of the same
+        // sheet and portrait (`color_shift`), so these looks have no art. A range keeps
+        // the other colours of the art out of a swap.
+        "mary_o_tall_ember": (
+            display_name: "Mary-O (Ember)",
+            manifest: "sprites/full/mary_o_v2_tall_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#b43054", to: "#c42c24", reach: 18.0, saturation: (0.25, 1.0), value: (0.3, 1.0)),
+                (from: "#24849c", to: "#e8dcc4", reach: 20.0, saturation: (0.5, 1.0), value: (0.2, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("mary_o_tall"),
+            generation: Some((lineage: "mary_o_tall", era: "palette_ember")),
+            tags: ["smash_skin"],
+        ),
+        "mary_o_tall_sapphire": (
+            display_name: "Mary-O (Sapphire)",
+            manifest: "sprites/full/mary_o_v2_tall_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#b43054", to: "#3470c8", reach: 18.0, saturation: (0.25, 1.0), value: (0.3, 1.0)),
+                (from: "#24849c", to: "#e0b040", reach: 20.0, saturation: (0.5, 1.0), value: (0.2, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("mary_o_tall"),
+            generation: Some((lineage: "mary_o_tall", era: "palette_sapphire")),
+            tags: ["smash_skin"],
+        ),
+        "mary_o_tall_jade": (
+            display_name: "Mary-O (Jade)",
+            manifest: "sprites/full/mary_o_v2_tall_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#b43054", to: "#3c9458", reach: 18.0, saturation: (0.25, 1.0), value: (0.3, 1.0)),
+                (from: "#24849c", to: "#7c4c9c", reach: 20.0, saturation: (0.5, 1.0), value: (0.2, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("mary_o_tall"),
+            generation: Some((lineage: "mary_o_tall", era: "palette_jade")),
+            tags: ["smash_skin"],
+        ),
+        "mary_o_tall_violet": (
+            display_name: "Mary-O (Violet)",
+            manifest: "sprites/full/mary_o_v2_tall_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#b43054", to: "#7c48b0", reach: 18.0, saturation: (0.25, 1.0), value: (0.3, 1.0)),
+                (from: "#24849c", to: "#3c8c68", reach: 20.0, saturation: (0.5, 1.0), value: (0.2, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("mary_o_tall"),
+            generation: Some((lineage: "mary_o_tall", era: "palette_violet")),
+            tags: ["smash_skin"],
+        ),
         // Her fire look as a Smash skin of the tall fighter: the fire form
         // drawn in every row of the tall fighter's sheet
         // (`mary_o_v2_fire_fighter`). A look only: the kit is the tall

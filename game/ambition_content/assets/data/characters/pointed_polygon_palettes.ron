@@ -1,0 +1,55 @@
+(
+    characters: {
+        // Pointed Polygon in other colours, for Smash. The game changes the colours of the same
+        // sheet and portrait (`color_shift`), so these looks have no art. A range keeps
+        // the other colours of the art out of a swap.
+        "pointed_polygon_crimson": (
+            display_name: "Pointed Polygon (Crimson)",
+            manifest: "sprites/full/pointed_polygon_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#a860cc", to: "#d04a50", reach: 60.0, saturation: (0.2, 1.0), value: (0.05, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("pointed_polygon"),
+            generation: Some((lineage: "pointed_polygon", era: "palette_crimson")),
+            tags: ["smash_skin"],
+        ),
+        "pointed_polygon_azure": (
+            display_name: "Pointed Polygon (Azure)",
+            manifest: "sprites/full/pointed_polygon_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#a860cc", to: "#4a90e0", reach: 60.0, saturation: (0.2, 1.0), value: (0.05, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("pointed_polygon"),
+            generation: Some((lineage: "pointed_polygon", era: "palette_azure")),
+            tags: ["smash_skin"],
+        ),
+        "pointed_polygon_jade": (
+            display_name: "Pointed Polygon (Jade)",
+            manifest: "sprites/full/pointed_polygon_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#a860cc", to: "#48b074", reach: 60.0, saturation: (0.2, 1.0), value: (0.05, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("pointed_polygon"),
+            generation: Some((lineage: "pointed_polygon", era: "palette_jade")),
+            tags: ["smash_skin"],
+        ),
+        "pointed_polygon_amber": (
+            display_name: "Pointed Polygon (Amber)",
+            manifest: "sprites/full/pointed_polygon_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#a860cc", to: "#e0a03c", reach: 60.0, saturation: (0.2, 1.0), value: (0.05, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("pointed_polygon"),
+            generation: Some((lineage: "pointed_polygon", era: "palette_amber")),
+            tags: ["smash_skin"],
+        ),
+    },
+)

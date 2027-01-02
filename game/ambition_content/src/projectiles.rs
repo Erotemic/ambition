@@ -109,8 +109,6 @@ mod tests {
         ] {
             assert!(catalog.get(id).is_some(), "{id} must be registered");
         }
-        // No art of its own yet: it draws as a shot with no look does.
-        assert_eq!(catalog.get("polygon_bolt"), Some(&ambition_projectiles::ProjectileArt::generic()));
         // An unregistered id resolves to the engine's generic hostile shot.
         assert!(catalog.get("unregistered").is_none());
     }

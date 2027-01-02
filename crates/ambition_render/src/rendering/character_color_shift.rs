@@ -39,11 +39,7 @@ pub(crate) fn install_shader(app: &mut App) {
 
 /// The shift the catalog row of `look` names, if any.
 pub fn authored_shift(catalog: &CharacterCatalog, look: &str) -> Option<CharacterColorShift> {
-    catalog.get(look)?.color_shift.map(|spec| CharacterColorShift {
-        hue_degrees: spec.hue_degrees,
-        saturation: spec.saturation,
-        value: spec.value,
-    })
+    catalog.get(look)?.color_shift.as_ref().map(CharacterColorShift::from)
 }
 
 /// Each drawn body wears its look's authored shift.

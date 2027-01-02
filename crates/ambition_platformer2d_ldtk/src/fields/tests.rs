@@ -5,8 +5,9 @@ use ambition_platformer2d_core::KinematicPathMode;
 use ambition_platformer2d_world::rooms::PickupKind;
 
 #[test]
-fn parse_points_reads_semicolon_pairs_and_skips_malformed() {
-    let pts = parse_points("10,20; 30,40 ;bad;50,60");
+fn parse_points_reads_semicolon_pairs_and_refuses_malformed() {
+    assert!(parse_points("10,20;bad;50,60", false).unwrap_err().contains("2 `bad`"));
+    let (pts, _) = parse_points("10,20; 30,40 ;50,60", false).unwrap();
     assert_eq!(
         pts,
         vec![
@@ -15,16 +16,17 @@ fn parse_points_reads_semicolon_pairs_and_skips_malformed() {
             ae::Vec2::new(50.0, 60.0),
         ]
     );
-    assert!(parse_points("").is_empty());
+    assert!(parse_points("", false).unwrap().0.is_empty());
 }
 
 #[test]
 fn a_third_number_is_a_wait_at_its_point() {
-    let route = "10,20,8; bad; 30,40; 50,60, 2.5";
-    assert_eq!(parse_points(route).len(), 3);
-    let stops: Vec<_> = parse_path_stops(route).unwrap().iter().map(|stop| (stop.point, stop.seconds)).collect();
+    let route = "10,20,8; 30,40; 50,60, 2.5";
+    let (points, waits) = parse_points(route, true).unwrap();
+    assert_eq!(points.len(), 3);
+    let stops: Vec<_> = waits.iter().map(|stop| (stop.point, stop.seconds)).collect();
     assert_eq!(stops, vec![(0, 8.0), (2, 2.5)]);
-    assert!(parse_path_stops("0,0;100,0,soon").is_err());
+    assert!(parse_points("0,0;100,0,soon", true).is_err());
 }
 
 #[test]

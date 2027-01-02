@@ -87,10 +87,8 @@ files and the game directly.
 
 ## Open work
 
-- **Refuse a malformed point.** `KinematicPath` points and `SurfaceChain`
-  polylines are strings (`"10,20; 30,40"`), and `parse_points` skips a bad point
-  in silence. First refuse it, with the level and the entity. An editor-native
-  point value can come later.
+- **Use an editor point field** for `KinematicPath` and `SurfaceChain`. The
+  string reader reports the level, entity and first invalid point.
 - **One report of all bad references**, with the level, entity, field and
   expected target. Path preparation is owned by
   [PATH1](kinematic-world-objects.md#path1--prepare-one-spatial-path-law).

@@ -748,7 +748,9 @@ pub fn holding_row(row: &str) -> Option<&'static str> {
         "wave" => Some("item_wave"),
         "fight_idle" => Some("item_hold"),
         "fight_walk" => Some("item_fight_walk"),
-        _ if row == "talk" || row.starts_with("talk_") => Some("item_talk"),
+        _ if row == "talk" || row.starts_with("talk_") => {
+            Some(if row.ends_with(CROUCH_VARIANT_SUFFIX) { "item_talk_crouch" } else { "item_talk" })
+        }
         _ => None,
     }
 }

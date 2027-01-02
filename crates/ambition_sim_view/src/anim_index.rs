@@ -1367,6 +1367,12 @@ mod tests {
         let talk = ClipRequest::with_item_in_hand(talk, CharacterAnim::Idle, true).unwrap();
         assert_eq!(drawn(&talk, &holder).unwrap().0, "item_talk");
         assert_eq!(drawn(&talk, &plain).unwrap().0, "talk");
+
+        let low = ClipRequest::with_pin(None, Some(&pin), true, None);
+        let low = ClipRequest::with_item_in_hand(low, CharacterAnim::Idle, true).unwrap();
+        assert_eq!(drawn(&low, &holder), None);
+        let seated = sheet(&["item_talk", "talk_crouch", "item_talk_crouch"]);
+        assert_eq!(drawn(&low, &seated).unwrap().0, "item_talk_crouch");
     }
 
     #[test]

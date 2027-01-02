@@ -16,7 +16,7 @@ use ambition_platformer2d_core as ae;
 use super::fields::{
     field_bool, field_entity_ref, field_f32, field_i32, field_string, field_text,
     loading_zone_id, parse_boss_brain, parse_debug_label_kind, parse_enemy_brain,
-    parse_optional_path, parse_path_mode, parse_path_stops, parse_pickup_kind, parse_points,
+    parse_optional_path, parse_path_mode, parse_pickup_kind, parse_points,
 };
 use super::intgrid::{
     emit_climbable_regions_from_intgrid, emit_structure_pieces_from_intgrid, emit_collision_blocks_from_intgrid,
@@ -2392,6 +2392,10 @@ mod tests {
             east.layer_instances[0].entity_instances.clear();
             project.levels[0].field_instances.push(level_field("entry_cutscene", text(first)));
             east.field_instances.push(level_field("entry_cutscene", text(second)));
+            east.field_instances.push(level_field("camera_policy", text("follow")));
+            let mut area = project.levels[0].level_metadata();
+            area.merge(east.level_metadata());
+            assert_eq!(area.camera_policy.as_deref(), Some("follow"));
             project.levels.push(east);
             project.validate(&LdtkVocabulary::engine()).errors
         };

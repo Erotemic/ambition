@@ -1,6 +1,6 @@
 # Agent 5: engine, simulation, scripts and release
 
-**In hand:** agent 3 rollback and generated character tests, items 2 to 4, including script paths (no map file).
+**In hand:** agent 3 rollback and generated character tests, items 2 and 4, including script paths (no map file).
 
 **Result:** a save opens where it was made, an author can direct a scene from
 scripts, and a friend can get a build.
@@ -19,10 +19,6 @@ Sizes: S is hours, M is a day, L is more than a day.
 2. **Payments and fines** (P2, S to M each): a rewind gives back a fine that never
    expires; two seats can buy the last item of a panel; two equal reports become one.
    See [triage](../triage/README.md).
-3. **Small faults** (P2, S each): a malformed point of a path is skipped in silence;
-   `holding_row` stands a crouched talker up; a second level of an area can lose its
-   camera rule, because `RoomMetadata` copies some fields by hand. Read each one in the
-   source first.
 
 ## Scripts and scenes
 

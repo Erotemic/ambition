@@ -40,7 +40,7 @@ arrives.
 
 | Item | Work | Start when |
 | --- | --- | --- |
-| `KinematicPath.points` | An `x,y;x,y` string. A third number in a point is a wait there, in seconds. A malformed wait is refused, but `parse_points` skips a malformed point. `SurfaceChain` is authored the same way. Give both a typed spatial field and refuse a bad one ([tool owner](ldtk-authoring-and-world-tools.md)) | Now. First step: refuse a malformed point with its level and entity |
+| `KinematicPath.points` | An `x,y;x,y` string. A third number in a point is a wait there, in seconds. The reader refuses an invalid point or wait. `SurfaceChain` is authored the same way. Give both a typed spatial field and refuse a bad one ([tool owner](ldtk-authoring-and-world-tools.md)) | Use an editor point field |
 | `MovingPlatform.path_id` | A plain string, where `EnemySpawn.path_ref` is an entity reference. More than 100 platforms use it, and an unknown ID is already reported. A migration has little gain | Not selected |
 | Routes past walking | A brain walks toward the target's x. A leg that needs a jump, climb or flight belongs to [navigation](platformer-navigation-and-reachability.md) | A route needs one |
 

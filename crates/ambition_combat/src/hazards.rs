@@ -165,7 +165,6 @@ pub fn apply_hazard_contacts(
                     dir: knockback_dir,
                     magnitude: HitKnockbackMagnitude::FeelScale(1.0),
                     source_pos: hazard.pos,
-                    impact_pos: pos,
                     launch_dir: None,
                     follow: None,
                     guard: Default::default(),

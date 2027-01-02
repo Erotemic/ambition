@@ -729,6 +729,19 @@ impl bevy::ecs::entity::MapEntities for PendingPlayerHitEvents {
     }
 }
 
+/// Where a strike in the box `strike` touches the box `part`: in their overlap,
+/// on the side that the blow came from (`source`, clamped into the overlap and
+/// eased a third of the way to its centre). A blade that covers the whole body
+/// would otherwise mark its middle. Half way between the two centres when the
+/// boxes miss.
+pub fn overlap_contact(strike: ae::Aabb, part: ae::Aabb, source: ae::Vec2) -> ae::Vec2 {
+    let (min, max) = (strike.min.max(part.min), strike.max.min(part.max));
+    if !(min.x <= max.x && min.y <= max.y) {
+        return (strike.min + strike.max + part.min + part.max) * 0.25;
+    }
+    source.clamp(min, max).lerp((min + max) * 0.5, 1.0 / 3.0)
+}
+
 /// An accepted spatial contact. Reception still owns damage and guard policy.
 #[derive(Clone, Debug, PartialEq)]
 pub struct HitContact {
@@ -894,6 +907,14 @@ impl HitEvent {
             _ => None,
         }
     }
+
+    /// Where this hit touches `recipient`, whose box is `part`: the sampled
+    /// contact when the query took one, else a point of the overlap. Its
+    /// guard, its recoil and its spark all read this one point.
+    pub fn contact_point(&self, recipient: Entity, part: ae::Aabb) -> ae::Vec2 {
+        self.contact_for(recipient).map_or_else(|| self.contact_on_box(part), |contact| contact.point)
+    }
+
     /// Test the hit against material in its current physical chart.
     pub fn meets_piece(&self, part: &ae::frame::thread::VolumePiece) -> bool {
         self.pieces.iter().any(|piece| piece.meets(part))
@@ -931,25 +952,18 @@ impl HitEvent {
         (from + part_center) * 0.5
     }
 
-    /// Where the hit touches the box `part` (which it meets), for its spark:
-    /// on the body, in the overlap of the box and the bounds of the piece of
-    /// the hit that reaches it, on the side the blow came from (the knockback's
-    /// `source_pos`, clamped into the overlap and eased a third of the way
-    /// to its centre). A blade that covers the whole body would otherwise mark
-    /// its middle. Half way between the two centres when the bounds miss.
+    /// Where the hit touches the box `part` (which it meets): the
+    /// [`overlap_contact`] of the piece that reaches it, from the knockback's
+    /// `source_pos`, else from the middle of the strike.
     pub fn contact_on_box(&self, part: ae::Aabb) -> ae::Vec2 {
         let strike = self
             .piece_meeting(&ae::CombatVolume::aabb(part))
             .map_or_else(|| self.volume.bounds(), |piece| piece.world_volume().bounds());
-        let (min, max) = (strike.min.max(part.min), strike.max.min(part.max));
-        if !(min.x <= max.x && min.y <= max.y) {
-            return (strike.min + strike.max + part.min + part.max) * 0.25;
-        }
-        let centre = (min + max) * 0.5;
-        let Some(source) = self.knockback.as_ref().map(|knockback| knockback.source_pos) else {
-            return centre;
-        };
-        source.clamp(min, max).lerp(centre, 1.0 / 3.0)
+        let source = self
+            .knockback
+            .as_ref()
+            .map_or((strike.min + strike.max) * 0.5, |knockback| knockback.source_pos);
+        overlap_contact(strike, part, source)
     }
 
     /// Get the contact and approach in the recipient chart.

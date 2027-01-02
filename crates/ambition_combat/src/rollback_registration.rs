@@ -858,7 +858,6 @@ fn pending_player_hits_checksum(pending: &crate::events::PendingPlayerHitEvents)
                     }
                 }
                 put_vec2(&mut bytes, kb.source_pos);
-                put_vec2(&mut bytes, kb.impact_pos);
                 match kb.launch_dir {
                     None => put_bool(&mut bytes, false),
                     Some(dir) => {
@@ -992,7 +991,6 @@ mod pending_hit_checksum_tests {
                     dir: 1.0,
                     magnitude: crate::HitKnockbackMagnitude::LaunchSpeed(120.0),
                     source_pos: ae::Vec2::ZERO,
-                    impact_pos: ae::Vec2::new(10.0, 0.0),
                     launch_dir: None,
                     follow: None,
                     guard: Default::default(),

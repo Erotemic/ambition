@@ -298,7 +298,6 @@ pub fn apply_contact_harm(
                     dir: 0.0,
                     magnitude: HitKnockbackMagnitude::FeelScale(harm.knockback),
                     source_pos: kin.pos,
-                    impact_pos: victim_body.center(),
                     launch_dir: None,
                     follow: None,
                     guard: Default::default(),

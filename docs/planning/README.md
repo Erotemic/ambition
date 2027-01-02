@@ -169,7 +169,6 @@ system docs. Keep a heading that code or a policy cites. Link each page from her
 - [combat-model](engine/combat-model.md) — the contract of a hit.
 - [expressive-move-capabilities](engine/expressive-move-capabilities.md) — what a fighter's moves need.
 - [boss-design](engine/boss-design.md) — the boss pipeline.
-- [contact-driven-hit-presentation](engine/contact-driven-hit-presentation.md) — where a hit shows.
 - [unified-movement-kernel](engine/unified-movement-kernel.md) — work left in the kernel.
 - [ledge-interaction](engine/ledge-interaction.md) — ledges and the vault.
 - [environmental-collision-profiles](engine/environmental-collision-profiles.md) — body profiles and ramps.

@@ -3251,7 +3251,6 @@ fn a_projectile_damages_a_bodys_far_side_hurt_cap_and_keeps_its_contact_chart() 
     assert!(contact.normal.dot(ae::Vec2::NEG_Y) < 0.0);
     let knockback = event.knockback.unwrap();
     assert!(knockback.source_pos.distance(body.pos) < 30.0);
-    assert_eq!(knockback.impact_pos, contact.point);
     let bounds = event.volume.bounds();
     let margin = (bounds.max - bounds.min).min_element() * 0.01;
     let empty_corner = ae::CombatVolume::circle(bounds.min + ae::Vec2::splat(margin), margin * 0.5);

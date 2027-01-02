@@ -29,7 +29,7 @@ fn kill(character: &str, height: f32) -> Death {
         origin: None, properties: Default::default(), contact: None, volume: Aabb::new(from, Vec2::splat(16.0)).into(), pieces: Vec::new(),
         damage: left, source: HitSource::Melee, attacker: Some(player), room: None, target: HitTarget::Body(victim), mode: HitMode::Knockback,
         knockback: Some(HitKnockback { reaction: HitReaction::Strike, dir: 1.0, magnitude: HitKnockbackMagnitude::FeelScale(1.0),
-            source_pos: from - Vec2::new(40.0, 0.0), impact_pos: from, launch_dir: None, follow: None, guard: Default::default() }),
+            source_pos: from - Vec2::new(40.0, 0.0), launch_dir: None, follow: None, guard: Default::default() }),
         status: None, ignored_targets: Vec::new(), strike_sfx: None, attacker_move_instance: None,
     });
     let (mut landed, mut still, mut frozen, mut top, mut fall_top) = (None, None, 0, 0.0f32, 0.0f32);

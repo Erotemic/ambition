@@ -56,8 +56,17 @@ fn every_boss_telegraph_cue_has_a_recipe() {
         eprintln!("no SFX recipes at {}: nothing to compare", recipes().display());
         return;
     }
+    let registry = std::fs::read_to_string(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../ambition_content_library/authored/runtime/audio/sfx_registry.ron"),
+    )
+    .expect("the SFX registry is readable");
     let missing: Vec<&String> =
-        cues.iter().filter(|cue| !recipes().join(format!("{cue}.sfx.yaml")).is_file()).collect();
+        cues.iter()
+            .filter(|cue| !recipes().join(format!("{cue}.sfx.yaml")).is_file())
+            // A few cues are a tone of the authored registry, not a recipe.
+            .filter(|cue| !registry.contains(&format!("id: Some(\"{cue}\")")))
+            .collect();
     assert!(missing.is_empty(), "telegraph cues with no recipe, which play silence: {missing:?}");
 }
 

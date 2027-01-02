@@ -1306,13 +1306,13 @@ pub fn apply_hitbox_damage(
                 let Ok(material_into_victim) = strike_piece.transform().then(victim_root) else { continue; };
                 let Ok(from_victim) = into_victim.inverse() else { continue; };
                 let through = strike_piece.is_carried() || victim_piece.is_carried();
+                let Ok(source_here) = into_victim.point(spatial_source) else { continue; };
                 // Where they touch: in the chart they meet in.
                 let impact = if through {
                     midpoint(strike_piece.center(), victim_piece.center())
                 } else {
-                    midpoint(victim.aabb.center, world_volume.center())
+                    crate::events::overlap_contact(world_volume.bounds(), victim.aabb.aabb(), source_here)
                 };
-                let Ok(source_here) = into_victim.point(spatial_source) else { continue; };
                 // A PERFECT SHIELD CATCHES THE STRIKE, and it is resolved HERE
                 // because this is the one seam every body-strike passes through.
                 // The two damage roads below it did not agree: the primary
@@ -1464,7 +1464,6 @@ pub fn apply_hitbox_damage(
                     dir,
                     magnitude,
                     source_pos: source_here,
-                    impact_pos: impact,
                     // LOWERED HERE, as the autolink anchor below is: the
                     // volume has the facing and the frame of the body that
                     // threw it, and the reaction of the victim has neither.

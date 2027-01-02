@@ -4,8 +4,10 @@
 the [third pass](test-suite-rationalization.md#worklist-the-third-audit-pass-2026-12-27), step 5. Delete a row when it is
 done, and delete the page when none is left.
 
-6,103 tests, 211,833 lines. The rows name 601 tests and take out about 20,400 lines. **Rows at 85% or more: 312 tests,
-11,200 lines. Do those first.** The numbers count test bodies, so helpers and fixtures come on top. For a join, the number is an estimate.
+The initial review found 601 candidates in 13 crates. The first pass is complete
+(2027-01-02). It covered the rows at 85% or more, an estimate of 312 tests.
+The owners joined or removed redundant checks and kept distinct contracts.
+The rows below have lower confidence.
 
 **How to work**
 

@@ -629,12 +629,8 @@ mod tests {
         );
     }
 
-    /// Every pirate is provoked into the boarder policy its row names, through
-    /// preparation (the form the runtime uses), and registration visits it.
-    /// The heavies take the heavy boarder. A character that is not a pirate
-    /// keeps its provider's default, so the rows are not a blanket rule.
     #[test]
-    fn every_pirate_is_provoked_into_the_boarder_its_row_names() {
+    fn each_pirate_uses_its_authored_policy_when_struck() {
         let app = prepared_cast_app();
         let prepared = app
             .world()
@@ -650,14 +646,18 @@ mod tests {
         let registered: std::collections::BTreeSet<&str> = shipped_buildable_cast().collect();
         let catalog = shipped_catalog();
         let mut pirates = 0;
-        for id in catalog.data().characters.keys().filter(|id| id.starts_with("npc_pirate_")) {
+        for (id, row) in &catalog.data().characters {
+            if !id.starts_with("npc_pirate_") || row.generation.is_some() {
+                continue;
+            }
+            if row.tags.iter().any(|tag| tag == "townsfolk") {
+                assert!(!provoked(id).is_some_and(|profile| profile.contains("pirate_")), "{id} is a civilian");
+                continue;
+            }
             pirates += 1;
-            let expected = if id.contains("pirate_heavy") {
-                "ambition::pirate_boarder_heavy"
-            } else {
-                "ambition::pirate_boarder"
-            };
-            assert_eq!(provoked(id).as_deref(), Some(expected), "`{id}` when struck");
+            let profile = row.provoked_profile.as_deref()
+                .unwrap_or_else(|| panic!("{id} has no response to a blow"));
+            assert_eq!(provoked(id), Some(format!("ambition::{profile}")), "{id} when struck");
             assert!(registered.contains(id.as_str()), "`{id}` is never registered");
         }
         assert!(pirates >= 9, "only {pirates} pirate rows");

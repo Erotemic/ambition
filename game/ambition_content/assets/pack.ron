@@ -1216,6 +1216,7 @@
         (path: "data/characters/silver_elemental.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/siren.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/skunk.ron", schema: "character_catalog", version: 2),
+        (path: "data/characters/smash_team_looks.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/smilodon.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/snake_eyes.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/snoot.ron", schema: "character_catalog", version: 2),

@@ -60,11 +60,16 @@ pub struct SmashRoster(pub Vec<String>);
 /// it) tagged `smash_skin`, that this composition can draw, in id order.
 /// Resolved once at `Startup`, with [`SmashRoster`]. A fighter with none is
 /// absent. Only tagged looks: a transform (a power-up form) is not a skin.
+/// A skin that is a drawing of its own has its team colours under its own id.
 #[derive(bevy::prelude::Resource, Clone, Debug, Default, PartialEq, Eq)]
 pub struct SmashSkins(pub std::collections::BTreeMap<String, Vec<String>>);
 
 /// The tag that makes a look of a fighter one of its Smash skins.
 pub const SMASH_SKIN_TAG: &str = "smash_skin";
+
+/// The tag of a skin in the colour of a team: `<skin>_<palette>`. A team puts
+/// it on a fighter that wears `<skin>`. The skin button does not offer it.
+pub const SMASH_TEAM_TAG: &str = "smash_team";
 
 impl SmashSkins {
     /// How many skins `fighter` has.
@@ -78,7 +83,7 @@ impl SmashSkins {
         self.0.get(fighter)?.get(index).map(String::as_str)
     }
 
-    /// The look of `fighter` in the first of `palettes` that it has and that nobody in `taken` wears.
+    /// The look of `fighter`, or of the skin of that id, in the first of `palettes` that it has and that nobody in `taken` wears.
     pub fn in_palette<'a>(&self, fighter: &str, palettes: impl IntoIterator<Item = &'a String>, taken: &[String]) -> Option<&str> {
         let looks = self.0.get(fighter)?;
         palettes.into_iter().find_map(|palette| {
@@ -93,24 +98,18 @@ impl SmashSkins {
         catalog: &ambition_platformer2d::character::CharacterCatalog,
         registry: &ambition_platformer2d::character::PreparedCharacterRegistry,
     ) -> Self {
-        Self(
-            fighters
-                .ids()
-                .filter_map(|fighter| {
-                    let looks: Vec<String> = catalog
-                        .forms_of(fighter)
-                        .filter(|id| registry.get(id).is_some())
-                        .filter(|id| {
-                            catalog
-                                .get(id)
-                                .is_some_and(|row| row.tags.iter().any(|tag| tag == SMASH_SKIN_TAG))
-                        })
-                        .map(str::to_string)
-                        .collect();
-                    (!looks.is_empty()).then(|| (fighter.to_string(), looks))
-                })
-                .collect(),
-        )
+        let mut of: std::collections::BTreeMap<String, Vec<String>> = Default::default();
+        for fighter in fighters.ids() {
+            for id in catalog.forms_of(fighter).filter(|id| registry.get(id).is_some()) {
+                let tagged = |tag: &str| catalog.get(id).is_some_and(|row| row.tags.iter().any(|t| t == tag));
+                if tagged(SMASH_SKIN_TAG) {
+                    of.entry(fighter.to_string()).or_default().push(id.to_string());
+                } else if let Some((skin, _palette)) = id.rsplit_once('_').filter(|_| tagged(SMASH_TEAM_TAG)) {
+                    of.entry(skin.to_string()).or_default().push(id.to_string());
+                }
+            }
+        }
+        Self(of)
     }
 }
 
@@ -728,12 +727,15 @@ impl SmashSelect {
                     SlotPick::Random => (fighters.get(rng.draw(fighters.len())?)?, None),
                 };
                 // A team has a colour. Without one, the second of two who look the same takes
-                // another palette. A look that the player chose stays.
+                // another palette. A look that the player chose stays, and a team puts its
+                // colour on that look when it has one.
                 let team = usize::from(card.team).checked_sub(1).and_then(|at| teams.get(at));
-                let skin = skin.or_else(|| match team {
-                    Some(team) => skins
-                        .in_palette(character, &team.palettes, &seen)
-                        .or_else(|| skins.in_palette(character, &team.palettes, &[])),
+                let in_team = |look: &str| {
+                    let palettes = &team?.palettes;
+                    skins.in_palette(look, palettes, &seen).or_else(|| skins.in_palette(look, palettes, &[]))
+                };
+                let skin = skin.and_then(|chosen| in_team(chosen)).or(skin).or_else(|| match team {
+                    Some(_) => in_team(character),
                     None if seen.iter().any(|look| look == character) => {
                         skins.in_palette(character, teams.iter().flat_map(|team| &team.palettes), &seen)
                     }

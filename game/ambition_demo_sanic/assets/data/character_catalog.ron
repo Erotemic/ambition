@@ -446,5 +446,22 @@
                 "A blessing on whatever that blue thing was.",
             ],
         ),
+        // The skins of Smash that are drawings of their own, in the colours of the red and
+        // the blue team. `<skin>_<palette>` and the tag `smash_team`: a team puts it on a
+        // fighter that wears the skin, and the skin button does not offer it. A skin that is
+        // red or blue as drawn has no look for that team.
+        "sanic_crimson": (
+            display_name: "Sanic (Crimson)",
+            manifest: "sprites/full/sanic_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#3c48cc", to: "#d02c34", reach: 30.0, saturation: (0.5, 1.0), value: (0.25, 1.0)),
+                (from: "#f01824", to: "#3450d0", reach: 14.0, saturation: (0.7, 1.0), value: (0.4, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("avecicicic_runner"),
+            generation: Some((lineage: "avecicicic_runner", era: "team_sanic_crimson")),
+            tags: ["smash_team"],
+        ),
     },
 )

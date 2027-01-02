@@ -548,3 +548,36 @@ fn a_palette_is_found_by_the_name_of_the_fighter() {
     assert_eq!(skins.in_palette("ada", &["blue".to_string()], &[]), None);
     assert_eq!(skins.in_palette("bea", &red, &[]), None);
 }
+
+/// A team colours the look that the card shows: the own look of the fighter, or
+/// the chosen skin. A chosen skin with no team colour stays.
+#[test]
+fn a_team_colours_the_skin_that_the_player_chose() {
+    let pack = crate::smash_pack::PACK.prepared();
+    let fighters = SmashRoster(vec!["goblin".to_string(), "robot".to_string()]);
+    let ids = |ids: &[&str]| ids.iter().map(|id| id.to_string()).collect::<Vec<_>>();
+    let skins = SmashSkins(std::collections::BTreeMap::from([
+        ("goblin".to_string(), ids(&["goblin_crimson", "goblin_raider", "goblin_squat"])),
+        ("goblin_raider".to_string(), ids(&["goblin_raider_crimson"])),
+    ]));
+    let mut select = SmashSelect::default();
+    for slot in 0..2 {
+        select.set_occupant(&pack, slot, SlotOccupant::Cpu);
+        select.set_pick(slot, SlotPick::Fighter(slot));
+    }
+    // The first team is the red one: `crimson` is its first palette.
+    select.slots[0].team = 1;
+    let worn = |select: &SmashSelect| {
+        select
+            .roster_seeded(&pack, &fighters, &skins, 1, UNIFIED, &Default::default(), None, crate::starting_stocks(&pack))
+            .expect("two decided seats are a match")
+            .participants[0]
+            .skin
+            .as_ref()
+            .map(|skin| skin.to_string())
+    };
+    for look in ["goblin_crimson", "goblin_crimson", "goblin_raider_crimson", "goblin_squat"] {
+        assert_eq!(worn(&select).as_deref(), Some(look), "skin {}", select.slot(0).skin);
+        select.cycle_skin(0, skins.count("goblin"));
+    }
+}

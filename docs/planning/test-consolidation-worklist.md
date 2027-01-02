@@ -273,9 +273,6 @@ These groups look removable by name or size. They are not.
 
 | Do | Tests | Lines | Why | What still covers it | Sure |
 |---|---|---:|---|---|---:|
-| delete | `src/tests.rs`: `the_speedway_authors_a_field_of_collectible_rings` | 26 | At least 30 rings, asked in three tests. | `the_speedway_tags_every_ring_with_the_animated_sprite` (`src/tests.rs`), `every_ring_the_speedway_places_is_the_size_a_hit_scatters` (`src/tests.rs`) | 92% |
-| delete | `src/smash_moveset.rs`: `his_normals_come_out_faster_than_a_tenth_of_a_second` | 20 | His normals are faster than 0.1 s. | `the_demo_body_cannot_trigger_a_single_move_from_its_own_smash_table` (`tests/persona_architecture.rs`) | 90% |
-| join | `src/tests.rs`: `every_ring_the_highway_places_is_the_size_a_hit_scatters` | 18 | The highway copy of the ring size. | `every_ring_the_speedway_places_is_the_size_a_hit_scatters` (`src/tests.rs`) | 88% |
 | join | `src/tests.rs`: `the_highway_score_is_a_track_the_sanic_catalog_carries` | 10 | One track. Ask each act. | `each_act_says_its_mode_and_look_in_its_world_file` (`src/tests.rs`) | 80% |
 | delete | `src/tests.rs`: `the_highway_rolls_climbs_and_drops` | 30 | The highway spans more than 500 px. | `oracle_every_highway_loop_is_ridden_exactly_once_holding_up` (`tests/speedway_oracles.rs`) | 78% |
 | join | `src/rules.rs`: `sanics_tuning_is_its_pack_file` | 50 | The file is compiled two times and compared, then RON text is replaced and read back. | **[P]** | 78% |

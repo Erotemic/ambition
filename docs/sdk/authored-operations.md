@@ -37,6 +37,20 @@ seat one body on another, as an Interact press boards a mount; the mount's class
 - `<rider>` (Name): the character, or bound body, that rides
 - `<mount>` (Name): the character, or bound body, that carries it
 
+### `actor.challenge <character>`
+
+ask the named body to fight the caller
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
+
+### `actor.defeat <character>`
+
+defeat the named body without a hit
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
+
 ### `actor.defend_against <character> <target> <threshold>`
 
 fight the target's faction until ordered to stand down or provoked by another side
@@ -280,6 +294,13 @@ this resident opens the closed chest it stands at and records `flag`; the reward
 - `<who>` (Individual): the resident
 - `<flag>` (Name): the fact that says the resident has the reward
 
+### `actor.pet <character>`
+
+pet the named body with the body of the caller
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
+
 ### `actor.plane <character> <plane>`
 
 move a body into the playable plane or the backdrop plane behind it (a prize steps out of its alcove)
@@ -319,6 +340,13 @@ restore an erased placement; it is built again with its room
 
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<placement>` (Name): the authored placement id
+
+### `actor.restore_brain <character>`
+
+end provocation and restore the normal brain
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
 
 ### `actor.retire <character>`
 
@@ -425,6 +453,14 @@ each named body throws what its hand holds on an arc that lands at a named place
 - `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
 - `<place>` (Name): a name in the body's room: a sign, a placement, a prop or a zone
 
+### `actor.transform <character> <form>`
+
+change the form of one body
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
+- `<form>` (Name): the character id of the new form
+
 ### `actor.travel_to <character> <room> <place> <brain> <fact>`
 
 send each body of a character in the asking room on a journey to a named place in a room, which can be another room: it walks and crosses rooms with its own movement, goes on while its room is not live, and its arrival writes the fact (`-` for none)
@@ -447,6 +483,14 @@ walk to a ring and wait for a link to the destination room before crossing
 - `<brain>` (Name): the brain preset the body walks with (`keeps_to_its_tasks` walks)
 - `<fact>` (Name): the world flag the arrival sets, or `-` for none
 - `<zone>` (Name): a loading zone of the body's room (an edge or a door)
+
+### `actor.use_brain <character> <brain>`
+
+assign a brain preset to one body
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
+- `<brain>` (Name): the brain preset the body walks with (`keeps_to_its_tasks` walks)
 
 ### `actor.walk_players_to <place> <speed>`
 
@@ -672,6 +716,36 @@ start the next scene at the table
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<gathering>` (Name): the name of the gathering
 
+### `item.buy <item> <price>`
+
+buy one item
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<item>` (Name): an item name or alias
+- `<price>` (Number): a whole number of coins
+
+### `item.give <item> <count>`
+
+give items to the caller
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<item>` (Name): an item name or alias
+- `<count>` (Number): how many items to grant
+
+### `item.sell <item> <price>`
+
+sell one item
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<item>` (Name): an item name or alias
+- `<price>` (Number): a whole number of coins
+
+### `item.sell_valuables `
+
+sell all valuables at their catalog prices
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+
 ### `law.jail <law> <who>`
 
 take the offender to the cell
@@ -728,6 +802,13 @@ move a two-state room to its next state: balanced, corrupt, pure
 - answers: later; cancel: stopped while it waits for its consumer, which checks the ticket; the queued request holds nothing
 - `flags_written` (Applied): the flags are written to the save
 - `<room>` (Name): the id of the room whose state changes
+
+### `music.play <program>`
+
+request a track or a cue state in the room of the caller
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<program>` (Name): a track, cue:id:state, or an empty name to release the request
 
 ### `office.pass <office>`
 
@@ -929,7 +1010,13 @@ give the cars of a train another form, a row of their sheet; they are no footing
 
 ### `world.checkpoint `
 
-request a checkpoint at the lowest occupied seat in this room or the primary seat for a world command
+request a checkpoint for the caller, the lowest seat in this room, or the primary seat
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+
+### `world.defeat_players `
+
+defeat each participant in the asking room
 
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 
@@ -1689,8 +1776,8 @@ true while the named world value is the given text, whole number or truth
 
 ### `world.weather <climate> <state>`
 
-true while the climate has the named weather. Use `world.set_region weather_<climate> <clear|drizzle|rain|storm|after|drizzle_in|storm_in|storm_intro>` to hold it. Use `free` to release it
+true while the climate has the named weather. Use `world.set_region weather_<climate> <clear|drizzle|rain|storm|dust|after|drizzle_in|storm_in|storm_intro>` to hold it. Use `free` to release it
 
 - `<climate>` (Name): the climate, as the game's `weather` table names it, such as `hobford`
-- `<state>` (Name): the weather: dry, rain (a storm is rain too) or storm
+- `<state>` (Name): the weather: dry, rain, storm or dust (a storm also gives rain)
 

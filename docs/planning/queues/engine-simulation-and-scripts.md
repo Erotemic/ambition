@@ -1,6 +1,6 @@
 # Agent 5: engine, simulation, scripts and release
 
-**In hand:** agent 3 generated character tests, items 1 and 2 (no map file).
+**In hand:** agent 3 generated character tests and item 2 (no map file).
 
 **Result:** a save opens where it was made, an author can direct a scene from
 scripts, and a friend can get a build.
@@ -16,10 +16,6 @@ Sizes: S is hours, M is a day, L is more than a day.
 
 ## Saves and faults
 
-1. **Open a session in the room that its save names** (P1, M; Jon 2026-12-25). A
-   launch with a save shows the hub, runs it, then changes room. First hold the
-   cover until the saved room is ready (S). Then build that room first. See
-   [room loading](../engine/room-transition-loading.md).
 2. **Payments and fines** (P2, S to M each): a rewind gives back a fine that never
    expires; two seats can buy the last item of a panel; two equal reports become one.
    See [triage](../triage/README.md).

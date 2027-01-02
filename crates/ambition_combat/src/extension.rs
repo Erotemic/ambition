@@ -193,6 +193,10 @@ fn prepare_strike(
     }
     let (anchor, half_extent, shape) = if matches!(h.at, Where::World(_)) {
         (HitboxAnchor::World { center }, half, radius.map(|radius| ae::VolumeShape::Circle { radius }))
+    } else if let (Where::Ahead([x, y]), Shape::Box(_) | Shape::Circle(_)) = (&h.at, &h.shape) {
+        // An attack in body axes turns with the material, even in unchanged gravity.
+        let local_offset = ae::Vec2::new(x * facing, *y);
+        (HitboxAnchor::FollowOwner { local_offset }, half, radius.map(|radius| ae::VolumeShape::Circle { radius }))
     } else {
         let kin = kin.ok_or("a relative strike needs a body")?;
         let (offset, size, shape) = canonical_strike_shape(kin, center, half, radius)

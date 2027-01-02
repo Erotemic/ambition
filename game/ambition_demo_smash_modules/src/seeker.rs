@@ -45,7 +45,7 @@ record! {
     /// Where it is going. Its length is the move's speed.
     2 velocity: [f32; 2],
     /// The simulation identity of the locked foe.
-    3 target: Option<String>,
+    3 target: Option<String> [max 1024],
     /// Seconds to the next trail mark.
     4 trail_in_s: f32,
 }

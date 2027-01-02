@@ -33,6 +33,16 @@ the armor took, gives nothing. ⛔ Do not use `damage > 0` as the connect rule.
 - `connected_hit` reads the accepted result. `landed_hit` is the earlier overlap fact.
   Overlap, first-contact staleness and on-hit effects stay separate from reception.
 
+## One contact point
+
+`HitEvent::contact_point` gives the point where a hit touches its recipient: the sampled
+contact when the query has one, else `overlap_contact` of the two boxes. Each receiver takes
+it once, before the hit moves the body. The guard, the recoil (`BodyCombat::struck_height`),
+the spark and the sound use that point. The on-hit effects of a move use the same rule
+through `LandedBodyHit::contact`. ⛔ Do not use the center of the strike volume, the camera
+or the drawn sprite: a high recoil then plays with a low spark. The defeat effect belongs to
+the body, and plays at its middle.
+
 ## Origin of a strike
 
 A body strike is made with `StrikeOrigin::Move(use)` or `Independent`. A contact marks only

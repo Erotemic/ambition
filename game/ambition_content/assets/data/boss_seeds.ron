@@ -345,6 +345,7 @@
             "car_charge", // A NEW CAR!: wall to wall at full speed; it brakes at the far wall (the punish)
             "car_portal_jump", // A NEW CAR!: into a portal ahead, out of one in the air at the other wall, high or low
             "car_spring_charge", // A NEW CAR!, enraged: a charge that springs over you and lands spinning out
+            "dive_lane", // Tad Large: his jets run up, then he flies the lane through you
             "slug_rush", // the Great Puppy Slug: it bunches up, then slides along the floor with its chin on it
             "reaper_transpose", // the Gram Reaper: it dissolves and re-forms past you, on your far side
         ],

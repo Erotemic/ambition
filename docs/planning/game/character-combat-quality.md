@@ -220,11 +220,3 @@ These are directions, not commitments.
 4. Do not add a test that fixes art, a number of attacks, a time or a win rate.
 
 A character that flees or stays passive by design is complete without an attack.
-
-## Open
-
-- **Attacks with no pose (P2).** These strike while they stand still: the Curator, Lucy,
-  Genghis Can and Can't, the Pulse Voyager captain, the General, Straw Man, Steel Man, the
-  Architect, the Vault Keeper, the Merchant Prototype and the President's portrait. Draw one
-  attack row for each, and name it with `attack_clip`. Do the Curator, Lucy and Genghis Can
-  first, because they stand on story routes.

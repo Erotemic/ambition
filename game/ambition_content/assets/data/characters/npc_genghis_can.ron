@@ -9,6 +9,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            attack_clip: Some("point"),
             tags: ["story", "warlord", "nomad_parody", "paired_character"],
         barks: (
             idle: ["Yes. Next question.", "The horizon is a to-do list."],

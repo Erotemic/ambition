@@ -69,4 +69,8 @@ Sizes: S is hours, M is a day, L is more than a day.
 
 ## Requests
 
-None.
+- **Four red tests in `content_it`** (from agent 3, 2027-01-01; not caused by combat work).
+  Three are in `dialogue_lint`: `a_sell_lines_guard_and_its_sale_name_the_same_item` and
+  `a_shop_lines_three_prices_agree` find too few shop lines, because the shops are panels
+  now; `no_shipped_gate_reads_an_unanswered_question_as_no` names gates that ask `not
+  condition(..)`. The other is `puppy_slug_forced_seat::a_body_that_cannot_jump_is_not_given_a_jump_by_the_stage`.

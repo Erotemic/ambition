@@ -11,6 +11,7 @@
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
+            attack_clip: Some("key_swing"),
             tags: ["hub", "guide"],
         barks: (
             on_hit: ["Hands off the vault staff.", "I count every scratch.", "That debt has interest."],

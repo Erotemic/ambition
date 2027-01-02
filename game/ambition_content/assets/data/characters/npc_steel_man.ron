@@ -14,6 +14,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            attack_clip: Some("punch"),
             attack_vfx: Some("servo_strike_fx"),
             tags: ["philosophy", "construct", "peaceful"],
             barks: (

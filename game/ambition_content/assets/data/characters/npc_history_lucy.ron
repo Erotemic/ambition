@@ -12,6 +12,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            attack_clip: Some("knock"),
             tags: ["townsfolk", "history", "cradle", "peaceful"],
             barks: (
                 idle: ["*she looks at the stone in her hand, then at you, then at the stone*", "*she stands up very straight, to show you she can*", "Hm?"],

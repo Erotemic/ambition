@@ -352,21 +352,25 @@
                 frame_count: 7,
                 duration_secs: 0.082,
                 source: Some("floor_slam"),
+                contact_frame: Some(3),
             )),
             (SideSweep, (
                 frame_count: 7,
                 duration_secs: 0.072,
                 source: Some("side_sweep"),
+                contact_frame: Some(3),
             )),
             (SpikeHalo, (
                 frame_count: 8,
                 duration_secs: 0.092,
                 source: Some("spike_halo"),
+                contact_frame: Some(4),
             )),
             (DashEcho, (
                 frame_count: 7,
                 duration_secs: 0.062,
                 source: Some("dash_echo"),
+                contact_frame: Some(2),
             )),
             (Hit, (
                 frame_count: 5,
@@ -404,21 +408,25 @@
                 frame_count: 7,
                 duration_secs: 0.082,
                 source: Some("floor_slam"),
+                contact_frame: Some(3),
             )),
             (SideSweep, (
                 frame_count: 7,
                 duration_secs: 0.072,
                 source: Some("side_sweep"),
+                contact_frame: Some(3),
             )),
             (SpikeHalo, (
                 frame_count: 8,
                 duration_secs: 0.092,
                 source: Some("spike_halo"),
+                contact_frame: Some(4),
             )),
             (DashEcho, (
                 frame_count: 7,
                 duration_secs: 0.062,
                 source: Some("dash_echo"),
+                contact_frame: Some(2),
             )),
             (Hit, (
                 frame_count: 5,
@@ -452,21 +460,25 @@
                 frame_count: 7,
                 duration_secs: 0.082,
                 source: Some("floor_slam"),
+                contact_frame: Some(3),
             )),
             (SideSweep, (
                 frame_count: 7,
                 duration_secs: 0.072,
                 source: Some("side_sweep"),
+                contact_frame: Some(3),
             )),
             (SpikeHalo, (
                 frame_count: 8,
                 duration_secs: 0.092,
                 source: Some("spike_halo"),
+                contact_frame: Some(4),
             )),
             (DashEcho, (
                 frame_count: 7,
                 duration_secs: 0.062,
                 source: Some("dash_echo"),
+                contact_frame: Some(2),
             )),
             (Hit, (
                 frame_count: 5,

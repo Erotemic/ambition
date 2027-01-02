@@ -126,10 +126,3 @@ Zorlack 65536 throws a star as wide as an arm (`oni_windmill`, `zorlack_windmill
 it for 0.66 s and throws it low. It goes out 230 px and comes back to his hand 1.40 s later.
 It can hit one time each way, for 2. He is rooted until he has it. The player jumps over it
 each way, or jumps it one time and goes at him. Closer than the star, he uses the cleaver.
-
-## Open
-
-- **Void stars have a swipe that they do not show (P2).** `npc_void_star` has
-  `striker_swipe`, and its sheet has no row for it. Remove the swipe, or draw a flare.
-- The rest of the missing attack poses are in
-  [character combat quality](character-combat-quality.md#open).

@@ -52,6 +52,11 @@ pub struct AnimRow {
     /// One clip includes the windup, impact and recovery.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub through_strike: bool,
+    /// The frame on which the blow lands. The windup plays the frames before
+    /// it and holds the last of them, and the strike starts on it. Without
+    /// one, the windup plays the whole blow, stands, and strikes again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contact_frame: Option<usize>,
 }
 
 /// Frame layout for a boss sheet. Like `character_sprites::CharacterSheetSpec`,
@@ -166,7 +171,7 @@ impl BossSheetSpec {
                     frame_count: 1,
                     duration_secs: 1.0,
                     source: None,
-                    retimed: false, through_strike: false,
+                    retimed: false, through_strike: false, contact_frame: None,
                 },
             )],
             collision_scale: 1.0,
@@ -193,7 +198,7 @@ fn fixture_sheet() -> BossSheetSpec {
                     frame_count: 4,
                     duration_secs: 0.12,
                     source: None,
-                    retimed: false, through_strike: false,
+                    retimed: false, through_strike: false, contact_frame: None,
                 },
             ),
             (
@@ -202,7 +207,7 @@ fn fixture_sheet() -> BossSheetSpec {
                     frame_count: 5,
                     duration_secs: 0.09,
                     source: None,
-                    retimed: false, through_strike: false,
+                    retimed: false, through_strike: false, contact_frame: None,
                 },
             ),
         ],
@@ -966,9 +971,10 @@ impl BossAnimFrame {
             self.drive_phase = drive_phase;
             return;
         }
+        let told = self.current == anim && self.drive_phase == BossAnimDrivePhase::Windup;
         self.current = anim;
         self.drive_phase = drive_phase;
-        self.frame = 0;
+        self.frame = self.spec.row(anim).contact_frame.filter(|_| told && drive_phase == BossAnimDrivePhase::Active).unwrap_or(0);
         self.elapsed = 0.0;
         self.clip_held = false;
     }
@@ -994,12 +1000,17 @@ impl BossAnimFrame {
         if self.clip_held {
             return self.frame;
         }
+        // A windup that knows its contact ends on the frame before it.
+        let frames = row
+            .contact_frame
+            .filter(|_| self.drive_phase == BossAnimDrivePhase::Windup)
+            .map_or(row.frame_count, |contact| contact.clamp(1, row.frame_count));
         self.elapsed += dt;
         while self.elapsed >= row.duration_secs {
             self.elapsed -= row.duration_secs;
-            if self.frame + 1 >= row.frame_count {
-                if non_looping(self.current) {
-                    self.frame = row.frame_count - 1;
+            if self.frame + 1 >= frames {
+                if non_looping(self.current) || frames < row.frame_count {
+                    self.frame = frames - 1;
                     self.clip_held = true;
                     break;
                 } else {
@@ -1163,7 +1174,7 @@ mod row_binding_tests {
     use super::*;
 
     fn row(anim: BossAnim, frame_count: usize, source: Option<&str>) -> (BossAnim, AnimRow) {
-        (anim, AnimRow { frame_count, duration_secs: 0.1, source: source.map(str::to_owned), retimed: false, through_strike: false })
+        (anim, AnimRow { frame_count, duration_secs: 0.1, source: source.map(str::to_owned), retimed: false, through_strike: false, contact_frame: None })
     }
 
     /// A published record whose rows are `names`, in that order, seven framed

@@ -315,22 +315,35 @@ Dragon: I live here. The village is over my head and the rock is under my feet. 
 
 title: fantasy_slatewater_miner
 ---
-<<present_speaker "kobold_miner">>
-Miner: We cut slate above the waterline. The old haul road goes through the adit and under the spillway.
-Miner: Something has been hunting from the adit roof. Take the lantern if you go down.
+Chert: We cut slate above the waterline. The old haul road goes through the adit and under the spillway.
+-> Is the adit safe?
+    Chert: Something's been hunting from the roof of it. Take a lantern, and look up before you look down.
+-> What's the slate for?
+    Chert: Roofs. Nearly all the roofs you've ever seen. I go to Brackenford once a year and I look at them.
+-> Do you sleep out here?
+    Chert: In the bunkhouse, by the stove. Gneiss gets the warm side. She built the stove.
+-> ‹go›
 ===
 
 title: fantasy_slatewater_merchant
 ---
-<<present_speaker "kobold_merchant">>
-Merchant: Brackenford sends flour and brings back slate. The wyvern has the road to itself most afternoons.
+Mica: Brackenford sends flour and brings back slate. The wyvern has the road to itself most afternoons, so I sell in the mornings.
+-> What have you got?
+    Mica: What came up on the cart. I don't choose it, I only love it.
+    <<command "panel.open" "@initiator" "slatewater_stall">>
+-> Who buys here?
+    Mica: Chert buys rope. Gneiss buys it back off him and makes something. I've sold the same rope four times.
+-> ‹go›
 ===
 
 title: fantasy_slatewater_inventor
 ---
-<<present_speaker "kobold_inventor">>
-Toolmaker: I moved the reservoir walk above the water after the spring flood. Both stairs still lead out.
-Toolmaker: If you find the sluice keeper's chest, leave the lid open. The wood needs to dry.
+Gneiss: I moved the reservoir walk above the water after the spring flood. Both stairs still lead out.
+-> What are you working on?
+    Gneiss: A barrow with a wheel at each end. You don't have to turn it round. You do have to agree with it.
+-> Is there anything down there?
+    Gneiss: The sluice keeper's chest. If you find it, leave the lid open. The wood needs to dry.
+-> ‹go›
 ===
 
 title: fantasy_reed_ferry_keeper
@@ -406,4 +419,63 @@ A whistle rattles in time with the snoring. The gate is wide open.
         <<command "law.serve" "brackenford_watch" "@initiator">>
     -> Get up.
 <<endif>>
+===
+
+title: sedgemoot_marsha_fenn
+---
+Marsha Fenn: Come along the boards, not the bank. The bank's only resting.
+-> What do you make?
+    Marsha Fenn: Roofs, mostly. Hats, if the roof goes wrong.
+-> Is it always this wet?
+    Marsha Fenn: It was a dry village once. Then it rained, in my grandmother's time.
+-> Who lives here?
+    Marsha Fenn: Me and Pete, and Sedge, and Skerry, and whoever's stuck. We eat at one table. It's less washing up.
+-> ‹go›
+===
+
+title: sedgemoot_pete_bogge
+---
+Pete Bogge: You'll want a boat. You won't want that boat.
+-> What's wrong with it?
+    Pete Bogge: It's a very good boat for somebody going down.
+-> What's under the steps?
+    Pete Bogge: The weir. The road was built on it, and then the water was built on the road.
+    <<if verdict("encounter.cleared", "fantasy_weir_drake") == "satisfied">>
+        Pete Bogge: It's running clear this morning. Did you have a word with it?
+    <<else>>
+        Pete Bogge: There's a drake asleep in the far end. It's why we've got no cellar.
+    <<endif>>
+-> Have you always lived here?
+    Pete Bogge: I went to Brackenford once. It didn't move at all. I couldn't sleep.
+-> ‹go›
+===
+
+title: sedgemoot_sedge
+---
+Sedge: Shh. It's about to say something.
+-> The water?
+    Sedge: Pete's boat. It creaks before the weather does.
+-> What do you do here?
+    Sedge: I catch the babies and I watch the river. Both come when they like, and it's no use shouting.
+-> Is there another way to the ferry?
+    <<if verdict("world.switch_on", "fantasy_weir_grate_lever") == "satisfied">>
+        Sedge: There is now. I heard the grate go up. My teacups heard it too.
+    <<else>>
+        Sedge: Under, through the weir. The grate's been down since before I had teeth. It only opens from our side.
+    <<endif>>
+-> ‹go›
+===
+
+title: sedgemoot_skerry
+---
+Skerry: Post, or eels? I can do both, but don't put them in the same pocket.
+-> You live at Sedgemoot?
+    Skerry: And I work here. It's twenty minutes by the road.
+    -> Can't you fly it?
+        Skerry: I can fly it in two. Then I'm at work.
+-> Who writes to Sedgemoot?
+    Skerry: The quarry, about slate. We write back about water. Nobody's ever run out.
+-> Have you been up to the roost?
+    Skerry: I've delivered there. It doesn't tip.
+-> ‹go›
 ===

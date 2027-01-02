@@ -1,0 +1,19 @@
+(
+    characters: {
+        "npc_springtime_brow": (
+            display_name: "Dewey Brow",
+            // A captain who drips, and is not damp.
+            manifest: "sprites/full/springtime_brow_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(186.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "springtime", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Brisk out.", "Nobody is warm. I am merely splendid."],
+            ),
+        ),
+    },
+)

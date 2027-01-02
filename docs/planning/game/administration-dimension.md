@@ -1,6 +1,6 @@
 # The Administration dimension: the Gate Authority's capital
 
-**State:** LIVE. Ten rooms, their residents, the gate and the guards are in the
+**State:** LIVE. Sixteen rooms, their residents, the gate and the guards are in the
 game. [Guards and jail](guards-and-jail.md) owns the law of the place.
 
 The name is **Administration** (Jon, 2027-01-01). "Central Hub" is the name of the
@@ -105,6 +105,14 @@ streets. The generator is `generators/goodhart/make_specs.py`, and the art is
 - **Ma Scutes' rooms** (`goodhart_rooms`), where the people of the street sleep.
 - **The tank kitchen** (`goodhart_kitchen`): chairs in four sizes, and algae.
 - **The old gatehouse** (`goodhart_gatehouse`): the first crossing, and its keeper.
+- **The terraces** (`goodhart_terraces`), up the hill from the old street: two houses, the
+  records facility and the prison. One house is open (`goodhart_terrace_home`).
+- **The records facility** (`goodhart_records`): shelves, a sorter and a computer, and
+  tubes that go through the wall.
+- **The prison** (`goodhart_prison`): three cells and a visiting table.
+- **Low Tail Street** (`goodhart_under_port`): the street that the port was put on. From
+  the door under the port to the shore.
+- **The western shore** (`goodhart_shore`): rocks, two huts and two deck chairs. No tide.
 
 The capital is safe until a visitor strikes a guard or resists arrest.
 
@@ -127,14 +135,15 @@ The capital is safe until a visitor strikes a guard or resists arrest.
 | `npc_goodhart_mrs_tureen` | Mrs. Tureen | Goodhart, the market | Dumplings from eleven dimensions. |
 | `npc_goodhart_vatt` | Vatt | the tank kitchen | Grows the city's food, and makes it taste of something. |
 | `npc_goodhart_croke` | Deacon Croke | the old gatehouse | Keeps the room that the first travellers waited in. |
+| `npc_goodhart_paige_turner`, `npc_goodhart_newt_matic` | Paige Turner, Newt Matic | the records facility | She files; he sends the tubes. |
+| `npc_goodhart_gerry_mander` | Gerry Mander | the terraces | |
+| `npc_goodhart_len_ient`, `npc_goodhart_robin_banks` | Len Ient, Robin Banks | the prison | The warden, and the prisoner. |
+| `npc_goodhart_dora_jarr` | Dora Jarr | Low Tail Street | |
+| `npc_goodhart_cliff_edge` | Cliff Edge | the shore | |
 | GA cadet, heavy trooper, diagnostic operator | | the tower: barracks, armoury, signals | Garrison staff beside the tower's own soldiers. |
 
 ## Open
 
-- **More of Goodhart.** The old street is built. The stories also need homes, the
-  records facility, the prison and a short rocky shore.
-  - The dimension is not a planet. Floating platforms and streets at independent
-    heights are correct here.
 - The Authority's own offices: the Gatekeepers' hall, the Bureau of Addresses, and
   Alice and Bob's desk at the Cartographers' Office.
 - The look of the concept art: bridges of commuters, the monorail, the islands and

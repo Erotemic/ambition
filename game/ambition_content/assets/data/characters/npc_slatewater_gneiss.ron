@@ -1,0 +1,19 @@
+(
+    characters: {
+        // Mends the tools, and moved the reservoir walk.
+        "npc_slatewater_gneiss": (
+            display_name: "Gneiss",
+            manifest: "sprites/full/kobold_inventor_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(43.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["fantasy", "kobold", "draconic", "humanoid", "townsfolk", "peaceful"],
+            cast: (importance: Background, roles: {"service": ["mechanic"]}),
+            max_health: Some(3),
+            barks: (idle: ["It held! Nearly all of it held."]),
+        ),
+    },
+)

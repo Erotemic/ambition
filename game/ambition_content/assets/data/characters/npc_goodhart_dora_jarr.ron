@@ -1,0 +1,20 @@
+(
+    characters: {
+        // She comes each day to the front door of her old house, sweeps its step, and takes in the post.
+        "npc_goodhart_dora_jarr": (
+            display_name: "Dora Jarr",
+            manifest: "sprites/full/goodhart_dora_jarr_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(152.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "authority", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Wipe your feet.", "That's the nine-fifteen. You get used to it."],
+            ),
+        ),
+    },
+)

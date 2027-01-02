@@ -1,0 +1,20 @@
+(
+    characters: {
+        // He keeps the tubes. He can tell from the sound what floor a paper is on.
+        "npc_goodhart_newt_matic": (
+            display_name: "Newt Matic",
+            manifest: "sprites/full/goodhart_newt_matic_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(174.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "authority", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Hear that? Third floor.", "Mind your sleeves."],
+            ),
+        ),
+    },
+)

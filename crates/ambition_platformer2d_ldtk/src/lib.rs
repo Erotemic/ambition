@@ -313,11 +313,6 @@ impl LdtkProject {
                             }
                         }
                     }
-                    "DebugLabel" if field_string(entity, "text").is_none() => {
-                        report
-                            .errors
-                            .push(format!("DebugLabel {} requires text field", entity.iid));
-                    }
                     _ => {}
                 }
                 // Validate Surface-shaped entities by parsing into `LdtkSurfaceSpec` and

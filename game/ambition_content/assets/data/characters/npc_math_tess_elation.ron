@@ -1,0 +1,20 @@
+(
+    characters: {
+        // The bookstall on the Tessellation Commons. She sells maps that fit together.
+        "npc_math_tess_elation": (
+            display_name: "Tess Elation",
+            manifest: "sprites/full/math_tess_elation_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(166.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "math", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["No gaps. I've looked.", "Mind the hexagons."],
+            ),
+        ),
+    },
+)

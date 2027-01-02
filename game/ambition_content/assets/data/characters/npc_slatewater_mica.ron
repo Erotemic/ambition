@@ -1,0 +1,19 @@
+(
+    characters: {
+        // Keeps the stall of the quarry.
+        "npc_slatewater_mica": (
+            display_name: "Mica",
+            manifest: "sprites/full/kobold_merchant_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(42.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["fantasy", "kobold", "draconic", "humanoid", "townsfolk", "peaceful"],
+            cast: (importance: Background, roles: {"service": ["shopkeeper"]}),
+            max_health: Some(3),
+            barks: (idle: ["Slate, rope, and one good lantern."]),
+        ),
+    },
+)

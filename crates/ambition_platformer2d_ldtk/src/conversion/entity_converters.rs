@@ -1392,12 +1392,13 @@ pub(super) fn convert_boss_spawn(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission
     Ok(emission)
 }
 
+/// A label with no text is a mark: a place that a routine or a script names.
 pub(super) fn convert_debug_label(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, String> {
     let (entity, name, min, size) = ctx.parts();
     let pos = min + size * 0.5;
     let aabb = ae::Aabb::new(pos, ae::Vec2::splat(1.0));
     let label = ambition_platformer2d_world::debug_label::DebugLabel::new(
-        field_string(entity, "text").unwrap_or_else(|| entity.identifier.clone()),
+        field_string(entity, "text").unwrap_or_default(),
         pos,
         parse_debug_label_kind(
             &field_string(entity, "category").unwrap_or_else(|| "Custom".to_string()),

@@ -1,0 +1,20 @@
+(
+    characters: {
+        // The warder at the desk. He is proud of a quiet house, and he learns every name.
+        "npc_goodhart_len_ient": (
+            display_name: "Len Ient",
+            manifest: "sprites/full/goodhart_len_ient_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(186.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "authority", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Sign in, love. Sign out, too.", "No running. It makes people think things."],
+            ),
+        ),
+    },
+)

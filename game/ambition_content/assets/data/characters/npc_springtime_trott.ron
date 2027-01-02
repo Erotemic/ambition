@@ -1,0 +1,19 @@
+(
+    characters: {
+        "npc_springtime_trott": (
+            display_name: "Will Trott",
+            // He ran to the bakery. He is in the city until the check finds him damp.
+            manifest: "sprites/full/springtime_trott_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(173.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "springtime", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["It shuts at nine.", "I only ran the last bit."],
+            ),
+        ),
+    },
+)

@@ -85,11 +85,11 @@ dialogue in the map. People that a scene brings in are not counted.
 | [Art](art-country.md#open) | 38, with the museum 48 | 22 | pigments, two fights, tours | No people in the new towns |
 | [Business](business-dimension.md#next) | 21 | 35 | two fights, 19 chests | No tall place. One track |
 | [Automaton](automaton-dimension.md#open) | 9 | 10 | the PCA, Overflow | No settlement |
-| [Magical](#the-woods-of-magical) | 17 | 25 | 24 enemies, arches | No goal and no woods |
-| [Noodle](noodle-dimension.md#open) | 16 | 10 | the temple, the cook contest | Few villagers |
+| [Magical](#the-woods-of-magical) | 17 | 25 | 24 enemies, arches, one quest | |
+| [Noodle](noodle-dimension.md) | 16 | 10 | the temple, the cook contest | |
 | Pirates and Ninjas | 27, with the voyage 30 | 45 | the voyage, raids, three quests | No country inland |
 | [Dinosaur](#the-primeval-trail-the-fifth) | 16 | 7 | 69 enemies, the T-Rex, arches | No town |
-| [Evil](#the-capital-of-evil) | 30 | 27 | Castle Godwin, Springtime | No capital |
+| [Evil](#the-capital-of-evil) | 30 | 27 | Castle Godwin, Springtime | One way into the capital |
 | [Unfinished](unfinished-dimension.md#open) | 6 | 16 | one quest | Its idea is not in play |
 | [Boss](final-boss.md) | 3 | 4 | the final boss | None |
 
@@ -138,14 +138,8 @@ The Development worlds are not in this table. They have low priority
 
 ### The capital of Evil
 
-Not built. The castle and a hamlet stand for the whole regime now. The stories have the
-capital apart from the castle.
-
-- First slice: a gate road or a station, one avenue, and the front and hall of a great
-  gallery.
-- Join it to the surface row by a side exit, and give it a second way in under the
-  ground.
-- Put ordinary residents there, with homes and hours. Satirize the institutions.
+[Springtime](springtime.md), west of Lower Godwin: an avenue, gardens, a gallery, an academy and a
+ministry. Its second way in, under the ground, is not built: the catacombs could reach the Flower Works.
 
 ## The Pirate Port (the third)
 
@@ -208,11 +202,17 @@ an ordinary town where every resident is a different size.
 
 ## The woods of Magical
 
-Not built. From the gate garden the player can go left to the pond only. Maintainer
-direction: left and down goes into woods that run under the pond.
+```
+ [Lily Pad Dell] ==== [Gate Garden]
+      | root               | hatch
+ [Under the Pond] == [the Low Wood] == [Starless Hollow]
+      '== [the Old Oak] ---' root
+```
 
-- First slice: two or three rooms from the garden's west side, under the dell, with a
-  second way up to the pond. Put the first quest of the dimension there.
+Three rooms under the garden and the dell (`generators/magical/woods.py`). The first quest
+of the dimension is here: `fallen_stars`. Three stars fell in the pond and went on falling.
+Fred asks for them, and each star that wakes goes up to a lily pad.
+
 - The trees block out the sky, so the woods can lie under other areas and not be a cave.
 - No toadstools or mushrooms in Magical: not in art, decor, names, signs or talk (Jon,
   2026-12-22). A dome on a thin stalk reads as one.
@@ -296,12 +296,10 @@ python3 game/ambition_map_assets/ambition_content/generators/math_town/make_spec
 
 ### The country east of Math Town
 
-Five rooms have no person, enemy or chest: Tessellation Commons, the Counting Gardens, the
-two Takagi rooms and Cantor Gorge. The gorge has no exit to the east, so the walk ends in
-nothing.
+Tessellation Commons, the Counting Gardens, the two Takagi rooms and Cantor Gorge have a
+resident or an enemy and a find each. The two tops of the Cantor knot are the reward of the
+climb. The gorge has no exit to the east.
 
-- First slice: two residents and one thing to find in each of these rooms, and a reward
-  at the Cantor knot.
 - Then the Cantor Archipelago, from a low bank east of the gorge. Use the lower islands
   for the main crossing.
 - Later: the Affine Highlands east of the islands, and the Recursive Caverns under the

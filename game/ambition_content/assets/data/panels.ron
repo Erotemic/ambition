@@ -29,4 +29,15 @@
             ( key: "healthplate", text: "A health plate", detail: "You'll take a knock better. Three fit before you clank.", trade: ( pay_coins: 40, grants: { "healthplate": 1 } ) ),
         ],
     ),
+    // The stall of Slatewater Quarry (fantasy.yarn, `fantasy_slatewater_merchant`).
+    "slatewater_stall": (
+        title: "The quarry stall",
+        purse: true,
+        portrait: "npc_slatewater_mica",
+        rows: [
+            ( key: "healthcell", text: "A health cell", detail: "Came up on the Brackenford cart. Still sealed.", trade: ( pay_coins: 8, grants: { "healthcell": 1 } ) ),
+            ( key: "bomb", text: "A blasting charge", detail: "For slate. Light it, then be somewhere else.", trade: ( pay_coins: 6, grants: { "bomb": 1 } ) ),
+            ( key: "lantern", text: "A quarry lantern", detail: "You'll want it below.", when: "not inventory.holds lantern", trade: ( pay_coins: 15, grants: { "lantern": 1 } ) ),
+        ],
+    ),
 }

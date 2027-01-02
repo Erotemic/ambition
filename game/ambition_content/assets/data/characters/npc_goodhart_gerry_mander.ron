@@ -1,0 +1,20 @@
+(
+    characters: {
+        // He draws the edges of the neighbourhoods, and he has won the best-kept street nine times.
+        "npc_goodhart_gerry_mander": (
+            display_name: "Gerry Mander",
+            manifest: "sprites/full/goodhart_gerry_mander_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(176.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "authority", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Mind the line. I've just moved it.", "Lovely street. All of it mine, since noon."],
+            ),
+        ),
+    },
+)

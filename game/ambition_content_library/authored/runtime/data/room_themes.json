@@ -2751,6 +2751,16 @@
         "foreground": "none"
       }
     },
+    "goodhart_western_shore": {
+      "base": "authority",
+      "layers": {
+        "sky": "aquatic_tidal_day",
+        "far_backplate": "aquatic_estuary_flats",
+        "near_background": "aquatic_tidepool_rocks",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
     "art_country_capital": {
       "base": "art",
       "layers": {

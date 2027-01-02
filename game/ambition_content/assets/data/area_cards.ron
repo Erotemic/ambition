@@ -44,6 +44,7 @@
     (name: "The Barrows", subtitle: "The old burial road", tint: (130, 104, 80), rooms: ["intro_fell", "intro_moor", "intro_barrow", "intro_barrow_*"]),
     (name: "The High Road", subtitle: "Over the workshop ridge", tint: (201, 180, 119), rooms: ["fantasy_mountain_*"]),
     (name: "Brackenford", subtitle: "Beyond the divide", tint: (91, 165, 131), rooms: ["fantasy_brackenford", "fantasy_old_watch", "fantasy_dragon_cave"]),
+    (name: "Sedgemoot", subtitle: "West of the ferry", tint: (112, 160, 140), rooms: ["fantasy_sedgemoot", "sedgemoot_longhouse", "fantasy_drowned_weir", "fantasy_weir_hold"]),
     (name: "The Drain Market", subtitle: "Under the gate stack", tint: (81, 116, 123), rooms: ["drain_alley", "under_town_pipes"]),
     (name: "The Gate Stack", tint: (98, 126, 185), rooms: ["gate_stack_lower", "combat_calibration_lab", "first_system_boss"]),
 
@@ -53,7 +54,7 @@
 
     // ---- the Noodle dimension ----
     (name: "The Noodly Temple", subtitle: "The Noodle Dimension", tint: (235, 188, 85), rooms: ["noodly_*"]),
-    (name: "Brothlehem", subtitle: "The Noodle Dimension", tint: (209, 125, 62), rooms: ["noodle_village_*"]),
+    (name: "Brothlehem", subtitle: "The Noodle Dimension", tint: (209, 125, 62), rooms: ["noodle_village_*", "noodle_pilgrims_rest"]),
     (name: "The Pilgrims' Way", subtitle: "The Noodle Dimension", tint: (142, 185, 75), rooms: ["noodle_durum_terraces", "noodle_temple_stair"]),
     (name: "Mount Fizzuvius", subtitle: "The Noodle Dimension", tint: (213, 85, 56), rooms: ["noodle_fizzy_flats", "noodle_fizzuvius_*"]),
 

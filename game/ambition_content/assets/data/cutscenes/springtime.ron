@@ -1,0 +1,43 @@
+// The scenes of Springtime, schema `cutscene_library` (see intro.ron for the beat list).
+[
+    (
+        // The perspiration check, beside a visitor who does not sweat. One man
+        // ran for bread, and one captain is wetter than he is. The scene shows the
+        // difference and says nothing of it. He leaves the world for good.
+        id: "springtime_the_check",
+        starts_in: ["evil_springtime_avenue"],
+        starts_when: Some("not world.flag_set springtime_trott_taken and actor.count_is npc_springtime_trott 1 and actor.count_is npc_springtime_brow 1 and actor.count_is npc_springtime_kerchief 1 and actor.within @scout @trott 260 and not conversation.has npc_springtime_kerchief and not conversation.has npc_springtime_trott and not conversation.has npc_springtime_brow"),
+        roles: [
+            ("scout", Character("player_robot_v3")),
+            ("check", Character("npc_springtime_kerchief")),
+            ("trott", Character("npc_springtime_trott")),
+            ("brow", Character("npc_springtime_brow")),
+        ],
+        beats: [
+            CameraTrack(roles: ["trott", "check"], seconds: 0.5),
+            Command(line: "actor.face @check @trott"),
+            Command(line: "actor.face @trott @check"),
+            Dialogue(speaker_character_id: "npc_springtime_kerchief", text: "Forehead, please."),
+            Dialogue(speaker_character_id: "npc_springtime_trott", text: "Morning. I ran a bit. The bakery shuts at nine."),
+            Dialogue(speaker_character_id: "npc_springtime_kerchief", text: "It shuts at nine for people who leave at eight."),
+            Dialogue(speaker_character_id: "npc_springtime_trott", text: "It's only the one drop."),
+            Command(line: "actor.face @brow @check"),
+            Dialogue(speaker_character_id: "npc_springtime_brow", text: "Morning, Kerchief. Nine laps. Look at me, I am a fountain."),
+            Command(line: "actor.face @check @brow"),
+            Dialogue(speaker_character_id: "npc_springtime_kerchief", text: "Captain! What a shine you've got."),
+            Dialogue(speaker_character_id: "npc_springtime_trott", text: "He's dripping on my shoes."),
+            Command(line: "actor.face @check @trott"),
+            Dialogue(speaker_character_id: "npc_springtime_kerchief", text: "That's valour. This is a public indecency. I'll have the number in a moment."),
+            Dialogue(speaker_character_id: "npc_springtime_brow", text: "Come along, son. Bring the loaf. No, leave the loaf."),
+            Dialogue(speaker_character_id: "npc_springtime_trott", text: "Will it take long? It goes hard."),
+            SetFlag(id: "springtime_trott_taken", on: true),
+            Command(line: "actor.face @trott left"),
+            Attempt(line: "actor.exit_through @trott avenue_ministry_door goes_on_its_way", seconds_at_most: 9.0),
+            Command(line: "actor.exit_through @brow avenue_ministry_door goes_on_its_way"),
+            Command(line: "actor.face @check @scout"),
+            Dialogue(speaker_character_id: "npc_springtime_kerchief", text: "Now, where were we? Oh, you're lovely and dry."),
+            CameraRelease(seconds: 0.6),
+        ],
+        seen_flag: Some("springtime_check_seen"),
+    ),
+]

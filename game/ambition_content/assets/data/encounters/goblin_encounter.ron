@@ -138,6 +138,22 @@
     ],
     // Castle Godwin of the Evil dimension (`game/ambition_map_assets/ambition_content/generators/castle_godwin/`):
     // the muster of the great hall. `make_specs.py` prints these places.
+    // The drake of the weir, under Sedgemoot in Fantasy (`generators/intro/far_west.py`). The floor is at y 416.
+    "fantasy_weir_drake": [
+        (
+            label: "wave 1 — what swims in the race",
+            mobs: [
+                (kind: "combatant", character: Some("kappa"), spawn: (620.0, 386.0), size: (54.0, 60.0), delay: 0.0),
+                (kind: "combatant", character: Some("kappa"), spawn: (880.0, 386.0), size: (54.0, 60.0), delay: 0.6),
+            ],
+        ),
+        (
+            label: "wave 2 — the drake comes up off its bed",
+            mobs: [
+                (kind: "combatant", character: Some("drake"), spawn: (900.0, 372.0), size: (120.0, 88.0), delay: 0.0),
+            ],
+        ),
+    ],
     "castle_godwin_muster": [
         (
             label: "wave 1 — the dead come in, and the guard behind them",

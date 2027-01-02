@@ -1,0 +1,20 @@
+(
+    characters: {
+        // In for what her name says. She runs the library trolley and reads the ends of the books first.
+        "npc_goodhart_robin_banks": (
+            display_name: "Robin Banks",
+            manifest: "sprites/full/goodhart_robin_banks_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(164.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "authority", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Eighteen months. Fourteen with jam.", "I've read it. They did it."],
+            ),
+        ),
+    },
+)

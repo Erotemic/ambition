@@ -1962,6 +1962,11 @@ title: capital_galwah
     <<jump research_waiting_galwah>>
 <<endif>>
 Galwah: The railway has put up the freight rates again. I thought I'd add the figures to their notice where people can see them.
+-> What's in the long case? <<if verdict("world.flag_set", "west_repaired") == "satisfied" && verdict("inventory.holds", "dash") == "not_satisfied">>
+    <<jump galwah_dash>>
+-> I've been practising. <<if verdict("world.flag_set", "galwah_taught_the_dash") == "satisfied">>
+    Galwah: I know. Rima says you went past her stall and the awning turned round to look.
+    Galwah: Jump first, then push off. The air's got nothing to trip on.
 -> Will they take your notice down?
     Galwah: Probably. I've made six. It takes less time to put one up than it takes to look offended and find a ladder.
 -> Have you been up here long?
@@ -2697,4 +2702,22 @@ Prospect: Stand here. No, here. Now look along my wing. The water tower is four 
 -> Do you ever go down?
     Prospect: On Sundays. I walk the arcade with the plan in my hand and apologise to people.
 -> ‹go›
+===
+title: galwah_dash
+---
+<<present_speaker "npc_galwah">>
+Galwah: Boosters. Two of them, off a mail robot. The railway sold it for scrap and kept the mail.
+Galwah: I've used them to put up notices. You get one good push, and then you have to touch the ground and think about it.
+-> Would they fit me?
+    Galwah: Fia measured you while you were asleep. She said I should ask you first. So: may I?
+    -> Please.
+        Galwah: Hold still. ... There. They're yours. I've got ladders.
+        <<give_item "dash" 1>>
+        <<command "world.set_flag" "galwah_taught_the_dash" true>>
+        Galwah: Lean the way you want to go, and push off. Don't look at your feet. They'll be behind you.
+        Galwah: Try it along this walk. If you land in Rima's rolls, I was never here.
+    -> Not today.
+        Galwah: They'll keep. I've nobody else with the right ankles.
+-> How do you reach the high boards without them?
+    Galwah: I ask somebody to hold the ladder. It's slower, and you meet more people.
 ===

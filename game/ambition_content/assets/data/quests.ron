@@ -331,4 +331,33 @@
             items: [],
         )),
     ),
+    // Optional: three stars in the Low Wood (`dialogue/sandbox/magical.yarn`).
+    // To wake a star before Fred asks is good also: each star sets the first flag.
+    (
+        id: "fallen_stars",
+        title: "Three Fallen Stars",
+        summary: "Three stars fell in the lily pond west of the Starlight Gate, and went on falling.",
+        steps: [
+            (
+                description: "Ask Fredrick Frog, at the lily pond, what is in the pond.",
+                condition: FlagSet("woods_stars_asked"),
+            ),
+            (
+                description: "Go down into the Low Wood. Wake the three stars that sleep there.",
+                condition: FlagSet("woods_stars_awake"),
+            ),
+            (
+                description: "Go back to Fred. The pond is brighter.",
+                condition: FlagSet("woods_stars_home"),
+            ),
+        ],
+        auto_start: true,
+        reward: Some((
+            banner: "ALL THREE HOME — Fred will sing tonight",
+            items: [
+                (item: "healthcell", count: 2),
+                (item: "manacell", count: 1),
+            ],
+        )),
+    ),
 ]

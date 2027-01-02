@@ -1,0 +1,20 @@
+(
+    characters: {
+        // The Counting Gardens. He plants one bed for each number, and weeds the ones that divide.
+        "npc_math_adam_upp": (
+            display_name: "Adam Upp",
+            manifest: "sprites/full/math_adam_upp_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(172.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "math", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["One, two, three, four. Still four.", "Don't step on the seven."],
+            ),
+        ),
+    },
+)

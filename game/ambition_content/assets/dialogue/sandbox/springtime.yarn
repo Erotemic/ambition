@@ -11,6 +11,13 @@ Dorothea Kerchief: Dry. Bone dry. Oh, you are lovely.
         Dorothea Kerchief: I decide that they're in breach, and then I look it up. It's much quicker than the other way round.
     -> It's a warm day.
         Dorothea Kerchief: It's a pleasant day. The Ministry was very clear.
+-> Where did the man with the bread go? <<if verdict("world.flag_set", "springtime_trott_taken") == "satisfied">>
+    Dorothea Kerchief: Which man?
+    -> His loaf's still there.
+        Dorothea Kerchief: So it is. Somebody must have been careless.
+        Dorothea Kerchief: I did find the number, in the end. It was a new one.
+    -> The captain was wetter than he was.
+        Dorothea Kerchief: I'm going to say this because I like you, and you're dry. Nobody else was wet.
 -> The soldiers look a bit damp.
     Dorothea Kerchief: That's valour.
     -> What's the difference?
@@ -121,5 +128,23 @@ Nettie Thorne: You came round the hedge. Nobody comes round the hedge.
 -> What's down the hatch?
     Nettie Thorne: Where spring comes from. There's guards. Follow it far enough and you come up under the gallery.
     Nettie Thorne: I never told you that. I was talking to the weed.
+-> ‹go›
+===
+
+title: springtime_trott
+---
+<<present_speaker "npc_springtime_trott">>
+Will Trott: Morning! Is there a queue? I'm only through for a loaf.
+-> You look warm.
+    Will Trott: Don't. Is it showing?
+-> ‹go›
+===
+
+title: springtime_brow
+---
+<<present_speaker "npc_springtime_brow">>
+Dewey Brow: Nine laps, before breakfast. In this coat.
+-> Isn't that against the rules?
+    Dewey Brow: I was being chased by nobody, in the service of the state.
 -> ‹go›
 ===

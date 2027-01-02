@@ -84,6 +84,9 @@ pub enum BossBrain {
     Custom(String),
 }
 
+/// The [`HazardSpec::look`] of a hazard that the room's own props show.
+pub const HAZARD_LOOK_NONE: &str = "none";
+
 /// Authored hazard data, kept independent of runtime component types.
 ///
 /// Moving hazards reference room-level `KinematicPath` entries by `path_id`;
@@ -100,6 +103,7 @@ pub struct HazardSpec {
     pub path_id: Option<String>,
     /// Optional prop sheet that fills this hazard's authored box. Purely
     /// presentation: the damage rule and motion path do not read it.
+    /// [`HAZARD_LOOK_NONE`] draws nothing: the room's own props show the hazard.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub look: Option<String>,
     /// How it launches what it touches. `None`: the standard hazard reaction,

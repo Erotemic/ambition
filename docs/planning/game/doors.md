@@ -1,6 +1,6 @@
 # Doors
 
-**State:** LIVE. The rule holds in all the maps, but for the doors under [Open](#open).
+**State:** LIVE. The rule holds in all the maps.
 
 A door is one thing (Jon, 2026-12-26). The game draws it, as a door skin or as a prop, and it opens when a body goes through.
 It is not painted into a wall or a building, and nothing is drawn over a painted door. A wall has a doorway, and the door stands in it.
@@ -45,8 +45,3 @@ If the wall contains a closed door, use `split_door` to separate it before publi
 - **The street doors of the Western wards** stand in fronts that are scenery cards, and a card has no opening. A front shows its door shut, also far from the
   walk. Where a body can go in, the room puts the same door over it, in the same picture (`street_doors` in `frontier_capital_street_scale.py`).
 - A zone with a door prop has no `door_skin`: the game refuses a skin on it, and so does `validate`.
-
-## Open
-
-- `hobford_iron`, a village door, is on the zones of the Gate Authority's office and
-  barracks in Hobford (`clearing_gate_office`, `clearing_barracks`). Use a steel skin.

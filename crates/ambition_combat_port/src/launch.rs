@@ -17,20 +17,52 @@ pub enum Launch {
 impl Field<Launch> for Launch {
     fn shape() -> Shape {
         Shape::Choice(vec![
-            CaseShape { name: "default", payload: None, script: "()" },
-            CaseShape { name: "world", payload: Some(Shape::Vec2), script: "[x, y]" },
-            CaseShape { name: "away", payload: Some(Shape::Vec2), script: "#{away: [x, y]}" },
-            CaseShape { name: "ahead", payload: Some(Shape::Vec2), script: "#{ahead: [x, y]}" },
-            CaseShape { name: "side", payload: Some(f32::shape()), script: "#{side: -1.0}" },
+            CaseShape {
+                name: "default",
+                payload: None,
+                script: "()",
+            },
+            CaseShape {
+                name: "world",
+                payload: Some(Shape::Vec2),
+                script: "[x, y]",
+            },
+            CaseShape {
+                name: "away",
+                payload: Some(Shape::Vec2),
+                script: "#{away: [x, y]}",
+            },
+            CaseShape {
+                name: "ahead",
+                payload: Some(Shape::Vec2),
+                script: "#{ahead: [x, y]}",
+            },
+            CaseShape {
+                name: "side",
+                payload: Some(f32::shape()),
+                script: "#{side: -1.0}",
+            },
         ])
     }
 
     fn put(v: &Self, out: &mut Vec<u8>) {
         match v {
-            Self::World(at) => { out.push(0); put(at, out); }
-            Self::AwayFrom(at) => { out.push(1); put(at, out); }
-            Self::Ahead(at) => { out.push(2); put(at, out); }
-            Self::Side(side) => { out.push(3); put(side, out); }
+            Self::World(at) => {
+                out.push(0);
+                put(at, out);
+            }
+            Self::AwayFrom(at) => {
+                out.push(1);
+                put(at, out);
+            }
+            Self::Ahead(at) => {
+                out.push(2);
+                put(at, out);
+            }
+            Self::Side(side) => {
+                out.push(3);
+                put(side, out);
+            }
             Self::Away => out.push(4),
         }
     }

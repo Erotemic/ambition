@@ -1,6 +1,6 @@
 //! The adapters of a fighter's special: `ambition.combat.move_effect`, the
 //! stick it aimed with (`ambition.fighter.aimed_stick`),
-//! `ambition.combat.body_strike`, `ambition.combat.sleep_area`,
+//! `ambition.combat.strike`, `ambition.combat.sleep_area`,
 //! `ambition.resources.refill` and `ambition.combat.parry_window`. See the
 //! port cards in `ambition_combat_port::special`. A body's statuses, which a
 //! special's module holds on a body, are `super::status`.
@@ -14,7 +14,7 @@ use ambition_characters::brain::action_set::{ActionRequest, SpecialActionSpec};
 use ambition_platformer2d_core::replay_messages::ReplayMessageReader;
 use ambition_characters::brain::ActorActionMessage;
 use ambition_combat_port::{
-    BodyStrikePort, MoveEffect, ParryWindowPort, RefillResourcePort, SleepAreaPort, SpecialParam,
+    MoveEffect, ParryWindowPort, RefillResourcePort, SleepAreaPort, SpecialParam,
 };
 pub use ambition_combat_port::MoveEffectPort;
 /// The change of form a special asks for. Lowered by the runtime, which owns
@@ -37,7 +37,6 @@ pub fn install_for_specials(app: &mut App) {
             .run_if(ambition_extension_host::trigger_is_bound::<MoveEffectPort>)
             .run_if(ambition_platformer2d_core::a_message_waits::<ActorActionMessage>),
     );
-    app.install_extension_submitted_request::<BodyStrikePort, _>(TECHNIQUE_EXECUTION, "ambition_combat", lower_body_strikes);
     app.install_extension_submitted_request::<SleepAreaPort, _>(TECHNIQUE_EXECUTION, "ambition_combat", lower_sleep_areas);
     app.install_extension_submitted_request::<RefillResourcePort, _>(TECHNIQUE_EXECUTION, "ambition_combat", lower_refills);
     app.install_extension_submitted_request::<ParryWindowPort, _>(TECHNIQUE_EXECUTION, "ambition_combat", lower_parry_windows);
@@ -155,63 +154,6 @@ pub fn special_params(params: &ambition_entity_catalog::ParamValue) -> Vec<(Stri
         .collect()
 }
 
-/// Each strike a module asked for, on the body it ran for, as a move's own
-/// volume: it follows the body, and the body's side decides whom it hurts.
-pub fn lower_body_strikes(
-    mut commands: Commands,
-    mut outbox: ResMut<ExtensionOutbox>,
-    bodies: Query<(&ae::BodyKinematics, Option<&crate::moveset::MovePlayback>)>,
-) {
-    for submitted in outbox.drain::<BodyStrikePort>(&TECHNIQUE_EXECUTION) {
-        let Ok((kin, playback)) = bodies.get(submitted.scope) else {
-            warn!("extension entry {} asked for a strike with no body material; refused", submitted.entry);
-            continue;
-        };
-        let strike = submitted.value;
-        let own_move = playback.filter(|playback| submitted.occurrence == Some(playback.instance));
-        // A move's strike keeps the side its move committed to, as the move's
-        // own volumes and its picture do. The body can turn while it plays.
-        let facing = own_move.map_or(kin.facing, |playback| playback.facing).signum();
-        let struck = crate::strike::spawn_body_strike(
-            &mut commands,
-            submitted.scope,
-            // The move use whose event ran this entry, or none: never the
-            // move the body happens to be playing now.
-            crate::strike::StrikeOrigin::of_occurrence(submitted.occurrence),
-            ae::Vec2::new(facing * strike.forward[0], strike.forward[1]),
-            facing,
-            ae::Vec2::from(strike.half_extent),
-            strike.damage,
-            strike.knockback,
-            strike.lifetime_s,
-            strike.hit_sound.as_deref().map(ambition_sfx::SfxId::new),
-        );
-        if let Some(launch) = strike.launch {
-            commands.entity(struck).entry::<crate::strike::Hitbox>().and_modify(move |mut hit| {
-                hit.launch_dir = Some(crate::strike::HitboxLaunch::OwnerLocal(launch.into()));
-            });
-        }
-        if let Some(playback) = own_move.filter(|playback| playback.spec.beats.is_some()) {
-            // The note track shows a press on a note. The press hits as the note
-            // does: it holds a victim that the note holds, for as long. A launch
-            // of its own would throw the victim off the notes that are left.
-            let mut struck = commands.entity(struck);
-            struck.insert(crate::strike::DepictedByOwner);
-            if let Some(note) = playback.nearest_strike().cloned() {
-                struck.entry::<crate::strike::Hitbox>().and_modify(move |mut hit| {
-                    hit.reaction = note.reaction;
-                    hit.knockback = crate::moveset::strike_volume::volume_knockback(&note, 1.0);
-                    hit.launch_dir = crate::moveset::strike_volume::volume_launch(&note);
-                });
-            }
-        }
-    }
-}
-
-/// Each sleep a module asked for: every other body of the singer's live room
-/// whose box meets the area sleeps for at least the asked time.
-///
-/// A floor, not an addition: two overlapping pulses take the longer one.
 pub fn lower_sleep_areas(
     mut outbox: ResMut<ExtensionOutbox>,
     singers: Query<(&ae::BodyKinematics, &ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame)>,

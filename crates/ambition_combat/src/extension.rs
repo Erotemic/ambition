@@ -1,18 +1,13 @@
 //! The combat domain's extension request adapters.
 //!
-//! A module's damage box enters the effect executor's one road
-//! (`DamageBoxRequest` → combat materialization). A module's HELD damage box is an
-//! entity this adapter spawns, keeps while the module asks for it, and
-//! despawns ([`HeldDamageBoxes`]). Each box is owned by the body the
-//! invocation ran for and is on that body's EFFECTIVE faction
-//! (`targeting::effective_faction`: a driven body fights as the player). See
-//! the port cards on `ambition_combat_port`.
+//! The damage box spawner gives each strike the effective faction of its owner.
+//! A slot keeps one hit history until the request stops or changes generation.
 
 use std::sync::Arc;
 
 use ambition_combat_port::{
-    BodyAttachment, BodyAttachments, BodyAttachmentsPort, BodyHold, BodyHoldPort, DamageBoxPort, HeldDamageBoxPort,
-    HeldRay, HeldRayPort, RidingHitboxPort, RidingKnockback, StrikePort,
+    BodyAttachment, BodyAttachments, BodyAttachmentsPort, BodyHold, BodyHoldPort,
+    HeldRay, HeldRayPort, StrikePort,
 };
 use ambition_extension_host::{
     AdmittedExtensions, ExtensionAppExt, ExtensionOutbox, InBossConduct, InTechniqueExecution, InWieldedUse, LowersIn,
@@ -28,18 +23,21 @@ use ambition_characters::actor::ActorFaction;
 /// executor.
 pub fn install(app: &mut App) {
     app.add_message::<crate::damage_box::DamageBoxRequest>();
-    app.install_extension_submitted_request::<DamageBoxPort, _>(
-        TECHNIQUE_EXECUTION,
-        "ambition_combat",
-        lower_damage_boxes::<InTechniqueExecution>,
+    app.install_extension_request::<StrikePort, _>(
+        ambition_extension_sdk::phases::ACTOR_THINK, "ambition_combat",
+        lower_strikes::<ambition_extension_host::InActorThink>,
+    );
+    app.install_extension_request::<StrikePort, _>(
+        ambition_extension_sdk::phases::BODY_CONTACT, "ambition_combat",
+        lower_strikes::<ambition_extension_host::InBodyContact>,
     );
     // A ray is lowered with the held damage boxes (one record set): its own
     // install only offers the port.
     app.install_extension_submitted_request::<HeldRayPort, _>(TECHNIQUE_EXECUTION, "ambition_combat", || {});
-    app.install_extension_request::<HeldDamageBoxPort, _>(
+    app.install_extension_request::<StrikePort, _>(
         TECHNIQUE_EXECUTION,
         "ambition_combat",
-        lower_held_damage_boxes::<InTechniqueExecution>,
+        lower_strikes::<InTechniqueExecution>,
     );
 }
 
@@ -51,12 +49,11 @@ pub fn install_for_boss_conduct(app: &mut App) {
     );
     app.init_resource::<ProjectedArtStrikes>();
     app.install_extension_submitted_request::<HeldRayPort, _>(BOSS_CONDUCT, "ambition_combat", || {});
-    app.install_extension_request::<HeldDamageBoxPort, _>(
+    app.install_extension_request::<StrikePort, _>(
         BOSS_CONDUCT,
         "ambition_combat",
-        lower_held_damage_boxes::<InBossConduct>,
+        lower_strikes::<InBossConduct>,
     );
-    app.install_extension_submitted_request::<RidingHitboxPort, _>(BOSS_CONDUCT, "ambition_combat", lower_riding_hitboxes);
     // The hold adapter writes the capture road's requests: a composition with
     // the port has them, whether or not it ever grabs.
     app.add_message::<crate::capture::CaptureCarryRequested>();
@@ -131,98 +128,8 @@ fn body_attachments_of(world: &World, scope: Entity) -> Option<BodyAttachments> 
     Some(BodyAttachments { points })
 }
 
-/// Install the damage box port and the strike port in `wielded_use` (a held
-/// item's use), before the effect executor and the hit resolution, as in
-/// `technique_execution`.
 pub fn install_for_wielded_use(app: &mut App) {
-    app.add_message::<crate::damage_box::DamageBoxRequest>();
-    app.install_extension_submitted_request::<DamageBoxPort, _>(
-        WIELDED_USE,
-        "ambition_combat",
-        lower_damage_boxes::<InWieldedUse>,
-    );
-    app.install_extension_submitted_request::<StrikePort, _>(WIELDED_USE, "ambition_combat", lower_strikes);
-}
-
-/// One hit, this tick, by the body, on what is in the volume. The body is the
-/// attacker, so the hit resolution reads its side.
-fn lower_strikes(
-    places: crate::place::WhereReads,
-    mut outbox: ResMut<ExtensionOutbox>,
-    mut effects: crate::damage_box::DamageBoxWriter,
-    bodies: Query<(&ae::BodyKinematics, &ActorFaction, Option<&ambition_characters::control::DrivingParticipant>)>,
-) {
-    use ambition_combat_port::{Where, StrikeVolume};
-    for submitted in outbox.drain::<StrikePort>(&WIELDED_USE) {
-        let strike = submitted.value;
-        let Ok((_kin, faction, driver)) = bodies.get(submitted.scope) else {
-            warn!("extension entry {} asked for a strike from a body without position or faction; refused", submitted.entry);
-            continue;
-        };
-        let at = |place: Where| places.point(submitted.scope, &place, None);
-        let (center, half_extent, shape) = match strike.volume {
-            StrikeVolume::Circle { at: place, radius } => (
-                match at(place) { Ok(point) => point, Err(_) => continue }, ae::Vec2::splat(radius), Some(ae::VolumeShape::Circle { radius }),
-            ),
-            StrikeVolume::Span { from, to, pad } => {
-                let (Ok(from), Ok(to)) = (at(from), at(to)) else { continue };
-                let half = (to - from).abs() * 0.5 + ae::Vec2::splat(pad * 0.5);
-                ((from + to) * 0.5, half, None)
-            }
-        };
-        let faction = crate::targeting::effective_faction(*faction, driver);
-        effects.write(
-            submitted.scope,
-            submitted.scope,
-            crate::hit_side_from_actor_faction(faction),
-            center,
-            crate::strike::DamageBox {
-                cause: crate::events::HitSource::Melee,
-                move_instance: None,
-                half_extent,
-                shape,
-                damage: strike.damage,
-                knockback: strike.knockback.map_or(crate::strike::HitboxKnockback::FeelScale(1.0), |k| {
-                    crate::strike::HitboxKnockback::DirectedFeelScale { scale: k.feel_scale, dir: k.dir }
-                }),
-                lifetime_s: 0.0,
-                name: None,
-            },
-        );
-    }
-}
-
-fn lower_damage_boxes<L: LowersIn>(
-    mut outbox: ResMut<ExtensionOutbox>,
-    mut effects: crate::damage_box::DamageBoxWriter,
-    factions: Query<(
-        &ActorFaction,
-        Option<&ambition_characters::control::DrivingParticipant>,
-    )>,
-) {
-    for submitted in outbox.drain::<DamageBoxPort>(&L::PHASE) {
-        // ⛔ SUBMITTED IS NOT APPLIED. A body with no faction cannot say whom
-        // its box hurts, and the module may not say it either.
-        let Ok((authored, driver)) = factions.get(submitted.scope) else {
-            warn!(
-                "extension entry {} asked for a damage box for {:?}, which has no faction; refused",
-                submitted.entry, submitted.scope
-            );
-            continue;
-        };
-        let faction = crate::targeting::effective_faction(*authored, driver);
-        let b = submitted.value;
-        effects.write(submitted.scope, submitted.scope, crate::hit_side_from_actor_faction(faction), ae::Vec2::from(b.center), crate::strike::DamageBox {
-                cause: crate::events::HitSource::Melee,
-                move_instance: None,
-                half_extent: ae::Vec2::from(b.half_extent),
-                damage: b.damage,
-                knockback: crate::strike::HitboxKnockback::FeelScale(b.knockback),
-                lifetime_s: b.lifetime_s,
-                name: None,
-                shape: None,
-            });
-    }
+    app.install_extension_request::<StrikePort, _>(WIELDED_USE, "ambition_combat", lower_strikes::<InWieldedUse>);
 }
 
 /// The held damage boxes of one body: the box entities the held-box adapter
@@ -284,12 +191,71 @@ fn feel(scale: f32, launch: Option<ambition_combat_port::Launch>) -> crate::stri
     }
 }
 
-/// One held volume a module asked for this tick: a box, or a ray cast now.
-struct AskedHeld {
+fn prepare_strike(
+    submitted: ambition_extension_host::Submitted<ambition_combat_port::Strike>,
+    places: &crate::place::WhereReads,
+    kin: Option<&ae::BodyKinematics>,
+    playback: Option<&crate::moveset::MovePlayback>,
+) -> Result<PreparedStrike, &'static str> {
+    use ambition_combat_port::{Knockback, Shape, Where};
+    use crate::strike::{HitboxAnchor, HitboxKnockback, StrikeOrigin};
+
+    let h = submitted.value;
+    let own = playback.filter(|p| Some(p.instance) == submitted.occurrence);
+    let facing = own.map(|p| p.facing).or_else(|| kin.map(|k| k.facing)).unwrap_or(1.0).signum();
+    let point = |at| places.point(submitted.scope, at, Some(facing));
+    let start = point(&h.at)?;
+    let (center, half, radius) = match &h.shape {
+        Shape::Box(size) => (start, ae::Vec2::from(*size) * 0.5, None),
+        Shape::Circle(radius) => (start, ae::Vec2::splat(*radius), Some(*radius)),
+        Shape::Span { to, width } => {
+            let end = point(to)?;
+            ((start + end) * 0.5, ((end - start).abs() + ae::Vec2::splat(*width)) * 0.5, None)
+        }
+    };
+    if !half.is_finite() || half.min_element() <= 0.0 || !h.seconds.is_finite() || h.seconds < 0.0 {
+        return Err("a strike needs positive dimensions and a nonnegative duration");
+    }
+    let (anchor, half_extent, shape) = if matches!(h.at, Where::World(_)) {
+        (HitboxAnchor::World { center }, half, radius.map(|radius| ae::VolumeShape::Circle { radius }))
+    } else {
+        let kin = kin.ok_or("a relative strike needs a body")?;
+        let (offset, size, shape) = canonical_strike_shape(kin, center, half, radius)
+            .map_err(|_| "invalid body material")?;
+        (HitboxAnchor::FollowOwner { local_offset: offset }, size, shape)
+    };
+    let knockback = match h.knockback {
+        Knockback::Feel(scale) => {
+            if !crate::strike::plausible_feel_scale(scale) {
+                return Err("this is a multiple of a normal hit, not a speed");
+            }
+            feel(scale, Some(h.launch))
+        }
+        Knockback::Speed { speed, growth } => HitboxKnockback::LaunchSpeed { base: speed, growth },
+    };
+    Ok(PreparedStrike {
+        scope: submitted.scope, entry: submitted.entry, slot: h.slot,
+        generation: h.generation, center, half_extent, shape, anchor,
+        damage: h.damage, knockback, launch_dir: Some(h.launch),
+        lifetime_s: h.seconds, name: h.name, sound: h.sound, facing,
+        depicted: h.shown_by_body || own.is_some_and(|p| p.spec.beats.is_some()),
+        origin: StrikeOrigin::of_occurrence(submitted.occurrence),
+        ray: None, jump: None, damage_types: Default::default(),
+    })
+}
+
+/// All requests use the same hit history and publication path.
+struct PreparedStrike {
     scope: Entity,
     entry: Arc<str>,
-    slot: u32,
+    slot: Option<u32>,
     generation: u32,
+    anchor: crate::strike::HitboxAnchor,
+    depicted: bool,
+    name: Option<String>,
+    sound: Option<String>,
+    facing: f32,
+    origin: crate::strike::StrikeOrigin,
     center: ae::Vec2,
     half_extent: ae::Vec2,
     shape: Option<ae::VolumeShape>,
@@ -297,7 +263,7 @@ struct AskedHeld {
     jump: Option<ambition_combat_port::ray::RayJump>,
     damage: i32,
     damage_types: crate::damage_types::DamageTypes,
-    knockback: f32,
+    knockback: crate::strike::HitboxKnockback,
     launch_dir: Option<ambition_combat_port::Launch>,
     lifetime_s: f32,
 }
@@ -306,7 +272,7 @@ struct AskedHeld {
 /// The held-strike adapter takes them in the same phase, hitstop or not, so
 /// the buffer is empty at every tick's end.
 #[derive(Resource, Default)]
-pub struct ProjectedArtStrikes(Vec<AskedHeld>);
+pub struct ProjectedArtStrikes(Vec<PreparedStrike>);
 
 impl ProjectedArtStrikes {
     pub fn push(
@@ -324,10 +290,12 @@ impl ProjectedArtStrikes {
             },
             _ => return,
         };
-        self.0.push(AskedHeld {
-            scope: request.scope, entry: request.entry, slot: request.value.slot,
+        self.0.push(PreparedStrike {
+            scope: request.scope, entry: request.entry, slot: Some(request.value.slot),
+            facing: 1.0, name: None, sound: None, depicted: true, origin: crate::strike::StrikeOrigin::Independent,
+            anchor: crate::strike::HitboxAnchor::World { center },
             generation: request.value.generation, center, half_extent, shape: Some(shape),
-            damage: request.value.damage, knockback: request.value.knockback, lifetime_s: 0.08,
+            damage: request.value.damage, knockback: feel(request.value.knockback, None), lifetime_s: 0.08,
             ray: None, jump: None, damage_types: Default::default(), launch_dir: None,
         });
     }
@@ -386,17 +354,18 @@ fn cast_ray(
     Some((origin, strike, shape))
 }
 
-/// See the port cards on `HeldDamageBoxPort` and `HeldRayPort`: release what
+/// See the port cards on `StrikePort` and `HeldRayPort`: release what
 /// was not asked for this tick, move what is held and asked again, then spawn
 /// what is asked for and not held. A ray is a held volume like a box, cast
 /// again each tick it is asked for.
 #[allow(clippy::too_many_arguments)]
-fn lower_held_damage_boxes<P: LowersIn>(
+fn lower_strikes<P: LowersIn>(
     mut commands: Commands,
     mut damage_boxes: crate::damage_box::DamageBoxSpawner,
     mut outbox: ResMut<ExtensionOutbox>,
     admitted: Res<AdmittedExtensions>,
     time: Option<Res<ambition_time::WorldTime>>,
+    playback: Query<&crate::moveset::MovePlayback>,
     mut holders: Query<(Entity, &mut HeldDamageBoxes)>,
     mut hitboxes: Query<(&mut crate::strike::Hitbox, &mut crate::strike::HitboxLifetime, Option<&mut crate::strike::RayStrike>)>,
     factions: Query<(
@@ -409,7 +378,7 @@ fn lower_held_damage_boxes<P: LowersIn>(
     places: crate::place::WhereReads,
     projected_art: Option<ResMut<ProjectedArtStrikes>>,
 ) {
-    let boxes = outbox.drain::<HeldDamageBoxPort>(&P::PHASE);
+    let boxes = outbox.drain::<StrikePort>(&P::PHASE);
     let rays = outbox.drain::<HeldRayPort>(&P::PHASE);
     // Taken with the outbox's asks, so a hitstop drops them as it drops those:
     // the buffer holds nothing between ticks, which a rewind relies on.
@@ -418,28 +387,21 @@ fn lower_held_damage_boxes<P: LowersIn>(
         _ => Vec::new(),
     };
     // Keep the hit history through hitstop. The next gameplay step renews or releases the box.
-    if time.is_some_and(|time| time.sim_dt() <= 0.0) {
+    if time.as_ref().is_some_and(|time| time.sim_dt() <= 0.0) {
         return;
     }
-    let mut asked: Vec<AskedHeld> = boxes
-        .into_iter()
-        .map(|s| AskedHeld {
-            scope: s.scope,
-            entry: s.entry.clone(),
-            slot: s.value.slot,
-            generation: s.value.generation,
-            center: ae::Vec2::from(s.value.center),
-            half_extent: ae::Vec2::from(s.value.half_extent),
-            shape: None,
-            ray: None,
-            jump: None,
-            damage: s.value.damage,
-            damage_types: Default::default(),
-            knockback: s.value.knockback,
-            launch_dir: None,
-            lifetime_s: s.value.lifetime_s,
-        })
-        .collect();
+    if boxes.is_empty() && projected.is_empty() && rays.is_empty() && holders.is_empty() {
+        return;
+    }
+    let mut asked = Vec::with_capacity(boxes.len() + projected.len() + rays.len());
+    for submitted in boxes {
+        let scope = submitted.scope;
+        let entry = submitted.entry.clone();
+        match prepare_strike(submitted, &places, bodies.get(scope).ok().map(|pair| pair.0), playback.get(scope).ok()) {
+            Ok(strike) => asked.push(strike),
+            Err(reason) => warn!("extension entry {entry} refused strike: {reason}"),
+        }
+    }
     asked.extend(projected);
     for mut s in rays {
         if s.value.jump.is_some_and(|jump| !jump.is_valid()) {
@@ -462,10 +424,12 @@ fn lower_held_damage_boxes<P: LowersIn>(
                 continue;
             }
         };
-        asked.push(AskedHeld {
+        asked.push(PreparedStrike {
             scope: s.scope,
             entry: s.entry.clone(),
-            slot: s.value.slot,
+            slot: Some(s.value.slot),
+            facing: 1.0, name: None, sound: None, depicted: false, origin: crate::strike::StrikeOrigin::Independent,
+            anchor: crate::strike::HitboxAnchor::World { center: origin },
             generation: s.value.generation,
             center: origin,
             half_extent: shape_half(&shape),
@@ -474,24 +438,17 @@ fn lower_held_damage_boxes<P: LowersIn>(
             jump: s.value.jump.filter(|jump| jump.chance > 0.0),
             damage: s.value.damage,
             damage_types,
-            knockback: s.value.knockback,
+            knockback: feel(s.value.knockback, s.value.launch_dir),
             launch_dir: s.value.launch_dir,
             lifetime_s: s.value.lifetime_s,
         });
     }
     // Only this phase's entries' boxes: the other phase's adapter releases
     // its own.
-    let mine: Vec<&str> = admitted
-        .0
-        .entries
-        .iter()
-        .filter(|e| e.descriptor.phase == P::PHASE)
-        .map(|e| e.path.as_str())
-        .collect();
     let is_asked = |owner: Entity, r: &HeldDamageBoxRecord| {
-        !mine.contains(&&*r.entry)
+        admitted.0.entry_named(&r.entry).is_some_and(|entry| entry.descriptor.phase != P::PHASE)
             || asked.iter().any(|s| {
-                s.scope == owner && *s.entry == *r.entry && s.slot == r.slot && s.generation == r.generation
+                s.scope == owner && *s.entry == *r.entry && s.slot == Some(r.slot) && s.generation == r.generation
             })
     };
     for (owner, mut held) in &mut holders {
@@ -513,31 +470,38 @@ fn lower_held_damage_boxes<P: LowersIn>(
     // gets the component with them.
     let mut new: Vec<(Entity, Vec<HeldDamageBoxRecord>)> = Vec::new();
     for s in &asked {
+        let duration = if s.slot.is_some() && s.lifetime_s == 0.0 {
+            // A renewed slot must survive this tick's lifetime pass. If its owner
+            // leaves play, the lease still expires on the next gameplay step.
+            time.as_ref().map_or(1.0 / 60.0, |clock| clock.sim_dt()) * 2.0
+        } else {
+            s.lifetime_s
+        };
         let held = holders.get(s.scope).ok().map(|(_, h)| h);
         let pending = new.iter().find(|(o, _)| *o == s.scope).map(|(_, r)| r);
         let is_held = held
             .into_iter()
             .flat_map(|h| h.0.iter())
             .chain(pending.into_iter().flatten())
-            .any(|r| *r.entry == *s.entry && r.slot == s.slot && r.generation == s.generation);
+            .any(|r| *r.entry == *s.entry && Some(r.slot) == s.slot && r.generation == s.generation);
         if is_held {
             // Held: it follows its submitted centre (version 2), and a ray
             // its new cast.
             let entity = held
                 .into_iter()
                 .flat_map(|h| h.0.iter())
-                .find(|r| *r.entry == *s.entry && r.slot == s.slot && r.generation == s.generation)
+                .find(|r| *r.entry == *s.entry && Some(r.slot) == s.slot && r.generation == s.generation)
                 .map(|r| r.entity);
             if let Some((mut hitbox, mut lifetime, ray)) = entity.and_then(|e| hitboxes.get_mut(e).ok()) {
                 // Renew the lease without replacing the strike's hit memory.
-                lifetime.remaining_s = s.lifetime_s;
-                hitbox.anchor = crate::strike::HitboxAnchor::World { center: s.center };
+                lifetime.remaining_s = duration;
+                hitbox.anchor = s.anchor;
+                hitbox.facing = s.facing;
                 hitbox.launch_dir = s.launch_dir.and_then(port_launch_direction);
-                hitbox.knockback = feel(s.knockback, s.launch_dir);
-                if s.shape.is_some() {
-                    hitbox.shape = s.shape.clone();
-                    hitbox.half_extent = s.half_extent;
-                }
+                hitbox.knockback = s.knockback;
+                hitbox.damage = s.damage;
+                hitbox.shape = s.shape.clone();
+                hitbox.half_extent = s.half_extent;
                 if let (Some(mut held_ray), Some(cast)) = (ray, &s.ray) {
                     *held_ray = cast.clone();
                 }
@@ -548,7 +512,7 @@ fn lower_held_damage_boxes<P: LowersIn>(
         // its box hurts.
         let Ok((authored, driver)) = factions.get(s.scope) else {
             warn!(
-                "extension entry {} asked for a held damage box for {:?}, which has no faction; refused",
+                "extension entry {} asked for a strike for {:?}, which has no faction; refused",
                 s.entry, s.scope
             );
             continue;
@@ -561,19 +525,41 @@ fn lower_held_damage_boxes<P: LowersIn>(
             s.center,
             crate::strike::DamageBox {
                 cause: crate::events::HitSource::Melee,
-                move_instance: None,
+                move_instance: match s.origin {
+                    crate::strike::StrikeOrigin::Move(instance) => Some(instance),
+                    crate::strike::StrikeOrigin::Independent => None,
+                },
                 half_extent: s.half_extent,
                 shape: s.shape.clone(),
                 damage: s.damage,
-                knockback: feel(s.knockback, s.launch_dir),
-                lifetime_s: s.lifetime_s,
+                knockback: s.knockback,
+                lifetime_s: duration,
                 name: None,
             },
         ) else { continue; };
-        if let Some(direction) = s.launch_dir {
-            born.entry::<crate::strike::Hitbox>().and_modify(move |mut hitbox| {
-                hitbox.launch_dir = port_launch_direction(direction);
-            });
+        let anchor = s.anchor;
+        let facing = s.facing;
+        let launch = s.launch_dir.and_then(port_launch_direction);
+        let sound = s.sound.as_deref().map(ambition_sfx::SfxId::new);
+        let note = playback.get(s.scope).ok()
+            .filter(|p| s.origin == crate::strike::StrikeOrigin::Move(p.instance) && p.spec.beats.is_some())
+            .and_then(|p| p.nearest_strike()).cloned();
+        born.entry::<crate::strike::Hitbox>().and_modify(move |mut hit| {
+            hit.anchor = anchor;
+            hit.facing = facing;
+            hit.launch_dir = launch;
+            hit.strike_sfx = sound;
+            if let Some(note) = note {
+                hit.reaction = note.reaction;
+                hit.knockback = crate::moveset::strike_volume::volume_knockback(&note, 1.0);
+                hit.launch_dir = crate::moveset::strike_volume::volume_launch(&note);
+            }
+        });
+        if let Some(name) = &s.name {
+            born.insert(Name::new(name.clone()));
+        }
+        if s.depicted {
+            born.insert(crate::strike::DepictedByOwner);
         }
         if let Some(ray) = &s.ray {
             born.insert(ray.clone());
@@ -587,9 +573,10 @@ fn lower_held_damage_boxes<P: LowersIn>(
             });
         }
         let entity = born.id();
+        let Some(slot) = s.slot else { continue };
         let record = HeldDamageBoxRecord {
             entry: s.entry.clone(),
-            slot: s.slot,
+            slot,
             generation: s.generation,
             entity,
         };
@@ -616,14 +603,13 @@ fn shape_half(shape: &ae::VolumeShape) -> ae::Vec2 {
 }
 
 /// Convert a world-space request into material that follows its source body.
-fn canonical_riding_shape(
+fn canonical_strike_shape(
     kin: &ae::BodyKinematics,
-    request: &ambition_combat_port::RidingHitbox,
+    center: ae::Vec2, half: ae::Vec2, radius: Option<f32>,
 ) -> Result<(ae::Vec2, ae::Vec2, Option<ae::VolumeShape>), ae::frame::NumericFault> {
-    let center = kin.pos + ae::Vec2::from(request.offset);
-    let world = match request.circle_radius {
+    let world = match radius {
         Some(radius) => ae::CombatVolume::Circle { center, radius },
-        None => ae::CombatVolume::aabb(ae::Aabb::new(center, ae::Vec2::from(request.half_extent))),
+        None => ae::CombatVolume::aabb(ae::Aabb::new(center, half)),
     };
     let canonical = ae::frame::thread::map_volume(&world, &kin.material_map()?.inverse()?)?;
     Ok(match canonical {
@@ -632,71 +618,6 @@ fn canonical_riding_shape(
         ae::CombatVolume::Convex { points, bounds } => (ae::Vec2::ZERO, bounds.half_size(), Some(ae::VolumeShape::Convex { points })),
         ae::CombatVolume::Obb { center, half, rotation } => (center, half, Some(ae::VolumeShape::Obb { half, angle: rotation })),
     })
-}
-
-/// Lower `ambition.combat.riding_hitbox`: a hitbox that follows its owner, on
-/// the owner's effective side, shown by the owner's own art.
-fn lower_riding_hitboxes(
-    mut commands: Commands,
-    mut outbox: ResMut<ExtensionOutbox>,
-    factions: Query<(
-        &ActorFaction,
-        &ae::BodyKinematics,
-        Option<&ambition_characters::control::DrivingParticipant>,
-    )>,
-) {
-    for s in outbox.drain::<RidingHitboxPort>(&BOSS_CONDUCT) {
-        // ⛔ SUBMITTED IS NOT APPLIED: a body with no faction cannot say whom
-        // its hitbox hurts.
-        let Ok((authored, kin, driver)) = factions.get(s.scope) else {
-            warn!(
-                "extension entry {} asked for a riding hitbox for {:?}, which has no faction or body material; refused",
-                s.entry, s.scope
-            );
-            continue;
-        };
-        let h = s.value;
-        let Ok((offset, half, shape)) = canonical_riding_shape(kin, &h) else {
-            trace!(owner = ?s.scope, "riding strike material refused before publication");
-            continue;
-        };
-        let side = crate::hit_side_from_actor_faction(crate::targeting::effective_faction(*authored, driver));
-        let mut strike = crate::strike::Hitbox { status: None,
-                properties: Default::default(),
-                strike_sfx: None,
-                owner: s.scope,
-                source: side,
-                anchor: crate::strike::HitboxAnchor::FollowOwner {
-                    local_offset: offset,
-                },
-                half_extent: half,
-                shape,
-                facing: 1.0,
-                damage: h.damage,
-                knockback: match h.knockback {
-                    RidingKnockback::FeelScale(f) => feel(f, h.launch_dir),
-                    RidingKnockback::LaunchSpeed { base, growth } => {
-                        crate::strike::HitboxKnockback::LaunchSpeed { base, growth }
-                    }
-                },
-                launch_dir: h.launch_dir.and_then(port_launch_direction),
-                frame_down: ae::Vec2::new(0.0, 1.0),
-                reaction: None,
-                guard: Default::default(),
-            };
-        // A hitbox that does not follow its owner stays where the owner put it.
-        if !h.follows_owner {
-            let Ok(volume) = strike.world_volume(Some(kin)) else { continue };
-            strike.anchor = crate::strike::HitboxAnchor::World { center: volume.center() };
-        }
-        commands.spawn((
-            strike,
-            crate::strike::HitboxLifetime { remaining_s: h.lifetime_s },
-            crate::strike::HitboxHits::default(),
-            crate::strike::DepictedByOwner,
-            Name::new(h.name),
-        ));
-    }
 }
 
 /// The reach volume of a seize in world space: its centre and its half.

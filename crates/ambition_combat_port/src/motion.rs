@@ -130,96 +130,6 @@ impl Port for MovementCooldownPort {
     }
 }
 
-/// The request port marker for a strike: one hit, this tick, on what is in
-/// a volume.
-///
-/// Port card:
-///
-/// * **Operation** — hit what is in `volume` for `damage`. With no
-///   `knockback`, the standard knockback; with one, a stunning hit pushed
-///   along `dir` (body-local sign) at `feel_scale` of the victim's feel-tuned
-///   launch, from the volume's centre. The attacker is the body, so its side
-///   decides whom the strike hurts (`HitEvent`, melee source).
-/// * **Owner** — `ambition_combat::extension`.
-/// * **Time** — `wielded_use`, before the hit resolution of the combat
-///   phase: the strike lands this tick.
-pub struct StrikePort;
-
-/// Where a strike hits.
-#[derive(Clone, Debug, PartialEq)]
-pub enum StrikeVolume {
-    /// A circle of `radius` at `at`.
-    Circle { at: Where, radius: f32 },
-    /// The axis-aligned box that holds `from` and `to`, each side `pad`
-    /// wider: what a body crossed from one point to the other.
-    Span { from: Where, to: Where, pad: f32 },
-}
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct StrikeKnockback {
-    pub dir: f32,
-    pub feel_scale: f32,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct Strike {
-    pub volume: StrikeVolume,
-    pub damage: i32,
-    pub knockback: Option<StrikeKnockback>,
-}
-
-impl Port for StrikePort {
-    const KEY: PortKey = PortKey::new("ambition.combat.strike", 2);
-    const ROLE: PortRole = PortRole::Request;
-    type Value = Strike;
-
-    fn encode(v: &Strike, out: &mut Vec<u8>) {
-        match &v.volume {
-            StrikeVolume::Circle { at, radius } => {
-                wire::put_u8(out, 0);
-                ambition_extension_sdk::structure::put(at, out);
-                wire::put_f32(out, *radius);
-            }
-            StrikeVolume::Span { from, to, pad } => {
-                wire::put_u8(out, 1);
-                ambition_extension_sdk::structure::put(from, out);
-                ambition_extension_sdk::structure::put(to, out);
-                wire::put_f32(out, *pad);
-            }
-        }
-        wire::put_i32(out, v.damage);
-        wire::put_opt(out, v.knockback, |out, k| {
-            wire::put_f32(out, k.dir);
-            wire::put_f32(out, k.feel_scale);
-        });
-    }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<Strike, WireError> {
-        let volume = match r.u8()? {
-            0 => StrikeVolume::Circle {
-                at: ambition_extension_sdk::structure::read(r)?,
-                radius: r.f32()?,
-            },
-            1 => StrikeVolume::Span {
-                from: ambition_extension_sdk::structure::read(r)?,
-                to: ambition_extension_sdk::structure::read(r)?,
-                pad: r.f32()?,
-            },
-            tag => return Err(WireError::BadTag(tag)),
-        };
-        Ok(Strike {
-            volume,
-            damage: r.i32()?,
-            knockback: r.opt(|r| {
-                Ok(StrikeKnockback {
-                    dir: r.f32()?,
-                    feel_scale: r.f32()?,
-                })
-            })?,
-        })
-    }
-}
-
 /// The request port marker for an authored effect.
 ///
 /// Port card:
@@ -522,18 +432,6 @@ mod tests {
         assert_eq!(round_trip::<TransitPort>(&recall), recall);
         let cooldown = MovementCooldown { seconds: 0.45 };
         assert_eq!(round_trip::<MovementCooldownPort>(&cooldown), cooldown);
-        let strike = Strike {
-            volume: StrikeVolume::Circle { at: Where::Body, radius: 36.0 },
-            damage: 2,
-            knockback: None,
-        };
-        assert_eq!(round_trip::<StrikePort>(&strike), strike);
-        let span = Strike {
-            volume: StrikeVolume::Span { from: Where::World([3.0, 4.0]), to: Where::Body, pad: 48.0 },
-            damage: 4,
-            knockback: Some(StrikeKnockback { dir: -1.0, feel_scale: 1.4 }),
-        };
-        assert_eq!(round_trip::<StrikePort>(&span), span);
         let effect = Effect { at: Where::World([1.0, 2.0]), fx: "classic_burst".into(), scale: 0.35, angle: 0.5 };
         assert_eq!(round_trip::<EffectPort>(&effect), effect);
         let pull = SetVelocity { velocity: [-620.0, 0.5] };

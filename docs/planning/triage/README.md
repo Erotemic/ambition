@@ -15,7 +15,6 @@ editor takes that one.
 - **P2** [Two seats can buy the last item when rooms rewind independently](panel-stock-settlement.md)
 - **P2** [Two panel exits can leave two last results in the save](activity-result-order.md)
 - **P3** [Two equal charges in one tick can become one after a save](law-identical-charges.md)
-- **P3** [Flight exit speed replaces the last step of the route](flight-final-step.md)
 
 ## Designs without a queue
 

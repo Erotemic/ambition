@@ -64,11 +64,10 @@ The game uses `scenery_tint: (0.90, 0.90, 0.93)` in `data/game_look.ron`.
 White turns it off. Keep the tint off terrain, lamps and doors.
 Jon accepted this setting for now (2026-12-30).
 
-**Open.** Players must be able to tell which objects respond before they try
-an action. The tint alone does not show this. Compare a cue that works without
-colour, such as a distinct silhouette or a small movement at the point of use.
-Check a room where similar objects have different uses. Jon has not selected
-the next treatment.
+When a room uses one picture for scenery and a usable prop, a dark diamond
+with a light edge marks the usable copy. In `frontier_capital_lockup`, only
+the right cot has this mark. A contact point on the shared picture does
+not make the other cot usable. Jon can judge this first treatment there.
 
 ## Traps
 

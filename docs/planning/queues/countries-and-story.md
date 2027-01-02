@@ -1,6 +1,7 @@
 # Agent 2: countries and story places
 
-**In hand:** nothing.
+**In hand:** row 18, the West in its new order: the errand first, then the two gates
+(`west.ron`, `frontier.yarn`, `authority.yarn`).
 
 **Result:** the opening plays from a new save to its end, and the countries round
 it have people, goals and a way round.

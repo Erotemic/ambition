@@ -1,0 +1,20 @@
+(
+    characters: {
+        // A dog who sings, dances and runs the late show at the club.
+        "npc_art_josephine_barker": (
+            display_name: "Josephine Barker",
+            manifest: "sprites/full/art_josephine_barker_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(168.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "art", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Doors at nine!", "Left foot, darling. The other left."],
+            ),
+        ),
+    },
+)

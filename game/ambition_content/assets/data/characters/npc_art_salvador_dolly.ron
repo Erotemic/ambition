@@ -1,0 +1,20 @@
+(
+    characters: {
+        // A sheep and a surrealist, who tells everybody that this is a dream and sends them the bill for it.
+        "npc_art_salvador_dolly": (
+            display_name: "Salvador Dolly",
+            manifest: "sprites/full/art_salvador_dolly_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(172.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "art", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["The clock is asleep. Let it sleep.", "I dreamed you taller."],
+            ),
+        ),
+    },
+)

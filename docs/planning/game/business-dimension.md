@@ -26,7 +26,7 @@ are a reference for the look, not a layout.
 | generator | `game/ambition_map_assets/ambition_content/generators/business/make_specs.py`, with a module for each district beside it: `associates.py`, `supplies.py`, `slop.py`, `exchange.py`, `write_off.py` |
 | dialogue | `dialogue/sandbox/business.yarn`; the Hall's nodes in `hall.yarn` |
 | art | renderer `backgrounds/business.py`, `targets/props/business_props.py`, `business_associates_props.py` and `business_{supply,slop,exchange,write_off}_props.py` (on `_business_kit.py`), the skins and decor rows, `data/townsfolk/business_*.chargen.yaml` |
-| music | `series_a_bloodbath` in every room for now |
+| music | `series_a_bloodbath`; the associates have `iron_toccata`, Slop `phrygian_furnace`, and the Write-Off and its trail `the_fire_escape` (`DISTRICT_MUSIC` in the generator) |
 
 ## The names
 
@@ -184,7 +184,6 @@ dojo. The developer's flag tools can set it. His conference look has no room.
   summits, or the Corporate Ladder: rungs named for job titles and a glass ceiling.
   Make it a room of tiers and platforms, not a shaft
   ([levels, not shafts](../../authoring/level-design-guide.md)).
-- **Music by district.** `series_a_bloodbath` plays in all 21 rooms.
 - **The end of Zorlack's story with the clan** sets `zorlack_clan_story_done`.
   Nothing sets it now, so no player can start his career here.
 

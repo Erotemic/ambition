@@ -1,0 +1,20 @@
+(
+    characters: {
+        // An elephant, and the master of the masons who built the cliff blocks.
+        "npc_west_corbel_stone": (
+            display_name: "Corbel Stone",
+            manifest: "sprites/full/west_corbel_stone_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(188.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "frontier", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Mind the nose. It's drying.", "That wall's true. I asked it."],
+            ),
+        ),
+    },
+)

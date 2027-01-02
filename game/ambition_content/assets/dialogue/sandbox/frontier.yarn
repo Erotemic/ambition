@@ -1821,6 +1821,9 @@ Rima: Fresh rolls on the left. The ones on the right are for the night shift. Th
     Rima: Oiler takes repairs under the green roof. Keep going and you get the salvage yard. If you see Merritt, tell him I've put his bread aside.
 -> Where did you learn to bake?
     Rima: In a dining car. You learn to close the oven with your knee before the driver brakes.
+-> Four rolls for the track gang. <<if verdict("world.flag_set", "west_dinner_asked") == "satisfied" and verdict("world.flag_set", "west_dinner_rolls") != "satisfied">>
+    <<command "world.set_flag" "west_dinner_rolls" true>>
+    Rima: They've sent you? They must be faint. Here, four, and the one on top's for carrying. Up past the pumps, before they go cold.
 -> ‹go›
 ===
 title: capital_salvager
@@ -2513,4 +2516,185 @@ Reed: That's {fine_of("dry_dock")} coins for the town.
     Reed: Once. I was looking the other way.
 -> I'll come back.
     Reed: I'll be by the tower.
+===
+title: west_wick_tallow
+---
+Wick Tallow: You're up early. Or I'm up late. Lean on the post if you like, I've done that one.
+-> Do you light all of these?
+    Wick Tallow: Ninety-one, and the one by the arch, who won't if you watch. Turn round a second. There. See?
+-> Isn't there electricity?
+    Wick Tallow: Up at the station, yes. Comes on all at once. I've seen it. It's over before you've got your hands out of your pockets.
+-> When do you sleep?
+    Wick Tallow: When the grocer's pram goes by. You'd think it'd wake me. It's how I know.
+-> ‹go›
+===
+title: west_corbel_stone
+---
+<<if verdict("world.flag_set", "west_letter_taken") == "satisfied" and verdict("world.flag_set", "west_letter_lead") != "satisfied">>
+    -> Where is Cliff Block 8?
+        <<command "world.set_flag" "west_letter_lead" true>>
+        Corbel: Behind me. That's most of it, that heap. We'd got to the second course when the surveyor came down and told us it was in the way of his view.
+        Corbel: He'd paid for the best flat in it, too. Up front. So he's the only lodger it ever had. Colonel Prospect, up on the Heights. You'll hear him before you see him.
+        <<stop>>
+    -> Never mind.
+<<endif>>
+Corbel: Come in, come in. Don't lean on him, his ear's only resting there.
+-> Did you carve the lions?
+    Corbel: All fourteen. I'd never seen a lion. I had a cat, and I had a very good idea of a cat who owns a bank.
+-> Why is there no Block 8?
+    Corbel: There is. It's in that corner, and that corner, and my sister's garden wall.
+-> Will the city stand up?
+    Corbel: It leans on the cliff and the cliff leans on it. I wouldn't ask either of them to move out.
+-> ‹go›
+===
+title: west_penny_black
+---
+<<if verdict("world.flag_set", "west_letter_delivered") == "satisfied" and verdict("world.flag_set", "west_letter_paid") != "satisfied">>
+    <<command "world.set_flag" "west_letter_paid" true>>
+    <<command "wallet.pay" "@initiator" 50>>
+    <<play_sfx "world.coin.large">>
+    Penny: You found him? I've walked that letter up and down for two years. It's been up more stairs than most people.
+    Penny: There's fifty owing on it. He never put enough stamps on anything in his life, and today he paid. I'm half inclined to frame it, but you take it.
+    <<stop>>
+<<endif>>
+Penny: Top floors first, then down. By the time I'm tired I'm at the bakery. That took me a year to work out.
+-> Have you got a letter nobody wants? <<if verdict("world.flag_set", "west_letter_taken") != "satisfied">>
+    <<command "world.set_flag" "west_letter_taken" true>>
+    Penny: Funny you should ask! "The Occupier, Cliff Block 8." There's a seven. There's a nine, and a sign on it. I've knocked on the wall in between.
+    Penny: Would you try? Somebody built these. Somebody'd know.
+-> Any luck with the letter? <<if verdict("world.flag_set", "west_letter_taken") == "satisfied" and verdict("world.flag_set", "west_letter_delivered") != "satisfied">>
+    Penny: It's you that's got it! Try the Masons' House, in the arcade. They count blocks for a living.
+-> Don't pigeons usually fly the post?
+    Penny: My mother did. Never met a soul. She could tell you every roof in this city, and I can tell you who's had a baby.
+-> ‹go›
+===
+title: west_shammy
+---
+Shammy: Hold that rope a second? Thanks. You're very trusting of a rope.
+-> What can you see from up there?
+    Shammy: Breakfasts, mostly. Block 7 has toast. Block 9 has toast and an argument. I know a man who eats soup in the bath.
+-> Is it dangerous?
+    Shammy: My family live on a cliff. We moved to town and mum picked the flat with the worst stairs so we'd feel at home.
+-> Did you leave some savings on a landing?
+    Shammy: Did I? I did! In the chest, so I wouldn't spend it. If it's gone it's gone. It was for a holiday, and I was going to go up something.
+-> ‹go›
+===
+title: west_otis_downes
+---
+Otis: Going up? You press the floor by standing on it. They took my lever out. I've got it at home, over the bed.
+-> What did you do before?
+    Otis: I said the floors. Fifty-one years. "Railway, hats, and weather." There weren't any hats. People liked to hear that there might be.
+-> Why do you still come?
+    Otis: It stops a hand's breadth low when it's damp. Somebody has to say "mind the step." You'd be surprised how much that comes to, over a day.
+-> What's it like at the top?
+    Otis: Windy. I only went the once. I was on duty.
+-> ‹go›
+===
+title: west_ballast
+---
+<<if verdict("world.flag_set", "west_dinner_rolls") == "satisfied" and verdict("world.flag_set", "west_gang_fed") != "satisfied">>
+    <<command "world.set_flag" "west_gang_fed" true>>
+    <<command "wallet.pay" "@initiator" 40>>
+    <<play_sfx "world.coin.large">>
+    Ballast: Are those Rima's? They're still warm. Finn! Finn, sit down, you'll have your arm off.
+    Ballast: Forty. That's what we'd put by for it, and a bit for your legs.
+    <<stop>>
+<<endif>>
+Ballast: Walk along there for me. Go on, to the lamp. Hm. Third sleeper. You've a light step, I nearly missed it.
+-> You look hungry. <<if verdict("world.flag_set", "west_dinner_asked") != "satisfied">>
+    <<command "world.set_flag" "west_dinner_asked" true>>
+    Ballast: We'd a tin with the dinner money. Somebody hung it off the walk over the South Ward so it'd be safe, and nobody'll say who, and I've got a fair idea, and he's carrying the bolts.
+    Ballast: If you're passing the market, Rima keeps four rolls back for us. Tell her the gang's good for it.
+-> What do the gang do all day?
+    Ballast: Tighten it. Then the sun comes out and it stretches, and the sun goes in and it shrinks, and we go and tighten it.
+-> Do the trains worry you?
+    Ballast: It's the quiet I don't like. If I can hear one coming, I know where it is.
+-> ‹go›
+===
+title: west_finn_plate
+---
+<<if verdict("world.flag_set", "west_gang_fed") == "satisfied">>
+    Finn: I had two! He had one and said he was full. He wasn't full. I saved him half, it's in the bolts.
+<<else>>
+    Finn: I didn't hang the tin there. I mean, if somebody did, he'd have thought it was clever at the time.
+<<endif>>
+-> What are you carrying?
+    Finn: Bolts. There's one spare. I've been round twice, and everything's got its bolt, and there's still one spare. I haven't told him.
+-> Do you like the work?
+    Finn: You can see the whole city from the yard. And on Fridays I get to hit the bell.
+-> ‹go›
+===
+title: west_mrs_mangle
+---
+Mrs. Mangle: Duck. That's a clean sheet, and you've a face like a chimney. Nothing personal.
+-> Whose washing is it?
+    Mrs. Mangle: Everybody's. I could tell you who's got a new job and who's stopped going to it. I don't. I just iron it a bit softer.
+-> The sign says washing day is tomorrow.
+    Mrs. Mangle: It always says that. If I put "today" they'd all come today.
+-> Do you find things in the pockets?
+    Mrs. Mangle: A frog, twice. A ring, and he was down here before the water was hot. And bolts. Somebody up there is made of bolts.
+-> ‹go›
+===
+title: west_flo_sluice
+---
+<<if verdict("world.flag_set", "west_gauge_asked") == "satisfied" and verdict("world.flag_set", "west_gauge_read") != "satisfied">>
+    Flo: Well? What's my dial say?
+    -> Fourteen.
+        Flo: Then we'd be swimming. That's the clock, love. Try the big one.
+        <<stop>>
+    -> Forty-one.
+        <<command "world.set_flag" "west_gauge_read" true>>
+        <<command "wallet.pay" "@initiator" 30>>
+        <<play_sfx "world.coin.large">>
+        Flo: Forty-one! She's holding. I've been giving number three a talking-to all morning, and it's been the dial sticking.
+        Flo: Thirty for your trouble. It was going to be a boy with a ladder.
+        <<stop>>
+    -> A hundred and four.
+        Flo: If it said that, you wouldn't be here to tell me. Nor would the barn.
+        <<stop>>
+    -> I haven't looked yet.
+        Flo: Up the steps and along, over the yard shed.
+        <<stop>>
+<<endif>>
+Flo: Keep your voice down. Number three's only just settled, and if she stops, nobody north of here has a bath.
+-> Can I do anything? <<if verdict("world.flag_set", "west_gauge_asked") != "satisfied">>
+    <<command "world.set_flag" "west_gauge_asked" true>>
+    Flo: You can climb. There's a dial up on the walk, over the yard shed. I can't get up there, my knees have an agreement. Tell me what it says.
+-> Where does the water come from?
+    Flo: Down. A very long way down. My grandad dug for copper, and got wet, and had the sense to change the sign.
+-> Is there enough of it?
+    Flo: For the city, if nobody sings in the bath. They all sing in the bath.
+-> ‹go›
+===
+title: west_verdi_gris
+---
+Verdi: Look up. No, past the gutter. That green! It took nineteen years to do that and the council wants it polished.
+-> You don't polish copper?
+    Verdi: You polish a pan. A roof wants to be let alone. The green's what keeps the rain out.
+-> What are you making?
+    Verdi: A patch. Then a patch for where I stood to do the patch.
+-> Why is it called the Copper Ward?
+    Verdi: There was copper under it. Then it was all on top of it. There's a hole down there exactly the size of this street, if you think about it, and I'd rather not.
+-> ‹go›
+===
+title: west_colonel_prospect
+---
+<<if verdict("world.flag_set", "west_letter_lead") == "satisfied" and verdict("world.flag_set", "west_letter_delivered") != "satisfied">>
+    -> A letter for Cliff Block 8.
+        <<command "world.set_flag" "west_letter_delivered" true>>
+        Prospect: Ha! Two years late, and short of a stamp. Give it here. I shall pay the fellow, whoever she is.
+        Prospect: It's from my brother. "Dear Percy. Are you happy in the new flat? Is there a view?"
+        <<command "world.wait" 1>>
+        Prospect: I had them stop the building, you know. It stood in front of the sunset. I suppose I'd better write and tell him that there is.
+        <<stop>>
+    -> Good evening.
+<<endif>>
+Prospect: Stand here. No, here. Now look along my wing. The water tower is four feet to the left of where I drew it.
+-> Did you draw the map?
+    Prospect: I drew the city. What they built is a sort of rumour of it.
+-> What would you change?
+    Prospect: The cliff. It starts too soon.
+-> Do you ever go down?
+    Prospect: On Sundays. I walk the arcade with the plan in my hand and apologise to people.
+-> ‹go›
 ===

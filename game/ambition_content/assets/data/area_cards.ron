@@ -48,6 +48,7 @@
     (name: "The Gate Stack", rooms: ["gate_stack_lower", "combat_calibration_lab", "first_system_boss"]),
 
     // ---- the Dinosaur dimension ----
+    (name: "Monroeville", subtitle: "The Dinosaur Dimension", rooms: ["monroeville_*"]),
     (name: "The Primeval Trail", subtitle: "The Dinosaur Dimension", rooms: ["primeval_*"]),
 
     // ---- the Noodle dimension ----
@@ -62,6 +63,7 @@
 
     // ---- the Science dimension ----
     (name: "Eureka", subtitle: "The Science Dimension", rooms: ["eureka_*"]),
+    (name: "The Two Towns", subtitle: "The Science Dimension", rooms: ["study_*"]),
     (name: "The Orbital Station", subtitle: "The Science Dimension", rooms: ["orbital_station_*"]),
     (name: "The Gravity Works", subtitle: "The Science Dimension", rooms: ["gnu_ton_orchard", "gnu_ton_vector_well",
         "gnu_ton_conservation_hall", "gnu_ton_inversion_gallery", "gnu_ton_works_approach", "gnu_ton_shoulders"]),
@@ -125,12 +127,12 @@
     ),
     (
         name: "Ultramarine", subtitle: "The Art Dimension",
-        rooms: ["art_ultramarine_street", "art_ultramarine_roofs", "art_ultramarine_cafe"],
+        rooms: ["art_ultramarine_street", "art_ultramarine_roofs", "art_ultramarine_cafe", "art_ultramarine_salon"],
         tint: (48, 76, 200),
     ),
     (
         name: "Lawn Green", subtitle: "The Art Dimension",
-        rooms: ["art_lawn_green"],
+        rooms: ["art_lawn_green", "art_lawn_green_house"],
         tint: (110, 190, 80),
     ),
     (
@@ -140,7 +142,7 @@
     ),
     (
         name: "Yellow Orchard", subtitle: "The Art Dimension",
-        rooms: ["art_yellow_orchard"],
+        rooms: ["art_yellow_orchard", "art_orchard_farmhouse"],
         tint: (220, 180, 50),
     ),
     (
@@ -150,12 +152,12 @@
     ),
     (
         name: "Off-White", subtitle: "The Art Dimension",
-        rooms: ["art_press_row", "art_press_hall", "art_story_stacks", "art_library_of_endings", "art_amphitheatre", "art_backstage"],
+        rooms: ["art_press_row", "art_press_hall", "art_press_books", "art_story_stacks", "art_library_of_endings", "art_amphitheatre", "art_backstage"],
         tint: (214, 206, 192),
     ),
     (
         name: "Crimson", subtitle: "The Art Dimension",
-        rooms: ["art_crimson", "art_picture_palace"],
+        rooms: ["art_crimson", "art_crimson_stage", "art_picture_palace"],
         tint: (206, 40, 56),
     ),
     (
@@ -165,12 +167,12 @@
     ),
     (
         name: "Chartreuse", subtitle: "The Art Dimension",
-        rooms: ["art_chartreuse"],
+        rooms: ["art_chartreuse", "art_chartreuse_factory"],
         tint: (176, 200, 50),
     ),
     (
         name: "Alabaster", subtitle: "The Art Dimension",
-        rooms: ["art_alabaster"],
+        rooms: ["art_alabaster", "art_alabaster_cathedral"],
         tint: (210, 206, 224),
     ),
     (
@@ -195,7 +197,7 @@
     ),
     (
         name: "Umber", subtitle: "The Art Dimension",
-        rooms: ["art_umber"],
+        rooms: ["art_umber", "art_umber_shop"],
         tint: (150, 96, 50),
     ),
     (
@@ -246,6 +248,7 @@
     // ---- the Neural dimension ----
     (name: "The Concourse", subtitle: "Administration", rooms: ["authority_concourse"]),
     (name: "Authority Plaza", subtitle: "Administration", rooms: ["authority_plaza"]),
+    (name: "Goodhart", subtitle: "Administration", rooms: ["goodhart_old_street", "goodhart_rooms", "goodhart_kitchen", "goodhart_gatehouse"]),
     (name: "The Manifest Office", subtitle: "Authority Plaza", rooms: ["authority_manifest_office"]),
     (name: "The Staging Area", subtitle: "The Unfinished Dimension", rooms: ["unfinished_staging"]),
     (name: "The Draft", subtitle: "The Unfinished Dimension", rooms: ["unfinished_draft"]),

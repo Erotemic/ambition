@@ -227,3 +227,85 @@ title: primeval_jean__ask
     Jean: That little door doesn't lock. It never did.
 <<command "actor.release" "@talker">>
 ===
+
+title: monroeville_dot_hedges
+---
+Dot: Good morning! You're not on a lead and you're not on the grass. I like you already.
+-> What do the homeowners do?
+    Dot: We agree on things. Lawns at two inches. Lights off at nine. Nobody's tail across the pavement after dark. There was an accident with a pram.
+-> Is it hard, with everyone a different size?
+    Dot: The stairs took a year. The doors took two. Now there's one in each wall for whoever's knocking, and if there isn't, you ring the bell and we cut one.
+-> What's wrong with the gate people?
+    Dot: They leave their lights on. I've sent nine letters. They sent one back, with a number on it, asking me to confirm that I'm a place.
+-> What is the fence for?
+    Dot: The ones who won't sign the form.
+-> Goodbye.
+    Dot: Shut it behind you. Both bolts. They've worked out the first one.
+===
+
+title: monroeville_big_lou
+---
+Big Lou: Sit down wherever your feet touch. What'll it be?
+-> What's good?
+    Big Lou: Pancakes. They come in button, plate and bath. Jean has the bath, Sundays. She brings a spoon from home.
+-> Is it hard to cook for everyone?
+    Big Lou: The big ones are easy. It's the finches. I do their eggs with tweezers, and then I think about what I've just said, and I say sorry, and they say it's fine, it's a hen's.
+-> Have you always lived here?
+    Big Lou: Me? No. I was out past the fence, being big. Then I smelled toast.
+-> Goodbye.
+    Big Lou: Duck on your way out. I mean it. He's asleep by the door.
+===
+
+title: monroeville_wendell
+---
+Wendell: Don't get up. Oh, you're standing. Well, don't sit down, then, I'll only have to start again.
+-> Do you come here every day?
+    Wendell: I set off every day. I'd call this Tuesday's.
+-> What do you do in the park?
+    Wendell: I look at that bath, and if nobody comes, I've had a quiet morning. If somebody comes, well, I tell people about it.
+-> Isn't the name a bit much?
+    Wendell: Jurassic? After Old Mr. Jurassic. Kept bees.
+-> Who lives next to Jean?
+    Wendell: Duckling. I've his back room. He's gone to count pilgrims, and I'm to measure the hedge while he's out. There's a shed on the wrong side of it by the width of a hand. He's drawn it. He's drawn it a good many times.
+-> Goodbye.
+    Wendell: Lovely talking. What time do you make it? No, don't tell me.
+===
+
+title: monroeville_pip
+---
+Pip: Stand there. No, in it. That's Mr. Lou's foot! I fit eleven times. You fit twice and a bit.
+-> Who has the biggest?
+    Pip: Jean. Hers is the pond. She said sorry and everybody said no, leave it, it's a good pond.
+-> Who has the smallest?
+    Pip: Me. So far. My cousin's an egg.
+-> What's over the fence?
+    Pip: Big ones who don't say hello. I said hello to one. It thought about it.
+-> Goodbye.
+    Pip: Don't step on the line!
+===
+
+title: monroeville_rosalind
+---
+Rosalind: Is she bothering you? She isn't? Well, if she starts, say "bath."
+-> Is she yours?
+    Rosalind: She is. She was asleep in my boot. I'd had one leg in, and I felt something warm. I stood on the other leg for an hour and a half.
+-> Is it hard to hold her hand?
+    Rosalind: She holds my finger. I've got the other arm out the whole time, in case. You'll have noticed I lean.
+-> Your door is very big.
+    Rosalind: That's mine. The one in it is hers, and she won't let me paint it. She says it's the front door, and mine's the extra.
+-> Goodbye.
+    Rosalind: Mind the step. It's two of yours.
+===
+
+title: monroeville_button
+---
+Button: I can jump over you. I'm not going to. But I can.
+-> How high can you jump?
+    Button: Up to mum's elbow. Then I hang off it. Then we go shopping.
+-> Are you scared of the ones past the fence?
+    Button: No. They should see mum when it's bedtime.
+-> What's your favourite thing here?
+    Button: Our roof! I've got a box up there. You're not to look in it. It's mostly buttons.
+-> Goodbye.
+    Button: I'm not waving because my hands are full. They're not really.
+===

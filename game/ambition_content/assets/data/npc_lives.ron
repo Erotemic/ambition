@@ -569,6 +569,11 @@
     friend_groups: {
         // Who strikes one gate guard fights the others.
         "authority_gate_guards": ["npc_authority_soldier", "npc_authority_soldier_female", "npc_authority_patrol"],
+        "west_track_gang": ["npc_west_ballast", "npc_west_finn_plate"],
+        "art_fridas_house": ["npc_art_frida_collage", "npc_art_fanny_rabble", "npc_art_rob_boss", "npc_art_t71", "npc_art_ndr115"],
+        "art_painted_the_cafe": ["npc_art_fanny_rabble", "npc_art_basketch"],
+        "art_orchard_hands": ["npc_art_vincent_van_goat", "npc_art_fran_millet", "npc_art_clementine"],
+        "art_cathedral_crew": ["npc_art_antoni_gaudy", "npc_art_chip_ashlar", "npc_art_marge_inal"],
         "hobford_pond_regulars": ["npc_hobford_goose", "npc_hobford_anvil"],
         "hobford_adventure_party": [
             "npc_fantasy_knight", "npc_hobford_caper", "npc_hobford_duckworth", "npc_hobford_cricket", "npc_hobford_jean_claude",
@@ -978,6 +983,17 @@
         "shopkeeper_home": (arrival: "@shopkeeper_flat", beds: ["shopkeeper_bed"]),
         "bookseller_home": (arrival: "@bookseller_flat", beds: ["bookseller_bed"]),
         "tare_home": (arrival: "@tare_flat", beds: ["tare_bed"]),
+        "west_wick_tallow_home": (arrival: "@wick_tallow_flat", beds: ["wick_tallow_bed"]),
+        "west_corbel_stone_home": (arrival: "@corbel_stone_flat", beds: ["corbel_stone_bed"]),
+        "west_penny_black_home": (arrival: "@penny_black_flat", beds: ["penny_black_bed"]),
+        "west_shammy_home": (arrival: "@shammy_flat", beds: ["shammy_bed"]),
+        "west_otis_downes_home": (arrival: "@otis_downes_flat", beds: ["otis_downes_bed"]),
+        "west_ballast_home": (arrival: "@ballast_flat", beds: ["ballast_bed"]),
+        "west_finn_plate_home": (arrival: "@finn_plate_flat", beds: ["finn_plate_bed"]),
+        "west_mrs_mangle_home": (arrival: "@mrs_mangle_flat", beds: ["mrs_mangle_bed"]),
+        "west_flo_sluice_home": (arrival: "@flo_sluice_flat", beds: ["flo_sluice_bed"]),
+        "west_verdi_gris_home": (arrival: "@verdi_gris_flat", beds: ["verdi_gris_bed"]),
+        "west_colonel_prospect_home": (arrival: "@colonel_prospect_flat", beds: ["colonel_prospect_bed"]),
         "peggy_home": (arrival: "@peggy_home", beds: ["peggy_bed"]),
         "victor_home": (arrival: "@victor_home", beds: ["victor_bed"]),
         "leib_home": (arrival: "@leib_home", beds: ["leib_bed"]),
@@ -1014,7 +1030,54 @@
         "broker_home": (arrival: "@fantasy_broker_night", beds: ["broker_bed"]),
         "forager_home": (arrival: "@gnome_forager_night", beds: ["forager_bed"]),
         "pablo_home": (arrival: "@art_pablo_evening", beds: ["pablo_cot"]),
-        "rob_home": (arrival: "@art_rob_evening", beds: ["rob_cot"]),
+        "frida_collage_home": (arrival: "@art_frida_collage_evening", beds: ["art_frida_collage_cot"]),
+        "fanny_rabble_home": (arrival: "@art_fanny_rabble_evening", beds: ["art_fanny_rabble_cot"]),
+        "rob_boss_home": (arrival: "@art_rob_boss_evening", beds: ["art_rob_boss_cot"]),
+        "basketch_home": (arrival: "@art_basketch_evening", beds: ["art_basketch_cot"]),
+        "salvador_dolly_home": (arrival: "@art_salvador_dolly_evening", beds: ["art_salvador_dolly_cot"]),
+        "gertrude_stain_home": (arrival: "@art_gertrude_stain_evening", beds: ["art_gertrude_stain_cot"]),
+        "piet_mondriangle_home": (arrival: "@art_piet_mondriangle_evening", beds: ["art_piet_mondriangle_cot"]),
+        "vincent_van_goat_home": (arrival: "@art_vincent_van_goat_evening", beds: ["art_vincent_van_goat_cot"]),
+        "fran_millet_home": (arrival: "@art_fran_millet_evening", beds: ["art_fran_millet_cot"]),
+        "clementine_home": (arrival: "@art_clementine_evening", beds: ["art_clementine_cot"]),
+        "quentin_leaf_home": (arrival: "@art_quentin_leaf_evening", beds: ["art_quentin_leaf_cot"]),
+        "ada_paren_home": (arrival: "@art_ada_paren_evening", beds: ["art_ada_paren_cot"]),
+        "ann_abel_home": (arrival: "@art_ann_abel_evening", beds: ["art_ann_abel_cot"]),
+        "scoop_home": (arrival: "@art_scoop_evening", beds: ["art_scoop_cot"]),
+        "tommy_wiseowl_home": (arrival: "@art_tommy_wiseowl_evening", beds: ["art_tommy_wiseowl_cot"]),
+        "wanda_drobe_home": (arrival: "@art_wanda_drobe_evening", beds: ["art_wanda_drobe_cot"]),
+        "rhubarb_home": (arrival: "@art_rhubarb_evening", beds: ["art_rhubarb_cot"]),
+        "andy_warhorse_home": (arrival: "@art_andy_warhorse_evening", beds: ["art_andy_warhorse_cot"]),
+        "who_reed_home": (arrival: "@art_who_reed_evening", beds: ["art_who_reed_cot"]),
+        "john_kale_home": (arrival: "@art_john_kale_evening", beds: ["art_john_kale_cot"]),
+        "josephine_barker_home": (arrival: "@art_josephine_barker_evening", beds: ["art_josephine_barker_cot"]),
+        "antoni_gaudy_home": (arrival: "@art_antoni_gaudy_evening", beds: ["art_antoni_gaudy_cot"]),
+        "chip_ashlar_home": (arrival: "@art_chip_ashlar_evening", beds: ["art_chip_ashlar_cot"]),
+        "marge_inal_home": (arrival: "@art_marge_inal_evening", beds: ["art_marge_inal_cot"]),
+        "friedrich_niche_home": (arrival: "@art_friedrich_niche_evening", beds: ["art_friedrich_niche_cot"]),
+        "immanuel_cant_home": (arrival: "@art_immanuel_cant_evening", beds: ["art_immanuel_cant_cot"]),
+        "mort_tise_home": (arrival: "@art_mort_tise_evening", beds: ["art_mort_tise_cot"]),
+        "ella_gee_home": (arrival: "@art_ella_gee_evening", beds: ["art_ella_gee_cot"]),
+        "matt_bevel_home": (arrival: "@art_matt_bevel_evening", beds: ["art_matt_bevel_cot"]),
+        "sienna_rawlings_home": (arrival: "@art_sienna_rawlings_evening", beds: ["art_sienna_rawlings_cot"]),
+        "char_cole_home": (arrival: "@art_char_cole_evening", beds: ["art_char_cole_cot"]),
+        "t71_home": (arrival: "@art_t71_night"),
+        "ndr115_home": (arrival: "@art_ndr115_night"),
+        "goodhart_ma_scutes_home": (arrival: "@goodhart_ma_scutes_evening", beds: ["goodhart_ma_scutes_cot"]),
+        "goodhart_norma_gauge_home": (arrival: "@goodhart_norma_gauge_evening", beds: ["goodhart_norma_gauge_cot"]),
+        "goodhart_mrs_tureen_home": (arrival: "@goodhart_mrs_tureen_evening", beds: ["goodhart_mrs_tureen_cot"]),
+        "goodhart_vatt_home": (arrival: "@goodhart_vatt_evening", beds: ["goodhart_vatt_cot"]),
+        "monroeville_dot_hedges_home": (arrival: "@monroeville_dot_hedges_evening", beds: ["monroeville_dot_hedges_cot"]),
+        "monroeville_big_lou_home": (arrival: "@monroeville_big_lou_evening", beds: ["monroeville_big_lou_cot"]),
+        "monroeville_wendell_home": (arrival: "@monroeville_wendell_evening", beds: ["monroeville_wendell_cot"]),
+        "monroeville_pip_home": (arrival: "@monroeville_pip_evening", beds: ["monroeville_pip_cot"]),
+        "monroeville_rosalind_home": (arrival: "@monroeville_rosalind_evening", beds: ["monroeville_rosalind_cot"]),
+        "monroeville_button_home": (arrival: "@monroeville_button_evening", beds: ["monroeville_button_cot"]),
+        "study_mabel_trial_home": (arrival: "@study_mabel_trial_evening", beds: ["study_mabel_trial_cot"]),
+        "study_mavis_trial_home": (arrival: "@study_mavis_trial_evening", beds: ["study_mavis_trial_cot"]),
+        "study_gus_mean_home": (arrival: "@study_gus_mean_evening", beds: ["study_gus_mean_cot"]),
+        "study_vera_variance_home": (arrival: "@study_vera_variance_evening", beds: ["study_vera_variance_cot"]),
+        "study_ollie_outlier_home": (arrival: "@study_ollie_outlier_evening", beds: ["study_ollie_outlier_cot"]),
         "crow_home": (arrival: "@art_crow_evening", beds: ["crow_cot"]),
         "fred_night": (arrival: "@cottage_fred_night", beds: ["fred_bed"]),
         "theo_night": (arrival: "@cottage_theo_night", beds: ["theo_bed"]),
@@ -1483,12 +1546,52 @@
                 (id: "evening_in_company", hours: (18, 22), activity: Round([("$evening", "talk"), ("$evening", "interact")])),
             ],
         ),
+        // The lamplighter of the capital: he sleeps by day, and is on the street
+        // from the evening to the morning.
+        "lamp_day": (
+            otherwise: Some("$home"),
+            windows: [
+                (id: "slept", hours: (9, 15), at: Some("$home"), activity: Sleep(["$home"])),
+                (id: "had_breakfast", hours: (15, 17), activity: Round([("$evening", "talk"), ("$evening", "interact")])),
+                (id: "lit_the_lamps", hours: (17, 24), activity: Round([("$post", "interact"), ("$round", "idle")])),
+                (id: "put_out_the_lamps", hours: (0, 9), activity: Round([("$round", "interact"), ("$post", "idle")])),
+            ],
+        ),
         "early_post_day": (
             otherwise: Some("$home"),
             windows: [
                 (id: "slept", hours: (21, 6), at: Some("$home"), activity: Sleep(["$home"])),
                 (id: "kept_post", hours: (6, 17), activity: Round([("$post", "interact"), ("$round", "idle")])),
                 (id: "evening_in_company", hours: (17, 21), activity: Round([("$evening", "talk"), ("$evening", "interact")])),
+            ],
+        ),
+        // A robot apprentice in Lawn Green: out with an easel by day, in
+        // Frida's kitchen after supper, and in the back room at night. A
+        // robot of this kind has no bed.
+        "easel_day": (
+            otherwise: Some("$home"),
+            windows: [
+                (id: "painted_outside", hours: (7, 18), activity: Round([("$post", "interact"), ("$round", "idle")])),
+                (id: "evening_in_company", hours: (18, 23), activity: Round([("$evening", "talk"), ("$evening", "interact")])),
+            ],
+        ),
+        // The people of the clubs are up late and sleep through the morning.
+        "late_show_day": (
+            otherwise: Some("$home"),
+            windows: [
+                (id: "slept", hours: (4, 13), at: Some("$home"), activity: Sleep(["$home"])),
+                (id: "rehearsed", hours: (13, 17), activity: Round([("$evening", "talk"), ("$evening", "interact")])),
+                (id: "on_the_street_late", hours: (17, 4), activity: Round([("$post", "talk"), ("$round", "interact")])),
+            ],
+        ),
+        // The clinic's desk, and a walk at three each day.
+        "three_o_clock_walk_day": (
+            otherwise: Some("$post"),
+            windows: [
+                (id: "took_the_walk", hours: (15, 16), activity: Visit("$walk"), remain: Some("$walk")),
+                (id: "kept_desk", hours: (7, 15), activity: Round([("$post", "interact"), ("$round", "idle")])),
+                (id: "kept_desk_till_supper", hours: (16, 22), activity: Round([("$post", "interact"), ("$round", "idle")])),
+                (id: "slept", hours: (22, 7), at: Some("$home"), activity: Sleep(["$home"])),
             ],
         ),
         // A person who lives where they work, and is up as long as the door is
@@ -1876,6 +1979,61 @@
             dormant_brain: Some("walks_to_town"),
             places: {"home": "bookseller_home", "table": "@bookseller_table", "counter": "@capital_bookseller_place", "shelf": "@capital_bookseller_shelf", "across": "@capital_bookseller_across", "errand": "@capital_tinsmith_across"},
         ),
+        "npc_west_wick_tallow": (
+            domain: "lamp_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@wick_tallow_post", "round": "@wick_tallow_round", "evening": "@wick_tallow_evening", "home": "west_wick_tallow_home"},
+        ),
+        "npc_west_corbel_stone": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@corbel_stone_post", "round": "@corbel_stone_round", "evening": "@corbel_stone_evening", "home": "west_corbel_stone_home"},
+        ),
+        "npc_west_penny_black": (
+            domain: "early_post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@penny_black_post", "round": "@penny_black_round", "evening": "@penny_black_evening", "home": "west_penny_black_home"},
+        ),
+        "npc_west_shammy": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@shammy_post", "round": "@shammy_round", "evening": "@shammy_evening", "home": "west_shammy_home"},
+        ),
+        "npc_west_otis_downes": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@otis_downes_post", "round": "@otis_downes_round", "evening": "@otis_downes_evening", "home": "west_otis_downes_home"},
+        ),
+        "npc_west_ballast": (
+            domain: "early_post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@ballast_post", "round": "@ballast_round", "evening": "@ballast_evening", "home": "west_ballast_home"},
+        ),
+        "npc_west_finn_plate": (
+            domain: "early_post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@finn_plate_post", "round": "@finn_plate_round", "evening": "@finn_plate_evening", "home": "west_finn_plate_home"},
+        ),
+        "npc_west_mrs_mangle": (
+            domain: "early_post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@mrs_mangle_post", "round": "@mrs_mangle_round", "evening": "@mrs_mangle_evening", "home": "west_mrs_mangle_home"},
+        ),
+        "npc_west_flo_sluice": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@flo_sluice_post", "round": "@flo_sluice_round", "evening": "@flo_sluice_evening", "home": "west_flo_sluice_home"},
+        ),
+        "npc_west_verdi_gris": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@verdi_gris_post", "round": "@verdi_gris_round", "evening": "@verdi_gris_evening", "home": "west_verdi_gris_home"},
+        ),
+        "npc_west_colonel_prospect": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@colonel_prospect_post", "round": "@colonel_prospect_round", "evening": "@colonel_prospect_evening", "home": "west_colonel_prospect_home"},
+        ),
         "npc_peggy": (
             domain: "street_day_cafe_at_ten",
             dormant_brain: Some("walks_to_town"),
@@ -2129,10 +2287,261 @@
             dormant_brain: Some("walks_to_town"),
             places: {"post": "@art_pablo_post", "round": "@art_pablo_round", "evening": "@art_pablo_evening", "home": "pablo_home"},
         ),
+        "npc_art_frida_collage": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_frida_collage_post", "round": "@art_frida_collage_round", "evening": "@art_frida_collage_evening", "home": "frida_collage_home"},
+        ),
+        "npc_art_fanny_rabble": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_fanny_rabble_post", "round": "@art_fanny_rabble_round", "evening": "@art_fanny_rabble_evening", "home": "fanny_rabble_home"},
+        ),
         "npc_art_rob_boss": (
             domain: "post_day",
             dormant_brain: Some("walks_to_town"),
-            places: {"post": "@art_rob_post", "round": "@art_rob_round", "evening": "@art_rob_evening", "home": "rob_home"},
+            places: {"post": "@art_rob_boss_post", "round": "@art_rob_boss_round", "evening": "@art_rob_boss_evening", "home": "rob_boss_home"},
+        ),
+        "npc_art_basketch": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_basketch_post", "round": "@art_basketch_round", "evening": "@art_basketch_evening", "home": "basketch_home"},
+        ),
+        "npc_art_salvador_dolly": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_salvador_dolly_post", "round": "@art_salvador_dolly_round", "evening": "@art_salvador_dolly_evening", "home": "salvador_dolly_home"},
+        ),
+        "npc_art_gertrude_stain": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_gertrude_stain_post", "round": "@art_gertrude_stain_round", "evening": "@art_gertrude_stain_evening", "home": "gertrude_stain_home"},
+        ),
+        "npc_art_piet_mondriangle": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_piet_mondriangle_post", "round": "@art_piet_mondriangle_round", "evening": "@art_piet_mondriangle_evening", "home": "piet_mondriangle_home"},
+        ),
+        "npc_art_vincent_van_goat": (
+            domain: "early_post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_vincent_van_goat_post", "round": "@art_vincent_van_goat_round", "evening": "@art_vincent_van_goat_evening", "home": "vincent_van_goat_home"},
+        ),
+        "npc_art_fran_millet": (
+            domain: "early_post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_fran_millet_post", "round": "@art_fran_millet_round", "evening": "@art_fran_millet_evening", "home": "fran_millet_home"},
+        ),
+        "npc_art_clementine": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_clementine_post", "round": "@art_clementine_round", "evening": "@art_clementine_evening", "home": "clementine_home"},
+        ),
+        "npc_art_quentin_leaf": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_quentin_leaf_post", "round": "@art_quentin_leaf_round", "evening": "@art_quentin_leaf_evening", "home": "quentin_leaf_home"},
+        ),
+        "npc_art_ada_paren": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_ada_paren_post", "round": "@art_ada_paren_round", "evening": "@art_ada_paren_evening", "home": "ada_paren_home"},
+        ),
+        "npc_art_ann_abel": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_ann_abel_post", "round": "@art_ann_abel_round", "evening": "@art_ann_abel_evening", "home": "ann_abel_home"},
+        ),
+        "npc_art_scoop": (
+            domain: "early_post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_scoop_post", "round": "@art_scoop_round", "evening": "@art_scoop_evening", "home": "scoop_home"},
+        ),
+        "npc_art_tommy_wiseowl": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_tommy_wiseowl_post", "round": "@art_tommy_wiseowl_round", "evening": "@art_tommy_wiseowl_evening", "home": "tommy_wiseowl_home"},
+        ),
+        "npc_art_wanda_drobe": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_wanda_drobe_post", "round": "@art_wanda_drobe_round", "evening": "@art_wanda_drobe_evening", "home": "wanda_drobe_home"},
+        ),
+        "npc_art_rhubarb": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_rhubarb_post", "round": "@art_rhubarb_round", "evening": "@art_rhubarb_evening", "home": "rhubarb_home"},
+        ),
+        "npc_art_andy_warhorse": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_andy_warhorse_post", "round": "@art_andy_warhorse_round", "evening": "@art_andy_warhorse_evening", "home": "andy_warhorse_home"},
+        ),
+        "npc_art_who_reed": (
+            domain: "late_show_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_who_reed_post", "round": "@art_who_reed_round", "evening": "@art_who_reed_evening", "home": "who_reed_home"},
+        ),
+        "npc_art_john_kale": (
+            domain: "late_show_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_john_kale_post", "round": "@art_john_kale_round", "evening": "@art_john_kale_evening", "home": "john_kale_home"},
+        ),
+        "npc_art_josephine_barker": (
+            domain: "late_show_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_josephine_barker_post", "round": "@art_josephine_barker_round", "evening": "@art_josephine_barker_evening", "home": "josephine_barker_home"},
+        ),
+        "npc_art_antoni_gaudy": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_antoni_gaudy_post", "round": "@art_antoni_gaudy_round", "evening": "@art_antoni_gaudy_evening", "home": "antoni_gaudy_home"},
+        ),
+        "npc_art_chip_ashlar": (
+            domain: "early_post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_chip_ashlar_post", "round": "@art_chip_ashlar_round", "evening": "@art_chip_ashlar_evening", "home": "chip_ashlar_home"},
+        ),
+        "npc_art_marge_inal": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_marge_inal_post", "round": "@art_marge_inal_round", "evening": "@art_marge_inal_evening", "home": "marge_inal_home"},
+        ),
+        "npc_art_friedrich_niche": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_friedrich_niche_post", "round": "@art_friedrich_niche_round", "evening": "@art_friedrich_niche_evening", "home": "friedrich_niche_home"},
+        ),
+        "npc_art_immanuel_cant": (
+            domain: "three_o_clock_walk_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_immanuel_cant_post", "round": "@art_immanuel_cant_round", "walk": "@art_immanuel_cant_walk", "home": "immanuel_cant_home"},
+        ),
+        "npc_art_mort_tise": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_mort_tise_post", "round": "@art_mort_tise_round", "evening": "@art_mort_tise_evening", "home": "mort_tise_home"},
+        ),
+        "npc_art_ella_gee": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_ella_gee_post", "round": "@art_ella_gee_round", "evening": "@art_ella_gee_evening", "home": "ella_gee_home"},
+        ),
+        "npc_art_matt_bevel": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_matt_bevel_post", "round": "@art_matt_bevel_round", "evening": "@art_matt_bevel_evening", "home": "matt_bevel_home"},
+        ),
+        "npc_art_sienna_rawlings": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_sienna_rawlings_post", "round": "@art_sienna_rawlings_round", "evening": "@art_sienna_rawlings_evening", "home": "sienna_rawlings_home"},
+        ),
+        "npc_art_char_cole": (
+            domain: "early_post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_char_cole_post", "round": "@art_char_cole_round", "evening": "@art_char_cole_evening", "home": "char_cole_home"},
+        ),
+        "npc_art_t71": (
+            domain: "easel_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_t71_post", "round": "@art_t71_round", "evening": "@art_t71_evening", "home": "t71_home"},
+        ),
+        "npc_art_ndr115": (
+            domain: "easel_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_ndr115_post", "round": "@art_ndr115_round", "evening": "@art_ndr115_evening", "home": "ndr115_home"},
+        ),
+        "npc_art_remy": (
+            domain: "keeper_day",
+            places: {"post": "@art_remy_post", "round": "@art_remy_round"},
+        ),
+        "npc_art_playdough": (
+            domain: "keeper_day",
+            places: {"post": "@art_playdough_post", "round": "@art_playdough_round"},
+        ),
+        "npc_goodhart_ma_scutes": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@goodhart_ma_scutes_post", "round": "@goodhart_ma_scutes_round", "evening": "@goodhart_ma_scutes_evening", "home": "goodhart_ma_scutes_home"},
+        ),
+        "npc_goodhart_norma_gauge": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@goodhart_norma_gauge_post", "round": "@goodhart_norma_gauge_round", "evening": "@goodhart_norma_gauge_evening", "home": "goodhart_norma_gauge_home"},
+        ),
+        "npc_goodhart_mrs_tureen": (
+            domain: "early_post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@goodhart_mrs_tureen_post", "round": "@goodhart_mrs_tureen_round", "evening": "@goodhart_mrs_tureen_evening", "home": "goodhart_mrs_tureen_home"},
+        ),
+        "npc_goodhart_vatt": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@goodhart_vatt_post", "round": "@goodhart_vatt_round", "evening": "@goodhart_vatt_evening", "home": "goodhart_vatt_home"},
+        ),
+        "npc_goodhart_croke": (
+            domain: "keeper_day",
+            places: {"post": "@goodhart_croke_post", "round": "@goodhart_croke_round"},
+        ),
+        "npc_monroeville_dot_hedges": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@monroeville_dot_hedges_post", "round": "@monroeville_dot_hedges_round", "evening": "@monroeville_dot_hedges_evening", "home": "monroeville_dot_hedges_home"},
+        ),
+        "npc_monroeville_big_lou": (
+            domain: "early_post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@monroeville_big_lou_post", "round": "@monroeville_big_lou_round", "evening": "@monroeville_big_lou_evening", "home": "monroeville_big_lou_home"},
+        ),
+        "npc_monroeville_wendell": (
+            domain: "early_post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@monroeville_wendell_post", "round": "@monroeville_wendell_round", "evening": "@monroeville_wendell_evening", "home": "monroeville_wendell_home"},
+        ),
+        "npc_monroeville_pip": (
+            domain: "early_post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@monroeville_pip_post", "round": "@monroeville_pip_round", "evening": "@monroeville_pip_evening", "home": "monroeville_pip_home"},
+        ),
+        "npc_monroeville_rosalind": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@monroeville_rosalind_post", "round": "@monroeville_rosalind_round", "evening": "@monroeville_rosalind_evening", "home": "monroeville_rosalind_home"},
+        ),
+        "npc_monroeville_button": (
+            domain: "early_post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@monroeville_button_post", "round": "@monroeville_button_round", "evening": "@monroeville_button_evening", "home": "monroeville_button_home"},
+        ),
+        "npc_study_mabel_trial": (
+            domain: "early_post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@study_mabel_trial_post", "round": "@study_mabel_trial_round", "evening": "@study_mabel_trial_evening", "home": "study_mabel_trial_home"},
+        ),
+        "npc_study_mavis_trial": (
+            domain: "early_post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@study_mavis_trial_post", "round": "@study_mavis_trial_round", "evening": "@study_mavis_trial_evening", "home": "study_mavis_trial_home"},
+        ),
+        "npc_study_dr_blind": (
+            domain: "keeper_day",
+            places: {"post": "@study_dr_blind_post", "round": "@study_dr_blind_round"},
+        ),
+        "npc_study_gus_mean": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@study_gus_mean_post", "round": "@study_gus_mean_round", "evening": "@study_gus_mean_evening", "home": "study_gus_mean_home"},
+        ),
+        "npc_study_vera_variance": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@study_vera_variance_post", "round": "@study_vera_variance_round", "evening": "@study_vera_variance_evening", "home": "study_vera_variance_home"},
+        ),
+        "npc_study_ollie_outlier": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@study_ollie_outlier_post", "round": "@study_ollie_outlier_round", "evening": "@study_ollie_outlier_evening", "home": "study_ollie_outlier_home"},
         ),
         "npc_art_edgar_allan_crow": (
             domain: "post_day",

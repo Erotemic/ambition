@@ -1,0 +1,19 @@
+// The `goodhart_*` prop sheets. The fields are in `README.md` here.
+{
+    // The old city of Administration (`targets/props/goodhart_props.py`).
+    "goodhart_house_a": (backdrop: true),
+    "goodhart_house_b": (backdrop: true),
+    "goodhart_house_c": (backdrop: true),
+    "goodhart_rooms": (backdrop: true),
+    "goodhart_kitchen": (backdrop: true),
+    "goodhart_gatehouse": (backdrop: true),
+    "goodhart_cut_house": (backdrop: true),
+    "goodhart_port_wall": (backdrop: true),
+    "goodhart_stall_fruit": (),
+    "goodhart_stall_jars": (),
+    "goodhart_stall_dumplings": (),
+    "goodhart_tank": (),
+    "goodhart_crocodile": (),
+    "goodhart_lamp": (),
+    "goodhart_planter": (),
+}

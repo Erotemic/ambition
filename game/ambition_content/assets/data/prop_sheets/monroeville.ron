@@ -1,0 +1,21 @@
+// The `monroeville_*` prop sheets. The fields are in `README.md` here.
+{
+    // Monroeville, in the Dinosaur dimension (`targets/props/monroeville_props.py`).
+    "monroeville_house_mint": (backdrop: true),
+    "monroeville_house_peach": (backdrop: true),
+    "monroeville_duckling_house": (backdrop: true),
+    "monroeville_diner": (backdrop: true),
+    "monroeville_hall": (backdrop: true),
+    "monroeville_giant_house": (backdrop: true),
+    "monroeville_finch_terrace": (backdrop: true),
+    "monroeville_gate": (backdrop: true),
+    "monroeville_fence": (backdrop: true),
+    "monroeville_hedge": (),
+    "monroeville_letter_boxes": (),
+    "monroeville_bench": (),
+    "monroeville_park_sign": (),
+    "monroeville_bird_bath": (),
+    "monroeville_notice_board": (),
+    "monroeville_street_lamp": (),
+    "monroeville_counter": (),
+}

@@ -1,0 +1,20 @@
+(
+    characters: {
+        // She dresses all the productions from one rail of clothes.
+        "npc_art_wanda_drobe": (
+            display_name: "Wanda Drobe",
+            manifest: "sprites/full/art_wanda_drobe_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(168.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "art", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Arms up.", "That jacket has been in four wars."],
+            ),
+        ),
+    },
+)

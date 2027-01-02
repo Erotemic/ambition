@@ -1,0 +1,20 @@
+(
+    characters: {
+        // An old saltwater crocodile, who still sweeps the room that the first travellers waited in.
+        "npc_goodhart_croke": (
+            display_name: "Deacon Croke",
+            manifest: "sprites/full/goodhart_croke_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(186.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "authority", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Mind the step. They all did.", "Sit, sit. She's in no hurry."],
+            ),
+        ),
+    },
+)

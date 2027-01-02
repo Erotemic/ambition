@@ -1,0 +1,20 @@
+(
+    characters: {
+        // The coppersmith who patches the roofs, and is the only person who likes them green.
+        "npc_west_verdi_gris": (
+            display_name: "Verdi Gris",
+            manifest: "sprites/full/west_verdi_gris_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(167.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "frontier", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Leave it! It's just gone green!", "Tap, tap. There's the leak."],
+            ),
+        ),
+    },
+)

@@ -1,0 +1,20 @@
+(
+    characters: {
+        // She keeps the fruit trees and prunes the ones that were painted out of proportion.
+        "npc_art_clementine": (
+            display_name: "Clementine",
+            manifest: "sprites/full/art_clementine_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(158.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "art", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Who painted a pear on my apple tree?", "Mind the ladder."],
+            ),
+        ),
+    },
+)

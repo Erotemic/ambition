@@ -1,0 +1,20 @@
+(
+    characters: {
+        // A goat who grows corn and paints it, in that order, and who has two excellent ears of it.
+        "npc_art_vincent_van_goat": (
+            display_name: "Vincent van Goat",
+            manifest: "sprites/full/art_vincent_van_goat_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(174.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "art", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Good ear on that one.", "Yellow. More yellow."],
+            ),
+        ),
+    },
+)

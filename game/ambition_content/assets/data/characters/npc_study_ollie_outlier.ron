@@ -1,0 +1,20 @@
+(
+    characters: {
+        // A dog of nine who has found out that he can walk over the line, and is in the notes as two children.
+        "npc_study_ollie_outlier": (
+            display_name: "Ollie",
+            manifest: "sprites/full/study_ollie_outlier_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(128.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "science", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["I've had two lunches!", "They wrote me down AGAIN."],
+            ),
+        ),
+    },
+)

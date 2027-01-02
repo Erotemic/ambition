@@ -665,8 +665,40 @@ fn brackenford_goes_in_at_night() {
 
 #[test]
 fn the_painters_and_the_poet_go_in_at_night() {
-    a_post_by_day_and_a_roof_at_night("art_painters_plaza", &["npc_art_pablo_peckasso", "npc_art_rob_boss"]);
+    a_post_by_day_and_a_roof_at_night("art_painters_plaza", &["npc_art_pablo_peckasso"]);
     a_post_by_day_and_a_roof_at_night("art_story_stacks", &["npc_art_edgar_allan_crow"]);
+}
+
+/// The people of the towns of Art, apart from those of the clubs, who are out
+/// at night.
+#[test]
+fn the_towns_of_art_go_in_at_night() {
+    for (room, people) in [
+        ("art_sculpture_garden", &["npc_art_piet_mondriangle"][..]),
+        ("art_ultramarine_street", &["npc_art_basketch", "npc_art_salvador_dolly", "npc_art_gertrude_stain"]),
+        ("art_lawn_green", &["npc_art_frida_collage", "npc_art_fanny_rabble", "npc_art_rob_boss", "npc_art_t71", "npc_art_ndr115"]),
+        ("art_yellow_orchard", &["npc_art_vincent_van_goat", "npc_art_fran_millet", "npc_art_clementine"]),
+        ("art_press_row", &["npc_art_ada_paren", "npc_art_ann_abel", "npc_art_scoop"]),
+        ("art_crimson", &["npc_art_tommy_wiseowl", "npc_art_wanda_drobe", "npc_art_rhubarb"]),
+        ("art_chartreuse", &["npc_art_andy_warhorse"]),
+        ("art_alabaster", &["npc_art_antoni_gaudy", "npc_art_chip_ashlar", "npc_art_marge_inal"]),
+        ("art_sad_purple", &["npc_art_friedrich_niche", "npc_art_mort_tise", "npc_art_ella_gee"]),
+        ("art_umber", &["npc_art_matt_bevel", "npc_art_sienna_rawlings", "npc_art_char_cole"]),
+    ] {
+        a_post_by_day_and_a_roof_at_night(room, people);
+    }
+}
+
+#[test]
+fn the_old_street_of_goodhart_goes_in_at_night() {
+    a_post_by_day_and_a_roof_at_night("goodhart_old_street", &["npc_goodhart_ma_scutes", "npc_goodhart_norma_gauge", "npc_goodhart_mrs_tureen"]);
+    a_post_by_day_and_a_roof_at_night("goodhart_kitchen", &["npc_goodhart_vatt"]);
+}
+
+/// The florist sets her clock by it.
+#[test]
+fn the_ethicist_takes_his_walk_at_three() {
+    comes_to("art_sad_purple_clinic", "npc_art_immanuel_cant", 15.0, 1.0, "art_sad_purple", "art_immanuel_cant_walk");
 }
 
 /// Fred is by the pond, Theo comes out to him at two, and they are at home
@@ -735,7 +767,7 @@ fn out_of_bed(hours: &[f32], lodgings: &[(&str, &[&str])]) -> Vec<String> {
 }
 
 /// Where the people of each town sleep. Hobford has a test of its own.
-const LODGINGS: [(&str, &[&str]); 25] = [
+const LODGINGS: [(&str, &[&str]); 34] = [
     ("math_hotel_lobby", &["npc_peggy", "npc_victor"]),
     ("math_surveyors_office", &["npc_olivia", "npc_leib_knives", "npc_data_lovelace"]),
     ("frontier_capital_flat_arcade_lodging", &["npc_capital_landlady", "npc_capital_dispatcher", "npc_capital_vendor"]),
@@ -761,7 +793,16 @@ const LODGINGS: [(&str, &[&str]); 25] = [
     ("brackenford_cooperage", &["npc_fantasy_cooper", "gnome_tinker"]),
     ("brackenford_cottage", &["npc_fantasy_broker", "gnome_forager"]),
     ("castle_godwin_kitchens", &["npc_castle_dunmore", "npc_evil_mudge"]),
-    ("art_curators_studio", &["npc_art_pablo_peckasso", "npc_art_rob_boss"]),
+    ("art_curators_studio", &["npc_art_pablo_peckasso"]),
+    ("art_ultramarine_salon", &["npc_art_basketch", "npc_art_salvador_dolly", "npc_art_gertrude_stain", "npc_art_piet_mondriangle"]),
+    ("art_lawn_green_house", &["npc_art_frida_collage", "npc_art_fanny_rabble", "npc_art_rob_boss"]),
+    ("art_orchard_farmhouse", &["npc_art_vincent_van_goat", "npc_art_fran_millet", "npc_art_clementine"]),
+    ("art_press_books", &["npc_art_quentin_leaf", "npc_art_ada_paren", "npc_art_ann_abel", "npc_art_scoop"]),
+    ("art_crimson_stage", &["npc_art_tommy_wiseowl", "npc_art_wanda_drobe", "npc_art_rhubarb"]),
+    ("art_alabaster_cathedral", &["npc_art_antoni_gaudy", "npc_art_chip_ashlar", "npc_art_marge_inal"]),
+    ("art_sad_purple_clinic", &["npc_art_friedrich_niche", "npc_art_immanuel_cant", "npc_art_mort_tise", "npc_art_ella_gee"]),
+    ("goodhart_rooms", &["npc_goodhart_ma_scutes", "npc_goodhart_norma_gauge", "npc_goodhart_mrs_tureen", "npc_goodhart_vatt"]),
+    ("art_umber_shop", &["npc_art_matt_bevel", "npc_art_sienna_rawlings", "npc_art_char_cole"]),
     ("magical_pond_cottage", &["npc_frog_fred", "npc_toad_theo"]),
     ("eureka_observatory", &["npc_science_nikobolt", "npc_science_coulomba"]),
 ];
@@ -937,7 +978,7 @@ fn business_meets_in_the_evening() {
 #[test]
 fn brackenford_and_the_painters_meet_in_the_evening() {
     they_meet(&[
-        ("art_curators_studio", &["npc_art_pablo_peckasso", "npc_art_rob_boss"][..]),
+        ("art_curators_studio", &["npc_art_pablo_peckasso"][..]),
         ("art_library_of_endings", &["npc_art_edgar_allan_crow"][..]),
         ("brackenford_inn", &["npc_fantasy_cooper", "gnome_tinker", "npc_fantasy_broker", "gnome_forager"][..]),
     ]);

@@ -1,0 +1,20 @@
+(
+    characters: {
+        // The quarry boss.
+        "npc_art_marge_inal": (
+            display_name: "Marge Inal",
+            manifest: "sprites/full/art_marge_inal_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(160.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "art", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Sold. Sold. Not sold.", "Hat on past the rope."],
+            ),
+        ),
+    },
+)

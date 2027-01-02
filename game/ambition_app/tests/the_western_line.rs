@@ -585,3 +585,52 @@ fn a_swing_in_a_coach_reaches_only_the_other_passenger() {
     assert!(damage(aboard) > 0);
     assert_eq!(damage(outside), 0);
 }
+
+/// Ten minutes of each train of the belt, with nobody at the controls. While a
+/// train goes, all its cars go together, and the one engine that works, which
+/// has the smoke and the headlight, is at its front and faces the way it goes.
+#[test]
+fn the_engine_that_works_is_at_the_front_all_the_way_round() {
+    use std::collections::BTreeMap;
+    const DT: f32 = 1.0 / 60.0;
+    for stage in [STAGE, "frontier_high_belt"] {
+        let mut sim = fixed_60hz_room_sim(stage);
+        let world = sim.world_mut();
+        let mut rooms = world.query::<&MovingPlatformSet>();
+        let set = rooms.iter(world).next().expect("the stage has its platforms").0.clone();
+        let mut trains: BTreeMap<String, Vec<_>> = BTreeMap::new();
+        for platform in set {
+            let Some((line, _)) = platform.id.split_once("_coach_").or_else(|| platform.id.split_once("_west_loco")).or_else(|| platform.id.split_once("_loco"))
+                .or_else(|| platform.id.split_once("_flat")).or_else(|| platform.id.split_once("_box")) else { continue };
+            trains.entry(line.to_owned()).or_default().push(platform);
+        }
+        assert!(!trains.is_empty(), "{stage} has trains");
+        let mut wrong = Vec::new();
+        for (line, cars) in &mut trains {
+            let mut went = [0usize; 2];
+            for tick in 0..36_000u32 {
+                for car in cars.iter_mut() {
+                    car.stand_up_at_stop(false);
+                    car.update(DT);
+                }
+                // One that walks to the other end goes by itself while the cars stand.
+                let Some(way) = cars.iter().find(|car| !car.id.contains("loco")).map(|car| car.last_delta().x).filter(|way| way.abs() > 0.5) else { continue };
+                went[usize::from(way > 0.0)] += 1;
+                let engines: Vec<_> = cars.iter().filter(|car| car.id == format!("{line}_loco") || car.id == format!("{line}_west_loco")).collect();
+                let (low, high) = cars.iter().filter(|car| !car.id.contains("loco")).fold((f32::MAX, f32::MIN), |(low, high), car| (low.min(car.pos.x), high.max(car.pos.x)));
+                let working: Vec<_> = engines.iter().filter(|engine| {
+                    let east = engine.id.contains("west_loco") == engine.turned_to().is_some_and(|way| way < 0.0);
+                    engine.working_way(4.5).is_some_and(|to| (to.x > 0.0) == east)
+                }).collect();
+                let ok = working.len() == 1 && if way > 0.0 { working[0].pos.x > high } else { working[0].pos.x < low };
+                let together = cars.iter().all(|car| (car.last_delta().x - way).abs() < 0.01);
+                if !(ok && together) && wrong.len() < 12 {
+                    wrong.push(format!("{line} at {:.1} s goes {way:.1}: {:?} work, cars {low:.0} to {high:.0}, together {together}", tick as f32 * DT,
+                        working.iter().map(|engine| (engine.id.as_str(), engine.pos.x)).collect::<Vec<_>>()));
+                }
+            }
+            println!("{stage} {line}: {went:?} ticks west and east, {} cars", cars.len());
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+}

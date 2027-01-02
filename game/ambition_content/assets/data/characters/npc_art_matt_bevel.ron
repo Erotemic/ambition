@@ -1,0 +1,20 @@
+(
+    characters: {
+        // The framer.
+        "npc_art_matt_bevel": (
+            display_name: "Matt Bevel",
+            manifest: "sprites/full/art_matt_bevel_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(177.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "art", "peaceful"],
+            cast: (importance: Background, roles: {"service": ["shopkeeper"]}),
+            barks: (
+                idle: ["It'll fit.", "Trim the sky a bit."],
+            ),
+        ),
+    },
+)

@@ -1,0 +1,20 @@
+(
+    characters: {
+        // A young dog on the track gang, who carries the bolts and asks the questions.
+        "npc_west_finn_plate": (
+            display_name: "Finn Plate",
+            manifest: "sprites/full/west_finn_plate_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(170.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "frontier", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Is it lunch?", "I've counted the bolts. There's one too many."],
+            ),
+        ),
+    },
+)

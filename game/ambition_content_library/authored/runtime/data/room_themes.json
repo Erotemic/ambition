@@ -2741,6 +2741,16 @@
         "foreground": "none"
       }
     },
+    "goodhart_old_city": {
+      "base": "authority",
+      "layers": {
+        "sky": "authority_clear_day",
+        "far_backplate": "authority_ivory_towers",
+        "near_background": "architecture_stucco_market",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
     "art_country_capital": {
       "base": "art",
       "layers": {

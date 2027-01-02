@@ -1,0 +1,20 @@
+(
+    characters: {
+        // An extra.
+        "npc_art_rhubarb": (
+            display_name: "Rhubarb",
+            manifest: "sprites/full/art_rhubarb_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(176.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "art", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Rhubarb, rhubarb.", "Was I walking or standing?"],
+            ),
+        ),
+    },
+)

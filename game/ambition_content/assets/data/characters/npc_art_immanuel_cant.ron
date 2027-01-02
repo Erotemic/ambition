@@ -1,0 +1,20 @@
+(
+    characters: {
+        // The ethicist of the clinic, who takes his walk at the same minute every day and refuses most things on principle.
+        "npc_art_immanuel_cant": (
+            display_name: "Immanuel Can't",
+            manifest: "sprites/full/art_immanuel_cant_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(157.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "art", "peaceful"],
+            cast: (importance: Background, roles: {"service": ["receptionist"]}),
+            barks: (
+                idle: ["I can't.", "It is not yet three o'clock."],
+            ),
+        ),
+    },
+)

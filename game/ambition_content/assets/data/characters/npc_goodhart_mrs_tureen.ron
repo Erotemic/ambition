@@ -1,0 +1,20 @@
+(
+    characters: {
+        // A goose who sells dumplings from eleven dimensions and will not say which is which.
+        "npc_goodhart_mrs_tureen": (
+            display_name: "Mrs. Tureen",
+            manifest: "sprites/full/goodhart_mrs_tureen_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(160.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "authority", "peaceful"],
+            cast: (importance: Background, roles: {"service": ["shopkeeper"]}),
+            barks: (
+                idle: ["Hot! Hot! Mostly from here!", "Don't ask. Chew."],
+            ),
+        ),
+    },
+)

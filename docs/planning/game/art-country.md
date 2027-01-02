@@ -1,8 +1,8 @@
 # The country of the Art dimension
 
-**State:** LIVE. Twenty outdoor rooms and three interiors. The towns have no
-residents yet. This page owns the map of the towns and the
-roads between them. The [Art dimension](art-dimension.md) page owns the rooms
+**State:** LIVE. Twenty outdoor rooms and eleven interiors. Each town has three
+to five residents with talk, a post and a bed. This page owns the map of the
+towns, the roads between them and who lives where. The [Art dimension](art-dimension.md) page owns the rooms
 of the four quarters, the museum and the cast.
 
 **Story source:** the page of the Art world in the private story repository,
@@ -62,6 +62,25 @@ Drops: roofs to street, reach to Alabaster, Chartreuse to the canyon, Lawn
 Green to the orchard, the Great Lawn to the Crimson Hills. A ladder joins
 Press Row and the Amphitheatre.
 
+## Who lives where
+
+| town | home | residents |
+| --- | --- | --- |
+| Ultramarine | `art_ultramarine_salon`; the cafe | Basketch, Salvador Dolly, Gertrude Stain, Piet Mondriangle (by day in the sculpture garden); Remy |
+| Lawn Green | `art_lawn_green_house` | Frida Collage, Fanny Rabble, Rob Boss, T-71, Drew |
+| Yellow Orchard | `art_orchard_farmhouse` | Vincent van Goat, Fran Millet, Clementine |
+| Off-White | `art_press_books` | Ada Paren, Ann Abel, Quentin Leaf, Scoop |
+| Crimson | `art_crimson_stage` | Tommy Wiseowl, Wanda Drobe, Rhubarb |
+| Chartreuse | `art_chartreuse_factory` | Andy Warhorse, Who Reed, John Kale, Josephine Barker |
+| Alabaster | `art_alabaster_cathedral`; a cave in the canyon | Antoni Gaudy, Chip Ashlar, Marge Inal; Playdough |
+| Sad Purple | `art_sad_purple_clinic` | Friedrich Niche, Immanuel Can't, Mort Tise, Ella Gee |
+| Umber | `art_umber_shop` | Matt Bevel, Sienna Rawlings, Char Cole |
+
+Their days are in `npc_lives.ron`: `post_day` and `early_post_day` for most,
+`late_show_day` for the clubs, `easel_day` for the two robots, who have no bed,
+and `three_o_clock_walk_day` for the clinic's desk. In a generator, `lives`
+places a resident with the marks of the round, `beds` and `evenings` the home.
+
 ## Where the parts are
 
 - Rooms: `game/ambition_map_assets/ambition_content/generators/art_country/make_specs.py`.
@@ -75,9 +94,5 @@ Press Row and the Amphitheatre.
 
 ## Open
 
-- **People for the towns.** No one is in the 23 rooms of the country. Give each
-  town three to six people with talk, a post and a home, as the plaza has. Move a
-  resident of the old rooms when the story gives them another town. Do one town for
-  each change.
 - **A public door for the Museum in Ultramarine.** Now a visitor enters it through
   the Curator's studio. Keep the restricted gallery apart from the public rooms.

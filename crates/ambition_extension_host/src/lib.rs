@@ -197,7 +197,7 @@ struct ExtensionInstallation {
     /// The save roads whose adapters the composition installed.
     save_roads: BTreeSet<SaveRoad>,
     suppliers:
-        HashMap<ambition_extension_sdk::PortKey, (Supplier, ambition_extension_sdk::EncodeFn)>,
+        HashMap<Phase, HashMap<ambition_extension_sdk::PortKey, (Supplier, ambition_extension_sdk::EncodeFn)>>,
     view_suppliers: HashMap<ambition_extension_sdk::PortKey, (ViewSupplier, ambition_extension_sdk::EncodeFn)>,
     request_codecs: HashMap<ambition_extension_sdk::PortKey, exec::RequestCodec>,
     refuse_action: Option<ActionRefusalHandler>,
@@ -842,7 +842,7 @@ fn install_observation_values(
     let (schedule, mut installed) = installation(app);
     installed.offers.push(offer);
     ensure_phase(app, schedule, &phase);
-    app.world_mut().resource_mut::<ExtensionInstallation>().suppliers.insert(key, (supplier, encode));
+    app.world_mut().resource_mut::<ExtensionInstallation>().suppliers.entry(phase).or_default().insert(key, (supplier, encode));
     app
 }
 

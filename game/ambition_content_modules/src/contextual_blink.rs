@@ -111,7 +111,7 @@ pub fn module() -> ModuleDescriptor {
 pub fn destination_of(user: &Wielder, foes: &[Foe], reach: f32) -> Option<Transit> {
     let dot = |a: [f32; 2], b: [f32; 2]| a[0] * b[0] + a[1] * b[1];
     let offset = |foe: &Foe| [foe.position[0] - user.position[0], foe.position[1] - user.position[1]];
-    // The nearest; the first of equals (the foes come in identity order).
+    // The nearest; the first of equals (ties use identity order).
     let nearest = foes
         .iter()
         .map(|foe| (foe, dot(offset(foe), offset(foe))))
@@ -251,8 +251,8 @@ pub fn choose_tick_of(s: &mut Blinked, used: &TechniqueUse, foes: &[Foe], reach:
 fn blink_choose(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let used: TechniqueUse = inv.trigger::<TechniqueUsePort>()?.clone();
     let mut s = Blinked::load(inv)?;
-    let foes = if used.user.pressed || s.choosing { inv.observe::<FoesPort>()?.foes.clone() } else { Vec::new() };
-    let tick = choose_tick_of(&mut s, &used, &foes, LEVELS[2].1, inv.dt());
+    let foes = if used.user.pressed || s.choosing { inv.observe::<FoesPort>()?.as_slice() } else { &[] };
+    let tick = choose_tick_of(&mut s, &used, foes, LEVELS[2].1, inv.dt());
     s.store(inv)?;
     if tick.slow {
         inv.submit::<ObserverSlowPort>(ObserverSlow {})?;
@@ -273,9 +273,9 @@ fn blink_far(inv: &mut Invocation<'_>) -> Result<(), Fault> {
 
 fn perform(inv: &mut Invocation<'_>, reach: f32) -> Result<(), Fault> {
     let used: TechniqueUse = inv.trigger::<TechniqueUsePort>()?.clone();
-    let foes = if used.user.pressed { inv.observe::<FoesPort>()?.foes.clone() } else { Vec::new() };
     let mut s = Blinked::load(inv)?;
-    let tick = blink_tick_of(&mut s, &used, &foes, reach, inv.dt());
+    let foes = if used.user.pressed { inv.observe::<FoesPort>()?.as_slice() } else { &[] };
+    let tick = blink_tick_of(&mut s, &used, foes, reach, inv.dt());
     s.store(inv)?;
     submit_blink(inv, tick)
 }
@@ -321,7 +321,7 @@ mod tests {
     }
 
     fn foe(x: f32, y: f32, size: [f32; 2]) -> Foe {
-        Foe { position: [x, y], size }
+        Foe { position: [x, y], size, ..Default::default() }
     }
 
     /// Where a transit along a line lands, with no wall.

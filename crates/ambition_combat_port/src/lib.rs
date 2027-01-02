@@ -46,7 +46,7 @@ pub use attack_mark::{AttackMark, AttackMarkPort, EMBER};
 pub use blast::{Blast, BlastPort, CreditPort};
 pub use force::{GravityWell, HeldForce, HeldForcePort};
 pub use reaction::{AnswerParry, AnswerParryPort, Parried, ParriedPort, Struck, StruckPort};
-pub use targets::{Foe, Foes, FoesPort};
+pub use targets::{Foe, FoesPort};
 pub use technique::{TechniqueUse, TechniqueUsePort};
 pub use status::{
     HoldStatus, HoldStatusPort, StatusClock, StatusClockPort, StatusTick, StatusTickPort, TimeScale,
@@ -56,7 +56,7 @@ pub use module_entity::{
     EndModuleEntity, EndModuleEntityPort, EndOwnedEntity, EndOwnedEntityPort, ItemState, ItemStatePort, LaunchToucher,
     LaunchToucherPort, ModuleEntitySpawn, ModuleEntityTick, ModuleEntityTickPort, ModuleItemSpawn, MoveModuleEntity,
     MoveModuleEntityPort, OwnedEntities, OwnedEntitiesPort, OwnedEntity, PullBodies, PullBodiesPort, SpawnModuleEntityPort,
-    SpawnModuleItemPort, SpawnerBody, SpawnerBodyPort, SpawnerFoes, SpawnerFoesPort, MarkedFoe, ToucherCreditsPort,
+    SpawnModuleItemPort, SpawnerBody, SpawnerBodyPort, ToucherCreditsPort,
 };
 pub use body_now::{BodyNow, BodyPoint, BodyPort, PlayingMove};
 pub use ambition_world_port::geometry as world_geometry;

@@ -398,12 +398,7 @@ fn way_out(inv: &mut Invocation<'_>) -> Result<(), Fault> {
 
 fn perform(inv: &mut Invocation<'_>, errand: Errand) -> Result<(), Fault> {
     let at = Vec2::from(inv.trigger::<StatusTickPort>()?.position);
-    let head = inv
-        .observe::<FoesPort>()?
-        .foes
-        .iter()
-        .map(|foe| Vec2::from(foe.position))
-        .min_by(|a, b| a.distance_squared(at).total_cmp(&b.distance_squared(at)));
+    let head = inv.observe::<FoesPort>()?.first().map(|foe|Vec2::from(foe.position));
     let mut v = Visit::load(inv)?;
     v.errand = errand as u32;
     if v.age == 0.0 {

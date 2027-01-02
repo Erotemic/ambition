@@ -16,7 +16,7 @@ fn fighter(world: &mut World, id: &str, x: f32, team: &str) -> Entity {
 }
 
 fn positions(world: &World, scope: Entity) -> Vec<f32> {
-    foes_of(world, scope).expect("a body has foes, if none").foes.iter().map(|foe| foe.position[0]).collect()
+    foes_of(world, scope).expect("a body has foes, if none").iter().map(|foe| foe.position[0]).collect()
 }
 
 /// An opponent is a foe; a teammate is not, and neither is a neutral
@@ -61,18 +61,14 @@ fn a_body_of_another_live_room_is_not_a_foe() {
     assert_eq!(positions(&world, me), vec![10.0], "a body of another live room was a foe");
 }
 
-/// Foes are in the order of their simulation identity, not of their entity,
-/// so a module that keeps the first of equals breaks a tie the same way on
-/// every peer. Three foes, so the identity order is neither the spawn order
-/// nor its reverse (`Entity` order runs either way across Bevy versions).
 #[test]
-fn foes_are_in_identity_order() {
+fn foes_are_nearest_first_then_in_identity_order() {
     let mut world = World::new();
     let me = fighter(&mut world, "me", 0.0, "red");
     fighter(&mut world, "bb", 10.0, "blue");
     fighter(&mut world, "cc", 20.0, "green");
-    fighter(&mut world, "aa", 30.0, "gold");
-    assert_eq!(positions(&world, me), vec![30.0, 10.0, 20.0], "the foes are not in identity order");
+    fighter(&mut world, "aa", -20.0, "gold");
+    assert_eq!(positions(&world, me), vec![10.0, -20.0, 20.0]);
 }
 
 #[test]

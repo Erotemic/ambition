@@ -5,7 +5,7 @@
 //! foe: the nearest of its caster's foes (`ambition.world.spawner_foes`, the
 //! engine's answer to who is a foe) on the side the caster faced and within
 //! the move's lock range, the earlier in identity order on a tie. The lock is
-//! the foe's credit, kept in the shot's own record ([`Seek`]), so it names
+//! the foe's simulation identity, kept in the shot's own record ([`Seek`]), so it names
 //! the same body after a rewind and on every peer. Each tick the shot turns
 //! toward that body, never faster than the move's turn rate and never
 //! changing speed: a foe who moves across its path outruns its turn. A foe
@@ -18,8 +18,8 @@
 
 use ambition_combat_port::{
     Blast, BlastPort, CreditPort, Effect, EffectPort, EndModuleEntity, EndModuleEntityPort, MoveEffect,
-    MoveEffectPort, MarkedFoe, ModuleEntitySpawn, ModuleEntityTick, ModuleEntityTickPort, MoveModuleEntity,
-    MoveModuleEntityPort, Where, SpawnModuleEntityPort, SpawnerBody, SpawnerBodyPort, SpawnerFoesPort, SpecialParam,
+    MoveEffectPort, Foe, ModuleEntitySpawn, ModuleEntityTick, ModuleEntityTickPort, MoveModuleEntity,
+    MoveModuleEntityPort, Where, SpawnModuleEntityPort, SpawnerBody, SpawnerBodyPort, FoesPort, SpecialParam,
     ToucherCreditsPort,
 };
 use ambition_extension_sdk::{native_module, 
@@ -39,13 +39,13 @@ const FACING: &str = "facing";
 
 record! {
     /// A seeker in flight: what the world's entity does not keep.
-    pub struct Seek = SchemaKey::new(crate::PROVIDER, "seeker.flight", 1);
+    pub struct Seek = SchemaKey::new(crate::PROVIDER, "seeker.flight", 2);
     /// Whether it has flown a tick; before that the rest is unset.
     1 launched: bool,
     /// Where it is going. Its length is the move's speed.
     2 velocity: [f32; 2],
-    /// The credit of the foe it locked; `0` when it locked none.
-    3 target: u64,
+    /// The simulation identity of the locked foe.
+    3 target: Option<String>,
     /// Seconds to the next trail mark.
     4 trail_in_s: f32,
 }
@@ -65,7 +65,7 @@ pub fn module() -> ModuleDescriptor {
                 )
             },
             EntryDescriptor {
-                reads: vec![SpawnerBodyPort::KEY, SpawnerFoesPort::KEY, ToucherCreditsPort::KEY, CreditPort::KEY],
+                reads: vec![SpawnerBodyPort::KEY, FoesPort::KEY, ToucherCreditsPort::KEY, CreditPort::KEY],
                 writes: vec![Seek::KEY],
                 requests: vec![MoveModuleEntityPort::KEY, EffectPort::KEY, BlastPort::KEY, EndModuleEntityPort::KEY],
                 limits: Limits { max_requests: 2 },
@@ -102,21 +102,13 @@ pub fn shot_of(special: &MoveEffect) -> Result<ModuleEntitySpawn, Fault> {
 }
 
 /// The foe a shot at `at`, fired facing `facing`, locks: the nearest foe on
-/// the faced side within `range`, the earlier in the list (identity order)
-/// on a tie. `0` when there is none.
-pub fn lock(at: [f32; 2], facing: f32, range: f32, foes: &[MarkedFoe]) -> u64 {
-    let mut best: Option<(f32, u64)> = None;
-    for foe in foes {
-        let (dx, dy) = (foe.position[0] - at[0], foe.position[1] - at[1]);
-        let distance_sq = dx * dx + dy * dy;
-        if foe.credit == 0 || dx * facing.signum() < 0.0 || distance_sq > range * range {
-            continue;
-        }
-        if best.is_none_or(|(nearest, _)| distance_sq < nearest) {
-            best = Some((distance_sq, foe.credit));
-        }
-    }
-    best.map_or(0, |(_, credit)| credit)
+/// the faced side within range. Distance ties keep the first identity.
+pub fn lock(at: [f32; 2], facing: f32, range: f32, foes: &[Foe]) -> Option<String> {
+    foes.iter().filter_map(|foe| {
+        let (dx,dy)=(foe.position[0]-at[0],foe.position[1]-at[1]);
+        let distance=dx*dx+dy*dy;
+        (dx*facing.signum()>=0.0 && distance<=range*range).then_some((distance,foe.id.as_ref()?))
+    }).min_by(|a,b|a.0.total_cmp(&b.0)).map(|(_,id)|id.clone())
 }
 
 /// What one tick of a shot does.
@@ -136,7 +128,7 @@ pub fn advance(
     seek: &Seek,
     dt: f32,
     caster: SpawnerBody,
-    foes: &[MarkedFoe],
+    foes: &[Foe],
     touchers: &[u64],
     own_credit: u64,
 ) -> Result<Tick, Fault> {
@@ -163,7 +155,7 @@ pub fn advance(
             credit: if caster.credit != 0 { caster.credit } else { own_credit },
         }));
     }
-    if let Some(foe) = foes.iter().find(|foe| seek.target != 0 && foe.credit == seek.target) {
+    if let Some(foe) = foes.iter().find(|foe| seek.target.is_some() && foe.id == seek.target) {
         let toward = [foe.position[0] - tick.position[0], foe.position[1] - tick.position[1]];
         seek.velocity = crate::bolt::turn_toward(seek.velocity, toward, number("turn_rate_deg")?.to_radians() * dt);
     }
@@ -188,11 +180,11 @@ fn fire(inv: &mut Invocation<'_>) -> Result<(), Fault> {
 fn fly(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let tick = inv.trigger::<ModuleEntityTickPort>()?.clone();
     let caster = *inv.observe::<SpawnerBodyPort>()?;
-    let foes = inv.observe::<SpawnerFoesPort>()?.foes.clone();
-    let touchers = inv.observe::<ToucherCreditsPort>()?.clone();
-    let own_credit = *inv.observe::<CreditPort>()?;
     let seek = Seek::load(inv)?;
-    match advance(&tick, &seek, inv.dt(), caster, &foes, &touchers, own_credit)? {
+    let foes = inv.observe::<FoesPort>()?;
+    let touchers = inv.observe::<ToucherCreditsPort>()?;
+    let own_credit = *inv.observe::<CreditPort>()?;
+    match advance(&tick, &seek, inv.dt(), caster, foes, touchers, own_credit)? {
         Tick::Fly { to, seek, mark } => {
             seek.store(inv)?;
             inv.submit::<MoveModuleEntityPort>(MoveModuleEntity { to })?;
@@ -237,8 +229,8 @@ mod tests {
         ModuleEntityTick { position, remaining_s: 1.0, nearest_enemy: None, params, touchers: Vec::new() }
     }
 
-    fn foe(credit: u64, position: [f32; 2]) -> MarkedFoe {
-        MarkedFoe { credit, position, size: [20.0, 40.0] }
+    fn foe(credit: u64, position: [f32; 2]) -> Foe {
+        Foe { id: Some(credit.to_string()), position, size: [20.0, 40.0], ..Default::default() }
     }
 
     fn caster() -> SpawnerBody {
@@ -251,11 +243,11 @@ mod tests {
     #[test]
     fn it_locks_the_nearest_foe_ahead_in_range() {
         let foes = [foe(FAR, [300.0, 0.0]), foe(NEAR, [-50.0, 0.0])];
-        assert_eq!(lock([0.0, 0.0], 1.0, 500.0, &foes), FAR, "it locked the foe behind it");
-        assert_eq!(lock([0.0, 0.0], -1.0, 500.0, &foes), NEAR);
-        assert_eq!(lock([0.0, 0.0], 1.0, 200.0, &foes), 0, "it locked a foe out of range");
+        assert_eq!(lock([0.0, 0.0], 1.0, 500.0, &foes), Some(FAR.to_string()), "it locked the foe behind it");
+        assert_eq!(lock([0.0, 0.0], -1.0, 500.0, &foes), Some(NEAR.to_string()));
+        assert_eq!(lock([0.0, 0.0], 1.0, 200.0, &foes), None, "it locked a foe out of range");
         let tied = [foe(NEAR, [100.0, 0.0]), foe(FAR, [0.0, 100.0]), foe(FAR + 1, [100.0, 0.0])];
-        assert_eq!(lock([0.0, 0.0], 1.0, 500.0, &tied), NEAR);
+        assert_eq!(lock([0.0, 0.0], 1.0, 500.0, &tied), Some(NEAR.to_string()));
     }
 
     /// Locked on a foe above its path, it turns toward that foe a little each
@@ -267,7 +259,7 @@ mod tests {
         else {
             panic!("a new shot did not fly");
         };
-        assert_eq!(seek.target, NEAR);
+        assert_eq!(seek.target, Some(NEAR.to_string()));
         assert!(seek.velocity[1] < 0.0 && seek.velocity[0] > 0.0, "it did not turn up toward its foe: {:?}", seek.velocity);
         assert!((seek.velocity[0].hypot(seek.velocity[1]) - 400.0).abs() < 1e-2, "turning changed its speed");
         let turned = seek.velocity[1].atan2(seek.velocity[0]).abs();
@@ -276,27 +268,27 @@ mod tests {
         let Tick::Fly { seek, .. } = advance(&tick([40.0, 0.0], 1.0), &seek, DT, caster(), &crowded, &[], 9).unwrap() else {
             panic!("the shot did not fly");
         };
-        assert_eq!(seek.target, NEAR, "a nearer foe took the lock");
+        assert_eq!(seek.target, Some(NEAR.to_string()), "a nearer foe took the lock");
         assert!(seek.velocity[1] < -60.0, "it stopped following its foe: {:?}", seek.velocity);
     }
 
     /// A foe who leaves is not replaced: the shot flies on straight.
     #[test]
     fn a_lost_foe_leaves_a_straight_shot() {
-        let seek = Seek { launched: true, velocity: [400.0, 0.0], target: NEAR, trail_in_s: 0.5 };
+        let seek = Seek { launched: true, velocity: [400.0, 0.0], target: Some(NEAR.to_string()), trail_in_s: 0.5 };
         let Tick::Fly { to, seek: after, .. } =
             advance(&tick([0.0, 0.0], 1.0), &seek, DT, caster(), &[foe(FAR, [100.0, -100.0])], &[], 9).unwrap()
         else {
             panic!("the shot did not fly");
         };
-        assert_eq!((to, after.velocity, after.target), ([40.0, 0.0], [400.0, 0.0], NEAR));
+        assert_eq!((to, after.velocity, after.target), ([40.0, 0.0], [400.0, 0.0], Some(NEAR.to_string())));
     }
 
     /// A rival in reach is hit, credited to the caster; the caster in reach
     /// does not stop it.
     #[test]
     fn a_rival_is_hit_and_the_caster_is_not() {
-        let seek = Seek { launched: true, velocity: [400.0, 0.0], target: NEAR, trail_in_s: 0.5 };
+        let seek = Seek { launched: true, velocity: [400.0, 0.0], target: Some(NEAR.to_string()), trail_in_s: 0.5 };
         assert!(matches!(advance(&tick([0.0, 0.0], 1.0), &seek, DT, caster(), &[], &[CASTER], 9).unwrap(), Tick::Fly { .. }));
         assert_eq!(
             advance(&tick([0.0, 0.0], 1.0), &seek, DT, caster(), &[], &[CASTER, FAR], 9).unwrap(),

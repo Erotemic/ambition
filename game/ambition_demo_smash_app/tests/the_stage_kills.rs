@@ -776,7 +776,7 @@ fn a_match_whose_last_loser_is_removed_still_decides() {
     let claimed = ambition_platformer2d::platformer::lifecycle::session_world_component::<ambition_platformer2d::encounter::EncounterMusicRequest>(app.world())
         .expect("the session holds the music claims")
         .candidates()
-        .filter_map(|claim| claim.track.map(str::to_string))
+        .filter_map(|claim| claim.program?.track().map(str::to_string))
         .collect::<Vec<_>>();
     assert!(claimed.iter().any(|track| track.starts_with("smash_victory_")), "the winner has no fanfare: {claimed:?}");
     let active = app.world().resource::<ambition_platformer2d::versus_match::ActiveMatch>().clone();

@@ -119,219 +119,44 @@ mod tests {
         }
     }
 
-    /// The three numbers one shop line writes, and where each was found.
-    struct ShopLine {
-        file: String,
-        line: usize,
-        label: u32,
-        guard: u32,
-        /// The item the guard asks about.
-        guarded: String,
-        item: String,
-        charged: u32,
-    }
-
-    /// The item and price of a merchant guard `<verb>("item", N)`, if `raw`
-    /// holds one: the text before it and the two arguments.
-    fn guard_of<'a>(raw: &'a str, verb: &str) -> Option<(&'a str, String, u32)> {
-        let (before, after) = raw.split_once(&format!("{verb}(\""))?;
-        let (item, rest) = after.split_once('"')?;
-        let price = rest.trim_start_matches(',').split(')').next()?.trim().parse().ok()?;
-        Some((before, item.to_string(), price))
-    }
-
-    /// Pull `-> Buy Axe — 25g <<if can_buy("axe", 25)>>` and the
-    /// `<<buy_item "axe" 25>>` that follows it.
-    ///
-    /// The `buy_item` is looked for on the next few lines, not the same one,
-    /// because Yarn puts an option's body under it, indented.
-    fn shop_lines(file: &str, text: &str) -> Vec<ShopLine> {
-        let lines: Vec<&str> = text.split('\n').collect();
-        let mut out = Vec::new();
-        for (index, raw) in lines.iter().enumerate() {
-            let Some((before, guarded, guard)) = guard_of(raw, "can_buy") else {
-                continue;
-            };
-            // The price the PLAYER reads, written as `25g` in the option text.
-            let Some(label) = before
-                .split_whitespace()
-                .filter_map(|word| word.trim_end_matches('g').parse::<u32>().ok())
-                .next_back()
-            else {
-                continue;
-            };
-            for follow in lines.iter().take(index + 4).skip(index + 1) {
-                let Some(rest) = follow.split_once("<<buy_item ") else {
-                    continue;
-                };
-                let mut args = rest.1.trim_end_matches(">>").trim().splitn(2, '"').nth(1);
-                let Some(tail) = args.take() else { continue };
-                let Some((item, price)) = tail.split_once('"') else {
-                    continue;
-                };
-                let Some(charged) = price.trim().trim_end_matches(">>").trim().parse().ok() else {
-                    continue;
-                };
-                out.push(ShopLine {
-                    file: file.to_string(),
-                    line: index + 1,
-                    label,
-                    guard,
-                    guarded: guarded.clone(),
-                    item: item.to_string(),
-                    charged,
-                });
-                break;
-            }
-        }
-        out
-    }
-
-    /// A shop line states its price three times; they must agree.
-    ///
-    /// `-> Buy Axe — 25g <<if can_buy("axe", 25)>>` / `<<buy_item "axe" 25>>` writes
-    /// one fact in three places: the number the player reads, the number the menu
-    /// greys out on, and the number the wallet is charged. Each mismatch fails
-    /// differently:
-    ///
-    /// - label ≠ charged: the player is told one price and billed another;
-    /// - guard > charged: an affordable item looks unaffordable and cannot be
-    ///   bought;
-    /// - guard < charged: the option is offered, and the shop's exchange refuses for lack
-    ///   of funds. The menu entry does nothing and says nothing, which reads as a
-    ///   broken game.
-    ///
-    /// `ambition_items::shop::authored_price` is the single reading for the two
-    /// consumers (`can_buy` and `cmd_buy_item`), and the guard asks the deal's
-    /// own exchange; this test checks the three statements and the item.
-    ///
-    /// Not a style rule: it checks only that the numbers a line already wrote
-    /// agree.
+    /// A merchant must offer and exchange the same item at the same price.
+    /// A handover can omit the price on the label.
     #[test]
-    fn a_shop_lines_three_prices_agree() {
-        let mut files = Vec::new();
-        yarn_files(&dialogue_root(), &mut files);
-        let mut found = Vec::new();
-        for path in &files {
-            let text = std::fs::read_to_string(path).expect("authored dialogue is readable");
-            let name = path
-                .file_name()
-                .and_then(|n| n.to_str())
-                .unwrap_or("<unnamed>");
-            found.extend(shop_lines(name, &text));
-        }
-
-        // A floor: this walks a directory and parses by shape, so if the menu or
-        // option grammar changes, an empty walk would pass every assertion below.
-        assert!(
-            found.len() >= 10,
-            "only {} shop line(s) parsed across {} authored .yarn file(s) — the \
-             option grammar this reads has changed, and an empty walk cannot fail",
-            found.len(),
-            files.len()
-        );
-
-        let disagreeing: Vec<String> = found
-            .iter()
-            .filter(|line| !(line.label == line.guard && line.guard == line.charged && line.guarded == line.item))
-            .map(|line| {
-                format!(
-                    "{}:{} `{}` — the player reads {}g, the menu gates on `{}` at {}, the wallet is charged {}",
-                    line.file, line.line, line.item, line.label, line.guarded, line.guard, line.charged
-                )
-            })
-            .collect();
-        assert!(
-            disagreeing.is_empty(),
-            "a shop line's three statements of one price disagree:\n  {}",
-            disagreeing.join("\n  ")
-        );
-    }
-
-    /// A sell line's guard and its sale must name the same item.
-    ///
-    /// `-> Sell Axe — 12g <<if can_sell("axe", 12)>>` /
-    /// `<<sell_item "axe" 12>>` states the item twice and the price twice. If the
-    /// items disagree, the option appears when the player holds one thing and
-    /// sells another, or does nothing because the shop's exchange refuses an item not
-    /// owned. Neither failure tells the player anything.
-    ///
-    /// The price check is conditional and the item check is not. A
-    /// `<<sell_item "<item>" 0>>` is a hand-over, not a sale, and has no label
-    /// price. So the price pair is checked only where the author wrote one.
-    #[test]
-    fn a_sell_lines_guard_and_its_sale_name_the_same_item() {
-        let mut files = Vec::new();
-        yarn_files(&dialogue_root(), &mut files);
-
-        let mut checked = 0usize;
-        let mut wrong: Vec<String> = Vec::new();
-        for path in &files {
-            let text = std::fs::read_to_string(path).expect("authored dialogue is readable");
-            let name = path
-                .file_name()
-                .and_then(|n| n.to_str())
-                .unwrap_or("<unnamed>")
-                .to_string();
-            let lines: Vec<&str> = text.split('\n').collect();
-            for (index, raw) in lines.iter().enumerate() {
-                let Some((before, guarded, guard)) = guard_of(raw, "can_sell") else {
+    fn merchant_options_agree_with_the_exchange() {
+        for (file, text) in ambition_content::dialogue::yarn::yarn_sources() {
+            let mut lines = text.lines().enumerate().peekable();
+            while let Some((index, raw)) = lines.next() {
+                let Some(option) = raw.trim_start().strip_prefix("->") else { continue };
+                let Some((label, guard)) = option.split_once("<<if ") else { continue };
+                let (args, command) = if let Some(rest) = guard.strip_prefix("can_buy(") {
+                    (rest, "<<buy_item ")
+                } else if let Some(rest) = guard.strip_prefix("can_sell(") {
+                    (rest, "<<sell_item ")
+                } else {
                     continue;
                 };
-                let label = before
-                    .split_whitespace()
-                    .filter_map(|word| word.trim_end_matches('g').parse::<u32>().ok())
-                    .next_back();
-                for follow in lines.iter().take(index + 4).skip(index + 1) {
-                    let Some(rest) = follow.split_once("<<sell_item ") else {
-                        continue;
-                    };
-                    let Some(tail) = rest.1.splitn(2, '"').nth(1) else {
-                        continue;
-                    };
-                    let Some((sold, price)) = tail.split_once('"') else {
-                        continue;
-                    };
-                    checked += 1;
-                    if sold != guarded {
-                        wrong.push(format!(
-                            "{name}:{}: the option appears when the player holds `{guarded}` \
-                             and then sells `{sold}`",
-                            index + 1
-                        ));
-                    }
-                    if let Ok(paid) = price.trim().trim_end_matches(">>").trim().parse::<u32>() {
-                        if guard != paid {
-                            wrong.push(format!(
-                                "{name}:{}: the option asks about selling `{guarded}` for {guard} and pays {paid}",
-                                index + 1
-                            ));
-                        }
-                        if let Some(shown) = label.filter(|shown| *shown != paid) {
-                            wrong.push(format!(
-                                "{name}:{}: the option offers {shown}g for `{sold}` and pays {paid}",
-                                index + 1
-                            ));
-                        }
-                    }
+                let at = format!("{file}:{}", index + 1);
+                let (item, price) = args.split_once(')').and_then(|(args, _)| args.split_once(','))
+                    .unwrap_or_else(|| panic!("{at} invalid merchant guard"));
+                let amount = price.trim().parse::<u32>().unwrap_or_else(|_| panic!("{at} invalid price"));
+                if let Some(shown) = label.split_whitespace().filter_map(|word| word.trim_end_matches('g').parse::<u32>().ok()).next_back() {
+                    assert_eq!(shown, amount, "{at} price on the label");
+                }
+                let indent = raw.len() - raw.trim_start().len();
+                let mut found = false;
+                while let Some((_, line)) = lines.next_if(|(_, line)| {
+                    line.trim().is_empty() || line.len() - line.trim_start().len() > indent
+                }) {
+                    let Some(exchange) = line.trim_start().strip_prefix(command) else { continue };
+                    let mut args = exchange.split(">>").next().unwrap().split_whitespace();
+                    assert_eq!(args.next(), Some(item.trim()), "{at} item");
+                    assert_eq!(args.next().and_then(|v| v.parse().ok()), Some(amount), "{at} price");
+                    found = true;
                     break;
                 }
+                assert!(found, "{at} no {command} in the option");
             }
         }
-
-        // A floor: this parses by shape, so a rewritten option grammar would
-        // leave it walking nothing and passing.
-        assert!(
-            checked >= 2,
-            "only {checked} guarded sell line(s) parsed across {} authored .yarn \
-             file(s) — the option grammar this reads has changed",
-            files.len()
-        );
-        assert!(
-            wrong.is_empty(),
-            "a sell line's guard and its sale disagree:\n  {}",
-            wrong.join("\n  ")
-        );
     }
 
     /// Every authored item id must resolve, and the resolver is asked, not

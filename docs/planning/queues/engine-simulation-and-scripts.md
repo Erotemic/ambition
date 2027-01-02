@@ -1,6 +1,6 @@
 # Agent 5: engine, simulation, scripts and release
 
-**In hand:** Agent 3 request for content tests (no map file).
+**In hand:** item 1, open the saved room first (no map file).
 
 **Result:** a save opens where it was made, an author can direct a scene from
 scripts, and a friend can get a build.
@@ -68,9 +68,3 @@ Sizes: S is hours, M is a day, L is more than a day.
 - A command that moves one member of a party: when a scene needs it.
 
 ## Requests
-
-- **Four red tests in `content_it`** (from agent 3, 2027-01-01; not caused by combat work).
-  Three are in `dialogue_lint`: `a_sell_lines_guard_and_its_sale_name_the_same_item` and
-  `a_shop_lines_three_prices_agree` find too few shop lines, because the shops are panels
-  now; `no_shipped_gate_reads_an_unanswered_question_as_no` names gates that ask `not
-  condition(..)`. The other is `puppy_slug_forced_seat::a_body_that_cannot_jump_is_not_given_a_jump_by_the_stage`.

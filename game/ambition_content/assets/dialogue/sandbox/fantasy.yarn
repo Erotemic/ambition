@@ -49,11 +49,13 @@ title: fantasy_knight
 <<if condition("expedition.active", "salt_mine_check")>>
     <<jump salt_walk_cumference>>
 <<endif>>
-<<if condition("expedition.returned", "salt_mine_check")>>
+<<if verdict("expedition.returned", "salt_mine_check") == "satisfied">>
     Sir Cumference: An entire circuit of the mine! I'd like to draw it while I remember.
-<<elseif condition("expedition.turned_back", "salt_mine_check")>>
+<<elseif verdict("expedition.returned", "salt_mine_check") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.turned_back", "salt_mine_check") == "satisfied">>
     Sir Cumference: An incomplete circuit. A sensible decision, all the same.
-<<else>>
+<<elseif verdict("expedition.turned_back", "salt_mine_check") == "not_satisfied">>
     Sir Cumference: Good evening. Have you been out in the valley today?
 <<endif>>
 -> Could I come along to the salt mine? <<if verdict("expedition.active", "mine_escort") == "not_satisfied">>
@@ -344,17 +346,27 @@ Boatwright: I buy slate for ballast and sell planks to the quarry. The east road
 
 title: salt_walk_cumference
 ---
-<<if condition("expedition.preparing", "salt_mine_check")>>
+<<if verdict("expedition.preparing", "salt_mine_check") == "satisfied">>
     Sir Cumference: I've packed a measuring tape. Cricket says a pinch will do.
-<<elseif condition("expedition.approaching", "salt_mine_check")>>
+<<elseif verdict("expedition.preparing", "salt_mine_check") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.approaching", "salt_mine_check") == "satisfied">>
     Sir Cumference: We're meeting below the workshop. Follow the road west.
-<<elseif condition("expedition.gathering", "salt_mine_check")>>
+<<elseif verdict("expedition.approaching", "salt_mine_check") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.gathering", "salt_mine_check") == "satisfied">>
     Sir Cumference: Counting myself, that's... Just a moment. I'll start again.
-<<elseif condition("expedition.outbound", "salt_mine_check")>>
+<<elseif verdict("expedition.gathering", "salt_mine_check") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.outbound", "salt_mine_check") == "satisfied">>
     Sir Cumference: Watch the steps above the brine. The last one's a little higher.
-<<elseif condition("expedition.at_site", "salt_mine_check")>>
+<<elseif verdict("expedition.outbound", "salt_mine_check") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.at_site", "salt_mine_check") == "satisfied">>
     Sir Cumference: Cricket, may I measure the stripe before you chip it off?
-<<elseif condition("expedition.returning", "salt_mine_check")>>
+<<elseif verdict("expedition.at_site", "salt_mine_check") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.returning", "salt_mine_check") == "satisfied">>
     Sir Cumference: The Drover's Rest by way of the woods. I do like a circular walk.
 <<endif>>
 <<jump salt_road>>

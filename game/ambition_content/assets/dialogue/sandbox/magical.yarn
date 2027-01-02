@@ -240,7 +240,7 @@ Theodore Toad: Mm? Ah. You're the robot from the gate. Shoes off. Well. Feet off
 
 title: magical_theo_fire
 ---
-<<if condition("fire.is_lit", "pond_cottage_hearth")>>
+<<if verdict("fire.is_lit", "pond_cottage_hearth") == "satisfied">>
     Theodore Toad: The fire? Ask nicely and it does as it's told. More than I can say for Fred.
     -> Build it up. I'm a cold metal robot.
         <<command "fire.set" "pond_cottage_hearth" 1.9 2.5>>
@@ -259,7 +259,7 @@ title: magical_theo_fire
     -> Put it out.
         <<command "fire.put_out" "pond_cottage_hearth" 2.5>>
         Theodore Toad: Out it goes. The kettle won't thank you.
-<<else>>
+<<elseif verdict("fire.is_lit", "pond_cottage_hearth") == "not_satisfied">>
     Theodore Toad: Cold in here, isn't it? I was being polite about it.
     -> Light it up!
         <<command "fire.look" "pond_cottage_hearth" "authored">>

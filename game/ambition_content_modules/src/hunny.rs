@@ -31,8 +31,8 @@
 use ambition_combat_port::StrikePort;
 use ambition_boss_special_port::{BossConduct, BossConductPort, ConductedPose, ConductedPosePort, DrawnRow, DrawnRowPort, Pose};
 use ambition_combat_port::{
-    BodyHold, BodyHoldPort, BodySoundPort, BurstPort, CuePort, CameraShakePort, SlowBodies,
-    SlowBodiesPort,
+    BodyHold, BodyHoldPort, BodySoundPort, BurstPort, CuePort, CameraShakePort, Afflict, afflict::{On, Area, Effect, Side}, Shape, Where,
+    AfflictPort,
 };
 use crate::conduct_kit::{LivePart, ease, play, burst, shake, riding};
 use crate::cues::{self, cue};
@@ -378,7 +378,7 @@ pub fn module() -> ModuleDescriptor {
                 CameraShakePort::KEY,
                 BodyHoldPort::KEY,
                 StrikePort::KEY,
-                SlowBodiesPort::KEY,
+                AfflictPort::KEY,
                 ProjectileSpawnPort::KEY,
                 BodySoundPort::KEY,
             ],
@@ -765,10 +765,13 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                     let across = ((c.ticks / 3 + i * 7) % 5) as f32 / 4.0 * 2.0 - 1.0;
                     cue(inv, cues::HONEY_BUBBLE, floor + Vec2::new(across * PUDDLE_HALF.x * 0.8, 0.0), 1.0)?;
                 }
-                inv.submit::<SlowBodiesPort>(SlowBodies {
-                    center: [x, hall.floor - PUDDLE_HALF.y],
-                    half_extent: PUDDLE_HALF.into(),
-                    speed_scale: PUDDLE_SLOW,
+                inv.submit::<AfflictPort>(Afflict {
+                    on: On::Area(Area {
+                        at: Where::World([x, hall.floor - PUDDLE_HALF.y]),
+                        shape: Shape::Box((PUDDLE_HALF * 2.0).into()),
+                        side: Side::Others,
+                    }),
+                    effect: Effect::Slow(PUDDLE_SLOW),
                     seconds: PUDDLE_STICKS_S,
                 })?;
             }

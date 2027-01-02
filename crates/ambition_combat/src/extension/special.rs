@@ -1,6 +1,6 @@
 //! The adapters of a fighter's special: `ambition.combat.move_effect`, the
 //! stick it aimed with (`ambition.fighter.aimed_stick`),
-//! `ambition.combat.strike`, `ambition.combat.sleep_area`,
+//! `ambition.combat.strike`, `ambition.combat.afflict`,
 //! `ambition.resources.refill` and `ambition.combat.parry_window`. See the
 //! port cards in `ambition_combat_port::special`. A body's statuses, which a
 //! special's module holds on a body, are `super::status`.
@@ -14,7 +14,7 @@ use ambition_characters::brain::action_set::{ActionRequest, SpecialActionSpec};
 use ambition_platformer2d_core::replay_messages::ReplayMessageReader;
 use ambition_characters::brain::ActorActionMessage;
 use ambition_combat_port::{
-    MoveEffect, ParryWindowPort, RefillResourcePort, SleepAreaPort, SpecialParam,
+    MoveEffect, ParryWindowPort, RefillResourcePort, SpecialParam,
 };
 pub use ambition_combat_port::MoveEffectPort;
 /// The change of form a special asks for. Lowered by the runtime, which owns
@@ -25,7 +25,6 @@ use ambition_extension_host::{AdmittedExtensions, ExtensionAppExt, ExtensionInvo
 use ambition_extension_sdk::phases::TECHNIQUE_EXECUTION;
 use ambition_extension_sdk::Port;
 use ambition_platformer2d_core as ae;
-use bevy::math::bounding::IntersectsVolume as _;
 use bevy::prelude::*;
 
 /// Install the trigger and the special's requests in `technique_execution`.
@@ -37,7 +36,7 @@ pub fn install_for_specials(app: &mut App) {
             .run_if(ambition_extension_host::trigger_is_bound::<MoveEffectPort>)
             .run_if(ambition_platformer2d_core::a_message_waits::<ActorActionMessage>),
     );
-    app.install_extension_submitted_request::<SleepAreaPort, _>(TECHNIQUE_EXECUTION, "ambition_combat", lower_sleep_areas);
+    super::afflict::install::<ambition_extension_host::InTechniqueExecution>(app);
     app.install_extension_submitted_request::<RefillResourcePort, _>(TECHNIQUE_EXECUTION, "ambition_combat", lower_refills);
     app.install_extension_submitted_request::<ParryWindowPort, _>(TECHNIQUE_EXECUTION, "ambition_combat", lower_parry_windows);
     super::body_now::install(app);
@@ -133,36 +132,6 @@ pub fn special_params(params: &ambition_entity_catalog::ParamValue) -> Vec<(Stri
             (path, value)
         })
         .collect()
-}
-
-pub fn lower_sleep_areas(
-    mut outbox: ResMut<ExtensionOutbox>,
-    singers: Query<(&ae::BodyKinematics, &ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame)>,
-    mut sleepers: Query<(Entity, &ae::CenteredAabb, &mut ambition_characters::actor::BodyCombat)>,
-    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
-) {
-    for submitted in outbox.drain::<SleepAreaPort>(&TECHNIQUE_EXECUTION) {
-        let Ok((kin, frame)) = singers.get(submitted.scope) else {
-            warn!("extension entry {} asked for a sleep around a body with no frame; refused", submitted.entry);
-            continue;
-        };
-        let area = submitted.value;
-        let basis = frame.basis();
-        let facing = kin.facing.signum();
-        let centre = kin.pos + basis.to_world(ae::Vec2::new(facing * area.forward[0], area.forward[1]));
-        let reach = ae::CenteredAabb::new(centre, basis.to_world_half(ae::Vec2::from(area.half_extent))).aabb();
-        // Another live room's bodies stand in another world: the song does
-        // not reach them, whatever their coordinates.
-        let room = rooms.of(submitted.scope);
-        for (body, aabb, mut combat) in &mut sleepers {
-            if body == submitted.scope || rooms.of(body) != room || !reach.intersects(&aabb.aabb()) {
-                continue;
-            }
-            if combat.sleep_timer < area.duration_s {
-                combat.sleep_timer = area.duration_s;
-            }
-        }
-    }
 }
 
 /// Add each refill a module asked for to the named resource of its body.

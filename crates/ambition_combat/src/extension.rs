@@ -22,6 +22,8 @@ use ambition_characters::actor::ActorFaction;
 /// Install the request port in `technique_execution`, before the effect
 /// executor.
 pub fn install(app: &mut App) {
+    afflict::install::<ambition_extension_host::InBodyContact>(app);
+    afflict::install::<ambition_extension_host::InActorThink>(app);
     app.add_message::<crate::damage_box::DamageBoxRequest>();
     app.install_extension_request::<StrikePort, _>(
         ambition_extension_sdk::phases::ACTOR_THINK, "ambition_combat",
@@ -44,6 +46,7 @@ pub fn install(app: &mut App) {
 /// Install the held damage box, the riding hitbox and the body hold in
 /// `boss_conduct`.
 pub fn install_for_boss_conduct(app: &mut App) {
+    afflict::install::<ambition_extension_host::InBossConduct>(app);
     app.install_extension_submitted_request::<ambition_combat_port::ContactThreatPort, _>(
         BOSS_CONDUCT, "ambition_combat", contact::lower_contact_threats::<InBossConduct>,
     );
@@ -60,50 +63,10 @@ pub fn install_for_boss_conduct(app: &mut App) {
     app.add_message::<crate::capture::CapturePummelRequested>();
     app.add_message::<crate::capture::CaptureThrowRequested>();
     app.install_extension_submitted_request::<BodyHoldPort, _>(BOSS_CONDUCT, "ambition_combat", lower_body_holds);
-    app.install_extension_submitted_request::<ambition_combat_port::SlowBodiesPort, _>(
-        BOSS_CONDUCT,
-        "ambition_combat",
-        lower_slows,
-    );
-}
-
-/// See the port card on `SlowBodiesPort`: each body in the box, in the
-/// requester's live room, of any side, slowed from the next body step on.
-#[allow(clippy::type_complexity)]
-fn lower_slows(
-    mut outbox: ResMut<ExtensionOutbox>,
-    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
-    // The footprint, not the level box: a body in turned gravity is turned
-    // (LEVEL-BOX-READERS). Every body publishes one.
-    mut bodies: Query<(
-        Entity,
-        &ae::CenteredAabb,
-        &mut ambition_characters::actor::BodyCombat,
-        Option<&ambition_characters::actor::BodyHealth>,
-        Has<crate::death_rules::OutOfPlay>,
-        Option<&ae::DepthPlane>,
-    )>,
-) {
-    for submitted in outbox.drain::<ambition_combat_port::SlowBodiesPort>(&BOSS_CONDUCT) {
-        let slow = submitted.value;
-        let (centre, half) = (ae::Vec2::from(slow.center), ae::Vec2::from(slow.half_extent));
-        let room = rooms.of(submitted.scope);
-        for (body, footprint, mut combat, health, out_of_play, plane) in &mut bodies {
-            if body == submitted.scope
-                || rooms.of(body) != room
-                || crate::util::body_is_untouchable(health, out_of_play, plane)
-            {
-                continue;
-            }
-            let gap = (footprint.center - centre).abs() - (half + footprint.half_size);
-            if gap.x < 0.0 && gap.y < 0.0 {
-                combat.slow(slow.speed_scale, slow.seconds);
-            }
-        }
-    }
 }
 
 pub fn install_for_wielded_use(app: &mut App) {
+    afflict::install::<ambition_extension_host::InWieldedUse>(app);
     app.install_extension_request::<StrikePort, _>(WIELDED_USE, "ambition_combat", lower_strikes::<InWieldedUse>);
 }
 
@@ -856,6 +819,7 @@ fn lower_body_holds(
     }
 }
 
+mod afflict;
 pub mod blast;
 mod body_now;
 pub mod contact;

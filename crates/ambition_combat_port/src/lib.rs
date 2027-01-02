@@ -36,7 +36,7 @@ pub mod projectile_outcome;
 pub use reception::{HitReception, HitReceptions, HitReceptionsPort, ReceptionBody, ReceptionProjectile, ReceptionDecision, ReceptionSource};
 pub mod ride;
 pub mod riding;
-pub mod slow;
+pub mod afflict;
 pub mod special;
 pub mod status;
 pub mod surroundings;
@@ -75,7 +75,7 @@ pub use ledge::{BodyLine, BodyLinePort, LedgeAhead, LedgeAheadPort, LedgeSight, 
 pub use special::{
     HELD_SHARE,
     ChangeForm, ChangeFormPort, MoveEffect, MoveEffectPort, Mend, MendPort, Recoil, RecoilPort, SeizeStruck, SeizeStruckPort, ParryWindow,
-    ParryWindowPort, RefillResource, RefillResourcePort, SleepArea, SleepAreaPort, SpecialParam,
+    ParryWindowPort, RefillResource, RefillResourcePort, SpecialParam,
 };
 pub use intent::{Intent, INTENT_DOMAIN, IntentPort, Verb};
 pub use place::{Toward, Where, Who};
@@ -97,7 +97,7 @@ pub use riding::{
     Burst, BurstPort, Cue, CuePort, CameraShake, CameraShakePort, Caption, CaptionPort, SpeechBubble,
     SpeechBubblePort,
 };
-pub use slow::{SlowBodies, SlowBodiesPort};
+pub use afflict::{Afflict, AfflictPort};
 pub use custody::{ReleaseItem, ReleaseItemPort, TakeItem, TakeItemPort, TAKE_REACH};
 pub use group::{GroupItem, GroupMember, GroupThink, GroupThinkPort, Steer, SteerPort};
 pub use whereabouts::{Standing, Whereabouts, WhereaboutsPort};

@@ -1,6 +1,6 @@
 # Agent 4: engine, pictures, sound and speed
 
-**In hand:** items 1 and 2, graphics memory and the railway (no map file).
+**In hand:** items 1 to 3, graphics memory, railway and interaction cue (no map file).
 
 **Result:** the game never stops drawing, each place has its own sky and sound, and
 the build and the tests are quick.

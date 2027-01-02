@@ -1,5 +1,8 @@
 (
     scenery_tint: (0.90, 0.90, 0.93),
+    rooms: {
+        "intro_woods": (backdrop_blur: (radius: 1.2, sky: 1.6, near_background: 0.65, foreground_atmosphere: 0.0)),
+    },
     daylight: (
         // The world is multiplied by white mixed toward the colour by its
         // alpha, so shadows stay dark and lit walls stay the brightest thing

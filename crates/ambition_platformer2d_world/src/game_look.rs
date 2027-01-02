@@ -86,6 +86,23 @@ pub struct RoomLook {
     pub ground_shadows: Option<GroundShadowLook>,
     #[serde(deserialize_with = "stated")]
     pub scenery_tint: Option<SceneryTint>,
+    #[serde(deserialize_with = "stated")]
+    pub backdrop_blur: Option<BackdropBlur>,
+}
+
+/// Radius in output pixels. A layer can override the room radius with zero.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct BackdropBlur {
+    pub radius: f32,
+    #[serde(deserialize_with = "stated")]
+    pub sky: Option<f32>,
+    #[serde(deserialize_with = "stated")]
+    pub far_backplate: Option<f32>,
+    #[serde(deserialize_with = "stated")]
+    pub near_background: Option<f32>,
+    #[serde(deserialize_with = "stated")]
+    pub foreground_atmosphere: Option<f32>,
 }
 
 /// One part of the look, for each room that states it.
@@ -362,7 +379,7 @@ pub fn game_look_problems(look: &GameLook) -> Vec<String> {
     let mut problems = problems_of(look);
     problems.extend(look.daylight.iter().flat_map(daylight_problems));
     for (room, look) in &look.rooms {
-        let RoomLook { camera, transition, ground_shadows, scenery_tint } = look.clone();
+        let RoomLook { camera, transition, ground_shadows, scenery_tint, .. } = look.clone();
         let look = GameLook { camera, transition, ground_shadows, scenery_tint, ..GameLook::default() };
         problems.extend(problems_of(&look).into_iter().map(|problem| format!("the room {room:?}: {problem}")));
     }
@@ -496,6 +513,7 @@ pub fn state_game_look(world: &mut World, scope: RulesScope, look: Option<&GameL
     by_room(world, scope, &rooms, |room| room.transition);
     by_room(world, scope, &rooms, |room| room.ground_shadows);
     by_room(world, scope, &rooms, |room| room.scenery_tint);
+    by_room(world, scope, &rooms, |room| room.backdrop_blur);
     state(world, scope, (!rooms.is_empty()).then(|| RoomsWithALook(rooms.keys().cloned().collect())));
     state(world, scope, ease);
     state(world, scope, shake);

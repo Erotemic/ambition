@@ -144,16 +144,18 @@ impl CardMeshes {
         source: bevy::prelude::Entity,
         panel: &crate::rendering::parallax::ParallaxPanel,
         image_size: bevy::math::Vec2,
+        radius: f32,
         solid: bool,
         materials: &mut Assets<FlatCardMaterial>,
     ) -> CardSkin {
-        let Some(rect) = panel.rect else {
+        if panel.rect.is_none() && radius == 0.0 {
             return if solid {
                 self.solid_skin(&panel.image, panel.color, materials)
             } else {
                 self.skin(&panel.image, panel.color, materials)
             };
         };
+        let rect = panel.rect.unwrap_or_else(|| bevy::math::Rect::from_corners(bevy::math::Vec2::ZERO, image_size));
         let uv = bevy::math::Affine2::from_scale_angle_translation(
             rect.size() / image_size, 0.0, rect.min / image_size,
         );
@@ -163,17 +165,19 @@ impl CardMeshes {
         let alpha_mode = if solid { SOLID_BACKDROP } else { AlphaMode::Blend };
         let handle = self.tiled_materials.entry(source).or_insert_with(|| {
             let mut material = sprite_material(texture.cloned(), color);
+            material.blur_radius = radius;
             material.uv_transform = uv;
             material.alpha_mode = alpha_mode;
             RecentAsset::new(material, materials)
         }).get();
         if materials.get(&handle).is_some_and(|material| {
             material.base_color != color || material.base_color_texture.as_ref() != texture
-                || material.uv_transform != uv || material.alpha_mode != alpha_mode
+                || material.blur_radius != radius || material.uv_transform != uv || material.alpha_mode != alpha_mode
         }) {
             let mut material = materials.get_mut(&handle).unwrap();
             material.base_color = color;
             material.base_color_texture = texture.cloned();
+            material.blur_radius = radius;
             material.uv_transform = uv;
             material.alpha_mode = alpha_mode;
         }

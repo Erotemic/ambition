@@ -48,6 +48,7 @@ pub struct ParallaxLayerPlacementSet;
 #[derive(Component, Clone, Debug, Default, PartialEq)]
 #[require(Transform, Visibility)]
 pub struct ParallaxPanel {
+    pub(super) slot: Option<ParallaxLayerAsset>,
     pub image: Handle<Image>,
     pub(super) size: Option<Vec2>,
     pub(super) flip_x: bool,
@@ -401,7 +402,7 @@ fn spawn_parallax_layers(
         let mut layer = commands.spawn_session_scoped(
             session_scope,
             (
-                ParallaxPanel { image: image.clone(), flip_x, color: Color::WHITE.with_alpha(opacity), ..default() },
+                ParallaxPanel { slot: Some(spec.asset), image: image.clone(), flip_x, color: Color::WHITE.with_alpha(opacity), ..default() },
                 Transform::from_translation(Vec3::new(0.0, 0.0, spec.z)),
                 Visibility::Inherited,
                 visual,

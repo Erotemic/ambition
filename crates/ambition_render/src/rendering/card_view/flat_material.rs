@@ -24,6 +24,7 @@ use super::super::actors::rigged::painted::PartPaintUniform;
 #[bind_group_data(FlatCardKey)]
 pub struct FlatCardMaterial {
     pub base_color: Color,
+    pub blur_radius: f32,
     #[texture(1)]
     #[sampler(2)]
     pub base_color_texture: Option<Handle<Image>>,
@@ -45,6 +46,7 @@ struct FlatCardUniform {
     uv_axes: Vec4,
     uv_origin: Vec2,
     cutoff: f32,
+    blur_radius: f32,
     paint: PartPaintUniform,
 }
 
@@ -55,6 +57,7 @@ impl AsBindGroupShaderType<FlatCardUniform> for FlatCardMaterial {
             color: self.base_color.to_linear().to_vec4(),
             uv_axes: axes.x_axis.extend(axes.y_axis.x).extend(axes.y_axis.y),
             uv_origin: self.uv_transform.translation,
+            blur_radius: self.blur_radius,
             cutoff: if let AlphaMode::Mask(cutoff) = self.alpha_mode { cutoff } else { 0.0 },
             paint: self.paint,
         }
@@ -68,6 +71,7 @@ pub enum FlatCardKey {
     Opaque,
     Mask,
     Blend,
+    Soft,
     /// `Blend`, in the paint of a character.
     Painted,
 }
@@ -79,6 +83,7 @@ impl From<&FlatCardMaterial> for FlatCardKey {
             // It cuts nothing.
             AlphaMode::Mask(cutoff) if cutoff <= 0.0 => Self::Opaque,
             AlphaMode::Mask(_) => Self::Mask,
+            _ if material.blur_radius > 0.0 => Self::Soft,
             _ if material.mask.is_some() => Self::Painted,
             _ => Self::Blend,
         }
@@ -118,6 +123,7 @@ impl Material for FlatCardMaterial {
                 FlatCardKey::Opaque => fragment.shader_defs.push("CARD_OPAQUE".into()),
                 FlatCardKey::Mask => fragment.shader_defs.push("CARD_MASK".into()),
                 FlatCardKey::Blend => {}
+                FlatCardKey::Soft => fragment.shader_defs.push("CARD_SOFT".into()),
                 FlatCardKey::Painted => fragment.shader_defs.push("CARD_PAINTED".into()),
             }
         }

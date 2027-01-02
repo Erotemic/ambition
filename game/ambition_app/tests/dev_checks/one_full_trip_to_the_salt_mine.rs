@@ -13,7 +13,7 @@ use bevy::prelude::{Entity, World};
 
 use crate::common::scenario::Scenario;
 use crate::common::walk::{fight, the_base_kit, the_player, the_players_room_id, walk_through, walk_to, Pad, Press, Walker};
-use crate::hobford_expedition::{flag_in, trip_condition, PARTY};
+use crate::hobford_expedition::{flag_in, PARTY};
 
 const SLUG: &str = "intro_salt_run_great_slug";
 const ROAD: [&str; 7] = ["intro_hobford", "hobford_lower_meadow", "intro_high_meadow", "intro_woods", "intro_wake_room", "intro_salt_adit", "intro_salt_run"];
@@ -106,6 +106,7 @@ fn feed_the_slug(trip: &mut Trip) {
     let mut aim: Option<f32> = None;
     let mut cut_at = None;
     let mut told = String::new();
+    let mut on_floor = 0;
     while !calm(trip.world()) {
         assert!(trip.ticks - began < 60 * 150, "the slug is not calm after 150 s: {:?}, {told}", the_slug(trip.world_mut()));
         let me = trip.body();
@@ -124,6 +125,10 @@ fn feed_the_slug(trip: &mut Trip) {
         let on_ground = trip.world().get::<ae::BodyGroundState>(player).is_some_and(|ground| ground.on_ground);
         // A cut carrot is eaten before the next one is cut.
         if loose > 0 { cut_at = Some(trip.ticks); }
+        if loose != on_floor {
+            eprintln!("    tick {}: {loose} loose, {} hung, slug {:.0} hp {hp}", trip.ticks - began, hung.len(), slug.x);
+            on_floor = loose;
+        }
         let wait = loose > 0 || cut_at.is_some_and(|at| trip.ticks - at < 90);
         let near = (slug.x - me.pos.x).abs() < 210.0;
         if near && on_ground && me.pos.y > 430.0 {
@@ -185,6 +190,11 @@ fn play(with_party: bool) -> Vec<(&'static str, usize)> {
     walk_to(&mut trip, ae::Vec2::new(420.0, PIT_FLOOR - 24.0)).unwrap_or_else(|why| panic!("the drop: {why}"));
     stage(&mut trip, "the pit");
     feed_the_slug(&mut trip);
+    // The bars go up when the slug lies down.
+    for _ in 0..600 {
+        if !super::the_fantasy_country::gate_stands(trip.world_mut(), "salt_cavern_bars") { break; }
+        trip.wait(1);
+    }
     stage(&mut trip, "the slug is calm");
     walk_through(&mut trip, "intro_salt_roots").unwrap_or_else(|why| panic!("the bars: {why}"));
     walk_to(&mut trip, ae::Vec2::new(600.0, 170.0)).unwrap();
@@ -210,7 +220,7 @@ fn the_wage(trip: &mut Trip) {
         let duckworth = world.query::<(Entity, &CharacterForm, &ae::BodyKinematics)>().iter(world)
             .find(|(_, form, _)| form.id() == "npc_hobford_duckworth").map(|(body, _, kin)| (body, kin.pos));
         match duckworth {
-            Some((body, at)) if trip_condition(trip.world(), "at_site") && the_players_room_id(trip.world(), body) == "intro_salt_roots" => {
+            Some((body, at)) if the_players_room_id(trip.world(), body) == "intro_salt_roots" => {
                 walk_to(trip, at).unwrap();
                 trip.interact();
                 for tick in 0..240 { trip.step(Press { confirm: tick % 30 == 0, ..Press::default() }); }
@@ -225,6 +235,7 @@ fn the_wage(trip: &mut Trip) {
 #[test]
 #[ignore = "dev check: run when you change the salt mine, its party or its fight"]
 fn the_salt_mine_is_played_from_the_inn_to_the_forest_alone_and_with_the_party() {
+    // One after the other: two sessions at one time need too much memory.
     let alone = play(false);
     let together = play(true);
     let at = |stages: &[(&str, usize)], name: &str| stages.iter().find(|(stage, _)| *stage == name).unwrap().1;

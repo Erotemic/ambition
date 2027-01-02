@@ -1,6 +1,6 @@
 # Agent 2: countries and story places
 
-**In hand:** item 3, one full run of the salt mine, then items 13, 15 and 16. The agent 1
+**In hand:** item 3, one full run of the salt mine, then items 13 and 16. The agent 1
 session has this queue also.
 
 **Result:** the opening plays from a new save to its end, and the countries round
@@ -24,9 +24,6 @@ Sizes: S is hours, M is a day, L is more than a day.
    for the party. See [salt mine](../game/salt-mine-trip.md).
 13. **Film the first morning at the desk** (P2, S; Jon 2026-12-29) with the text
     hidden. Correct what you see.
-15. **Measure Garrett's start again** (P2, S). A person who is sent must start at
-    once and not stop at a ramp. Later commits probably corrected it. Measure,
-    then correct it or delete this row.
 16. **Faults in the pictures of the voyage and the port** (P3, M). Look again first. See
     [voyage](../game/voyage-of-the-beagle.md).
 

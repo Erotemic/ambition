@@ -700,7 +700,7 @@ pub fn advise_navigation(
                 || task_needs_graph)
         {
             // A graph of a wide or busy room takes long: it is due a fixed time
-            // after the first question. A traveler can use clear ground first.
+            // after the first question. A visitor can use clear ground first.
             let wide_room = NavBand::divides(world.size, frame.get().side());
             if key.is_simulated() && (wide_room || map.surfaces.len() > BUSY_SURFACES) {
                 let due = match awaited.get_mut(entity) {
@@ -716,12 +716,11 @@ pub fn advise_navigation(
                     cache.order_ahead(world, exits, key);
                     if task_needs_graph {
                         errand = ErrandSight::Waiting(RouteWait::Deferred);
-                        // A traveler can enter a room before the companion
-                        // who follows. Start on clear ground while the route
-                        // builds. Keep the destination and stop before the edge.
-                        let traveling = task_kind == Some(NavigationTask::Visit)
-                            && pending_visit.is_some_and(|visit| visit.owner == super::visit::VisitOwner::Journey);
-                        if traveling || lead_pace.is_some() || catch_up_speed > 0.0 {
+                        // A person who is sent starts at once: on clear ground
+                        // while the route builds. Keep the destination and
+                        // stop before the edge.
+                        let sent = task_kind == Some(NavigationTask::Visit);
+                        if sent || lead_pace.is_some() || catch_up_speed > 0.0 {
                             errand = task.sight(&map, feet, failed_task_goal, |from, _, place| {
                                 // The support already excludes the space needed
                                 // for the body. The walk brakes at that limit.

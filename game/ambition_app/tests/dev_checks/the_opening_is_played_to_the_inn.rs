@@ -96,7 +96,7 @@ fn new_game() -> App {
     workshop(true)
 }
 
-fn workshop(show_startup: bool) -> App {
+pub(super) fn workshop(show_startup: bool) -> App {
     use ambition_app::app::{build_visible_app_with, StartRoomMustResolve, StartRoomOverride, VisibleRenderMode};
 
     let mut app = if let Some(dir) = opening_review::directory() {

@@ -189,3 +189,6 @@ pub(crate) mod one_full_trip_to_the_salt_mine;
 
 /// Run when you change the road from Slatepine to the Weir Hold.
 pub(crate) mod the_western_road_of_fantasy;
+
+/// Run when you change the staging of the workshop, or how a sent person walks.
+pub(crate) mod the_first_morning_at_the_desk;

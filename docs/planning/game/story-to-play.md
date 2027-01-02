@@ -13,10 +13,9 @@ route works or meets a frame budget.
 
 ## Where to start
 
-1. **Game work.** The ride, the separation and the repair are scenes in
-   `data/cutscenes/west.ron`. Play them as one route from an ordinary story
-   save, and join what is still separate. The tests are
-   `the_fight_on_the_train.rs` and `scout_and_a_companion_on_the_freight.rs`.
+1. **Game work.** The ride, the fall and the repair play as one route, and Galwah
+   teaches the dash after the repair. `scout_and_a_companion_on_the_freight.rs` and
+   `the_fight_on_the_train.rs` check it. The next work is in the sections below.
 2. **Rendering work, independent of the route.** Try the two pictures
    in the [Rain Lab](../engine/weather-on-pictures.md#sandbox-prototype).
    Check the look before adding a lasting change to the world.

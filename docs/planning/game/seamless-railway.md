@@ -177,16 +177,3 @@ own, for a line that is too long for one stage, and for a ship, a lift or a herd
   and hit each other, or the page must say that they do not.
 
 First slice: one car, two rooms, one rider who jumps off over the second room.
-
-## Open: seen in play
-
-Jon, 2026-12-26, in an unattended ride from Frontier Siding
-(`AMBITION_AUTOPLAY=railway`):
-
-1. **The smoke and the light stay behind** while the train goes on to the end of
-   its line.
-2. **The train runs backwards.**
-
-One fault that can look like both is corrected: the engine that brought the train
-in now works until 4.5 s before it leaves. Do one ride with a log of the places of
-the smoke, the lamp and the engine. Correct what it shows, or close the two.

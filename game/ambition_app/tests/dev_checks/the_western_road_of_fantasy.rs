@@ -34,7 +34,9 @@ fn the_western_road_is_walked_and_the_drake_is_beaten() {
     fight(&mut pad, drakes, |world| world.resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>()
         .data().encounter("fantasy_weir_drake") == ambition_platformer2d::persistence::save_data::PersistedEncounterState::Cleared,
         ae::Vec2::new(600.0, 390.0), 60 * 120).unwrap_or_else(|why| panic!("the drake: {why}"));
+    for _ in 0..240 { crate::common::walk::Walker::step(&mut pad, Default::default()); }
     use_at(&mut pad, 1210.0, 416.0);
+    for _ in 0..60 { crate::common::walk::Walker::step(&mut pad, Default::default()); }
     walk_through(&mut pad, "fantasy_reed_undercroft").unwrap_or_else(|why| panic!("the grate: {why}"));
     walk_through(&mut pad, "fantasy_weir_hold").unwrap_or_else(|why| panic!("back by the grate: {why}"));
 }

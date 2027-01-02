@@ -27,7 +27,7 @@ pub(crate) fn send_alice_to_workshop(app: &mut App) {
 
 /// Wait until Garrett has walked up to Alice and they greet each other. Alice is at
 /// the desk first: who talks to her before he comes hears her call him over.
-fn wait_for_the_greeting(app: &mut App) {
+pub(crate) fn wait_for_the_greeting(app: &mut App) {
     press_through_scenes(app, "npc_alice");
     let mut trail = Vec::new();
     for tick in 0..60 * 20 {
@@ -238,7 +238,7 @@ pub(crate) fn converse_without_options(
 
 /// Let the scenes that hold the player play, pressing through their lines.
 /// A scene starts a few frames after what starts it.
-fn press_through_scenes(app: &mut App, npc_id: &str) {
+pub(crate) fn press_through_scenes(app: &mut App, npc_id: &str) {
     for _ in 0..30 {
         app.update();
     }

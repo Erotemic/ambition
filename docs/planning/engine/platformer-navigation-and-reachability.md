@@ -139,11 +139,10 @@ portal pair spans two areas. It skips with exit 3 when the map submodule is abse
 
 ## Open
 
-- **A person who is sent starts at once.** Garrett at the cart started late and stopped at a ramp.
-  Later changes walk the clear part while the graph is built, and carry a walk through slopes. Measure it
-  again, and then close or fix it. `GroundMap::slope_exit` still replaces a start on a slope with an
-  end of the slope. If the check fails, give slopes real standing intervals
-  ([ECP](environmental-collision-profiles.md)) and remove it.
+- **Slopes as ground.** `GroundMap::slope_exit` replaces a start on a slope with an end of the
+  slope. `garrett_starts_at_once_when_he_is_sent` checks that a sent person starts at once and does not
+  stop at a ramp. If it fails on a slope, give slopes real standing intervals
+  ([ECP](environmental-collision-profiles.md)) and remove `slope_exit`.
 - **Passengers.** A body on a platform that moves stands on no surface of the graph, and waits. A
   ride needs legs to board, ride and alight, rolled out with the platform at its predicted places.
   Start when a companion must use a lift. Residents on trains use their own road.

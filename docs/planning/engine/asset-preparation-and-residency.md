@@ -92,18 +92,11 @@ comes before the work is done. `VISIBLE_UPLOAD_BYTES_PER_FRAME` is a starting va
 
 ### A4 — define residency scopes and budgets
 
-**The game can fill the graphics card, and then it stops drawing for good** (Jon,
-2026-12-29). That run held 3,271 pictures (5.4 GB), and nearly half of them were never
-drawn. Three parts, each of use alone:
-
-1. A room keeps the sheets of its whole cast and of the casts of its neighbours
-   (`RoomResidencyOwners` in `room_transition_assets.rs`). Load the sheets of a wide room
-   and of a large neighbour by distance, as `far_art.rs` hides them.
-2. Before the memory is full, drop what nobody draws. Character pages, effect sheets and
-   boss sheets have no rule that removes them.
-3. `render_recovery.rs` stops the drawing after `OutOfMemory`. Drop the unused art and make
-   the renderer again one time, or tell the player and save. First check that a new renderer
-   gets back the pictures that are only on the card.
+The run of 2026-12-29 held 3,271 pictures (5.4 GB). Almost half did not
+appear on screen. The exit report names the largest unused pictures and their
+loaders. The room releases cast, boss and effect sheets when the last owner
+leaves (`1b3db8c8a3`). After a memory failure, release unused sheets and try
+one renderer restart (`c03313d295`). Check the restart on a physical card.
 
 | Owner | What stays in memory |
 |---|---|

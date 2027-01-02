@@ -80,11 +80,28 @@ pub struct RoomSpec {
 
 /// The prop sheet kinds named by the room's props, scenery cards and placements.
 pub fn room_prop_kinds(room: &RoomSpec) -> impl Iterator<Item = &str> {
+    room_prop_kinds_in(room, |_, _, _| true)
+}
+
+/// Select fixed scenery by its horizontal span and depth. A moving
+/// platform can reach any view, so keep its sheet for the whole room.
+pub fn room_prop_kinds_in<'a>(
+    room: &'a RoomSpec,
+    visible: impl Fn(f32, f32, f32) -> bool + Copy + 'a,
+) -> impl Iterator<Item = &'a str> {
     use ambition_entity_catalog::placements::PlacementSchema;
     room.props
         .iter()
+        .filter(move |prop| {
+            let half = prop.size.length() * 0.5;
+            visible(prop.pos.x - half, prop.pos.x + half, -prop.scenery_depth.unwrap_or_default())
+        })
         .map(|prop| prop.kind.as_str())
-        .chain(room.scenery.iter().map(|card| card.kind.as_str()))
+        .chain(room.scenery.iter().filter(move |card| {
+            let [left, _, front] = card.point(0.0, 0.0);
+            let [right, _, back] = card.point(1.0, 1.0);
+            visible(left, right, -front.min(back))
+        }).map(|card| card.kind.as_str()))
         .chain(room.lock_walls.iter().filter_map(|wall| wall.look.as_deref()))
         .chain(room.moving_platforms.iter().filter_map(|platform| platform.visual.as_deref()))
         .chain(room.placements.iter().filter_map(|placement| match &placement.schema {

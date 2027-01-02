@@ -691,7 +691,7 @@ fn visit_room_sprites(
     }
 
     for kind in crate::game_assets::room_prop_kinds(room).collect::<BTreeSet<_>>() {
-        if let Some(asset) = assets.characters.prop_asset_for_kind(kind) {
+        if let Some(asset) = assets.characters.props.get(kind) {
             visit_character_asset(visit, format_args!("prop:{kind}"), asset);
         }
     }
@@ -743,6 +743,7 @@ fn visit_room_sprites(
 /// room remains authoritative.
 pub(crate) fn build_room_asset_manifest(sprite_content: &crate::sprite_sheet::SpriteContent,
     room: &RoomSpec,
+    entries: &[f32],
     props: &crate::game_assets::RoomPropSheets<'_>,
     staged_actor_names: &[String],
     assets: &mut GameAssets,
@@ -757,7 +758,7 @@ pub(crate) fn build_room_asset_manifest(sprite_content: &crate::sprite_sheet::Sp
     worn: &[String],
     retire_all_but: Option<&RoomResidencyOwners>,
 ) -> (RoomAssetManifest, Vec<String>) {
-    props.prepare(room, sprite_content, assets, catalog, asset_server, layouts, &quality.budget);
+    props.prepare(room, entries, sprite_content, assets, catalog, asset_server, layouts, &quality.budget);
     ensure_parallax_layers_for_room(&sprite_content,
         assets,
         catalog,
@@ -1272,6 +1273,7 @@ pub(crate) fn contribute_room_transition_assets_system(sprite_content: bevy::pre
     );
     let (manifest, demanded) = build_room_asset_manifest(&sprite_content,
         target_spec,
+        &entries,
         &context.props,
         &additional_characters,
         assets,
@@ -1922,6 +1924,7 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
         staged_names.extend(room_encounter_characters(room, encounter_waves.as_deref()));
         let (mut manifest, _) = build_room_asset_manifest(&sprite_content,
             room,
+            &entries,
             &props,
             &staged_names,
             &mut assets,
@@ -2031,7 +2034,7 @@ mod tests {
         let props = props.get(app.world()).unwrap();
         let mut states = crate::assets::materialization::CharacterLoadStates::default();
         let (_, demanded) = build_room_asset_manifest(
-            &sprite_content, &room, &props, &names, &mut GameAssets::default(),
+            &sprite_content, &room, &[], &props, &names, &mut GameAssets::default(),
             &catalog, app.world().resource::<AssetServer>(), &mut Assets::default(),
             &ResolvedVisualQuality::default(), &mut states, &Default::default(), &Default::default(),
             None, &[], None,
@@ -2068,7 +2071,6 @@ mod tests {
             ));
         let claims = residency_claims(Some(&roster), []);
         assert_eq!(claims, vec!["npc_pirate_admiral".to_string()]);
-        claimed.extend(context.skins.iter().map(|skin| skin.id().to_owned()));
         let owners = RoomResidencyOwners::for_room(
             &room_set,
             &room_set.definition(0).unwrap(),

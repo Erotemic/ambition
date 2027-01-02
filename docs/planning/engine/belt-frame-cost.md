@@ -26,22 +26,20 @@ Keep these when you change the room or its systems.
   a split screen, a portal and the map also look at the room.
 - **Catch-up.** A local game runs at most four ticks in a frame (`limit_local_catch_up`).
 
+- **Wide rooms.** Each view requests the cast and the props in its reach.
+  A platform loses its visual when the last view leaves. The simulation
+  moves the barriers in the same system that moves the platforms.
+
 ## Open
 
 1. **Make only the near stretches live.** This is the last large step. It is a choice for
    Jon: see [the seamless railway](../game/seamless-railway.md).
-2. **Load the pictures of a wide room by distance.** `prop_asset_for_kind` asks for each
-   prop of the room when it starts. Load what is near a view, and keep the art of a train.
-   Bring a picture back before a fast train or a ship can see it.
-3. **Do no work for platforms out of view.** `sync_moving_platform_visuals` writes a
-   transform and advances a sheet for each drawn platform in each frame. Write only a
-   change.
-4. **Make still floors part of the ground.** Most platforms of the room are hidden floors
+2. **Make still floors part of the ground.** Most platforms of the room are hidden floors
    with a speed of 0. `RoomCollision` adds each one to the shapes of the room in each tick.
    Do this in the engine for each platform that can never move, so that no map changes.
-5. **Start fewer systems in each tick and each frame.** This is the same cost in a small
+3. **Start fewer systems in each tick and each frame.** This is the same cost in a small
    room.
-6. A trip out of the band asks for a map of the whole room, so that body waits 15 s once.
+4. A trip out of the band asks for a map of the whole room, so that body waits 15 s once.
 
 ## Tools
 

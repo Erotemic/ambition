@@ -254,12 +254,21 @@ pub struct WideRoomReach {
 impl WideRoomReach {
     /// Whether a view can soon show what is at `x` (render axis) in `room`.
     pub fn holds(&self, room: LiveRoomInstance, x: f32) -> bool {
+        self.holds_span(room, x, x)
+    }
+
+    pub fn holds_span(&self, room: LiveRoomInstance, left: f32, right: f32) -> bool {
         let mut views = self.views.iter().filter(|reach| reach.room == room).peekable();
-        views.peek().is_none() || views.any(|reach| reach.holds(x, x, 0.0))
+        views.peek().is_none() || views.any(|reach| reach.holds(left, right, 0.0))
     }
 }
 
 /// Before the first camera frame, allow a 1280 px view at the entry.
 pub fn near_entry(width: f32, entry: f32, x: f32) -> bool {
-    width <= WIDE_ROOM || (entry - x).abs() <= REACH + 640.0
+    near_entry_span(width, entry, x, x, 0.0)
+}
+
+pub fn near_entry_span(width: f32, entry: f32, left: f32, right: f32, behind: f32) -> bool {
+    let half = (REACH + 640.0) * (1.0 + behind.max(0.0) / EYE);
+    width <= WIDE_ROOM || (left <= entry + half && right >= entry - half)
 }

@@ -19,9 +19,6 @@ pub mod emit;
 pub mod mode;
 pub mod observation;
 
-#[cfg(test)]
-mod arena;
-
 pub use action::{choose_action, SpecificAction};
 pub use difficulty::apply_difficulty;
 pub use emit::emit_inputs;

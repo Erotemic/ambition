@@ -359,18 +359,6 @@ impl Plugin for PlayerSchedulePlugin {
                 .after(Platformer2dSimulationPhase::WorldPrep)
                 .before(Platformer2dSimulationPhase::PlayerSimulation),
         );
-        // The count of the tick's actions, after the last of their writers (a
-        // move's timed event, a held gun's shot): the channel
-        // is cleared on a rewind, so a reader before a writer misses its
-        // message (the in-tick contract, `in_tick_messages`).
-        app.add_systems(
-            sim,
-            ambition_combat::action_emission::observe_brain_action_counter
-                .in_set(ambition_platformer2d_shared_tangle::schedule::GameplaySimulationRoot)
-                .after(Platformer2dSimulationPhase::ResetProcessing)
-                .before(Platformer2dSimulationPhase::FeatureViewSync),
-        );
-
         // Possession transfers each seat to its driven body. The home body is inert.
         app.add_systems(
             sim,

@@ -13,8 +13,6 @@
 //! Schedule:
 //! - `emit_brain_action_messages` runs first
 //! - these systems run after, reading the same message stream
-//! - the `BrainActionCounter` observer is unaffected (it counts but
-//!   doesn't consume)
 
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_core::replay_messages::ReplayMessageReader;

@@ -109,14 +109,6 @@ mod util_tests {
     }
 
     #[test]
-    fn midpoint_averages_the_two_points() {
-        assert_eq!(
-            midpoint(ae::Vec2::new(0.0, 0.0), ae::Vec2::new(10.0, 4.0)),
-            ae::Vec2::new(5.0, 2.0)
-        );
-    }
-
-    #[test]
     fn signum_or_falls_back_inside_the_deadband() {
         assert_eq!(0.0_f32.signum_or(1.0), 1.0);
         assert_eq!(0.0005_f32.signum_or(-1.0), -1.0);

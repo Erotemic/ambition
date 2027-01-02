@@ -2117,10 +2117,6 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
         "narrative trigger seam. ⛔ **this reason was WRONG until 2026-08-06** and          said only *\"seen-flags in the rollback-registered AmbitionGameSave dedup          re-fires\"* — which assumes the trigger re-fires. It could not: the room          memory driving it was a `Local<Option<String>>` on a SIM system, and Bevy          locals are not rewound, so a rewind past a room entry left the local          claiming that room and resimulation emitted NOTHING. A seen flag cannot          deduplicate a re-fire that never happens (GPT 5.6 through `32eb27a`).          The memory is the room owner's          `ambition_platformer2d_world::rooms::RoomEntries` now, registered as          `session.room_entries`, so the queue's contents ARE regenerated from          rollback state on the restored timeline — which is the condition under          which a transient queue is legitimately transient, and it is now met          rather than assumed",
     ),
     (
-        "::brain::BrainActionCounter",
-        "diagnostic counter surfaced by HUD/debug tooling",
-    ),
-    (
         "::developer_hotkeys::DeveloperAction",
         "developer hotkey message",
     ),

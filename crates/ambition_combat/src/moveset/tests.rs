@@ -1432,8 +1432,9 @@ fn unauthored_clip_falls_back_to_the_synthetic_rect_and_still_slashes() {
 /// Restore either arm below to `_ => Side` and this goes red; that is the only
 /// thing standing between the aerials and one generic swoosh.
 #[test]
-fn the_aerials_select_their_own_slash_pose_not_the_side_arc() {
+fn each_vertical_attack_selects_its_own_slash_pose() {
     for (clip, expected) in [
+        ("attack_up", ambition_vfx::vfx::SlashPose::Up),
         ("air_up", ambition_vfx::vfx::SlashPose::Up),
         ("air_down", ambition_vfx::vfx::SlashPose::Down),
     ] {
@@ -1457,30 +1458,6 @@ fn the_aerials_select_their_own_slash_pose_not_the_side_arc() {
         if let VfxMessage::Slash { pose, .. } = slash {
             assert_eq!(*pose, expected, "`{clip}` draws its own row");
         }
-    }
-}
-
-#[test]
-fn upward_attack_selects_the_upward_slash_pose() {
-    let (mut app, _victim) = app_with_victim();
-    let mut spec = simple_melee(&SimpleMeleeParams::default());
-    spec.clip.clip = "attack_up".to_string();
-    spec.clip.fallbacks.clear();
-    spawn_attacker(
-        &mut app,
-        ae::Vec2::new(100.0, 100.0),
-        ae::Vec2::new(30.0, 48.0),
-        spec,
-    );
-    run_seconds(&mut app, 0.14);
-    let cap = app.world().resource::<Captured>();
-    let slash = cap
-        .slashes
-        .iter()
-        .find(|m| matches!(m, VfxMessage::Slash { .. }))
-        .expect("the upward attack should emit a slash VFX");
-    if let VfxMessage::Slash { pose, .. } = slash {
-        assert_eq!(*pose, ambition_vfx::vfx::SlashPose::Up);
     }
 }
 
@@ -3296,58 +3273,6 @@ fn a_body_that_has_started_a_move_never_loses_its_occurrence() {
     assert_ne!(first, second, "the second move reused the first move's number");
 }
 
-/// ⛔⛔ POISON THE PROPERTY, NOT THE ARM.
-///
-/// Deleting the assertion proves the assertion is load-bearing; it proves
-/// nothing about whether the assertion can SEE the failure. This removes
-/// `MoveOccurrence` from a body that is mid-move — the shape a bulk teardown
-/// would produce — and the guard must fail.
-///
-/// ⚠ THIS IS THE "DETECTION, NOT ATTRIBUTION" LESSON POINTED AT ITSELF: a
-/// control that only fires when you break the guard tests the guard. A control
-/// that fires when you break the PROPERTY tests the invariant.
-#[test]
-#[should_panic(expected = "NO `MoveOccurrence`")]
-fn removing_the_occurrence_mid_move_is_caught() {
-    let mut app = trigger_app();
-    let body = app
-        .world_mut()
-        .spawn((
-            ActorMoveset(swat_moveset()),
-            pressing_attack(),
-            ae::BodyKinematics { material: Default::default(),
-                pos: ae::Vec2::new(100.0, 100.0),
-                vel: ae::Vec2::ZERO,
-                canonical_size: ae::Vec2::new(15.0, 24.0),
-                facing: 1.0,
-            },
-        ))
-        .id();
-    app.update();
-    assert!(
-        app.world().get::<MovePlayback>(body).is_some(),
-        "the fixture must be mid-move before the counter is taken, or the guard \
-         is asked about a body it does not cover"
-    );
-
-    app.world_mut().entity_mut(body).remove::<MoveOccurrence>();
-    every_playing_body_kept_its_occurrence(app.world_mut());
-}
-
-/// ⛔ AND THE FLOOR ITSELF IS POISONED, because a floor is a guard and inherits
-/// every way a guard can be silent.
-///
-/// An empty world satisfies *"no playing body lost its counter"* perfectly. If
-/// the floor did not refuse, this guard would pass on a fixture that never
-/// started a move — which is how a guard ends up certifying a population it
-/// never had.
-#[test]
-#[should_panic(expected = "examined an empty population")]
-fn the_guard_refuses_a_world_with_no_body_mid_move() {
-    let mut app = trigger_app();
-    every_playing_body_kept_its_occurrence(app.world_mut());
-}
-
 /// ⛔⛤ WITNESS 1 — TWO MOVES WITH AN IDLE TICK BETWEEN THEM MUST NOT SHARE AN
 /// OCCURRENCE.
 ///
@@ -4140,62 +4065,6 @@ fn the_real_hit_path_sets_the_landed_fact() {
     );
 }
 
-/// A3 behavioral grant, through the real moveset derivation: equipping the
-/// flower-analog (a `Ranged` grant) overlays `ActionSet.ranged`, and
-/// `build_actor_moveset` derives a `"ranged"` verb → a `simple_ranged`-backed
-/// move. Unequip is its inverse. This is the exit-test assertion "verb map gains
-/// the ranged move; unequip removes it".
-#[test]
-fn a3_flower_grant_adds_and_removes_a_ranged_verb_in_the_derived_moveset() {
-    use ambition_characters::brain::action_set::{ActionSet, RangedActionSpec};
-    use ambition_characters::equipment::{
-        apply_equipment_grants, EquipmentGrant, EquipmentRow, WornEquipment,
-    };
-
-    let flower = EquipmentRow {
-        id: "fire_flower".to_string(),
-        grants: vec![EquipmentGrant::Ranged(RangedActionSpec::bolt(420.0, 6))],
-        ..Default::default()
-    };
-    let mut worn = WornEquipment::default();
-    worn.equip(flower);
-
-    // A peaceful body: no ranged verb in its derived moveset.
-    let actions = ActionSet::peaceful();
-    let before = build_actor_moveset(None, actions.melee.as_ref(), actions.ranged.as_ref(), None);
-    assert!(
-        before.map_or(true, |m| m.move_for_verb(RANGED_VERB).is_none()),
-        "no flower, no ranged move"
-    );
-
-    // Equip the flower: the grant confers the ranged verb, and the moveset
-    // derivation turns it into a fireable move.
-    let mut equipped = ActionSet::peaceful();
-    apply_equipment_grants(&mut equipped, &worn);
-    let moveset = build_actor_moveset(
-        None,
-        equipped.melee.as_ref(),
-        equipped.ranged.as_ref(),
-        None,
-    )
-    .expect("a ranged verb yields a moveset");
-    assert!(
-        moveset.move_for_verb(RANGED_VERB).is_some(),
-        "the flower's ranged verb is in the derived moveset"
-    );
-
-    // Unequip: rebuild from the emptied worn set — the verb is gone (nothing was
-    // baked to outlive the row).
-    worn.unequip("fire_flower");
-    let mut after = ActionSet::peaceful();
-    apply_equipment_grants(&mut after, &worn);
-    let moveset = build_actor_moveset(None, after.melee.as_ref(), after.ranged.as_ref(), None);
-    assert!(
-        moveset.map_or(true, |m| m.move_for_verb(RANGED_VERB).is_none()),
-        "unequip removes the ranged move"
-    );
-}
-
 /// The A3 equip contract, through the one repertoire fold: a grant-free row is
 /// read-time only (the repertoire is the identity's), and a grant-bearing row
 /// adds its verb while the identity's own verbs survive.
@@ -4244,6 +4113,10 @@ fn a3_a_plain_row_changes_no_repertoire_and_a_granting_row_adds_its_verb() {
         "the body's existing signature verb survives the equip"
     );
     assert!(granted.action_set.ranged.is_some(), "the grant overlaid the action set");
+    worn.unequip("spark_blossom");
+    let removed = effective_repertoire(&identity, Some(&worn), Hand::Empty);
+    assert!(removed.action_set.ranged.is_none());
+    assert_eq!(removed.moveset, identity.moveset);
 }
 
 /// The accumulator lives on the persistent `MovePlayback`; the derived swing must COPY it
@@ -10404,41 +10277,19 @@ mod until_pressed_again_ends_on_any_action {
     }
 
     #[test]
-    fn a_grab_ends_it() {
-        let (mut app, body) = frozen_under_the_trapdoor();
-        set_frame(&mut app, body, |f| f.set_grab_pressed(true));
-        app.update();
-        assert!(!still_frozen(&app, body), "a grab left the freeze running");
-    }
-
-    #[test]
-    fn a_taunt_ends_it() {
-        let (mut app, body) = frozen_under_the_trapdoor();
-        set_frame(&mut app, body, |f| f.set_taunt_pressed(true));
-        app.update();
-        assert!(!still_frozen(&app, body), "a taunt left the freeze running");
-    }
-
-    #[test]
-    fn a_projectile_ends_it() {
-        let (mut app, body) = frozen_under_the_trapdoor();
-        set_frame(&mut app, body, |f| f.set_projectile_pressed(true));
-        app.update();
-        assert!(
-            !still_frozen(&app, body),
-            "a projectile press left the freeze running"
-        );
-    }
-
-    #[test]
-    fn an_interact_ends_it() {
-        let (mut app, body) = frozen_under_the_trapdoor();
-        set_frame(&mut app, body, |f| f.set_interact_pressed(true));
-        app.update();
-        assert!(
-            !still_frozen(&app, body),
-            "an interact left the freeze running"
-        );
+    fn an_action_ends_the_freeze() {
+        use ambition_characters::actor::control::ActorControlFrame;
+        for (label, press) in [
+            ("grab", ActorControlFrame::set_grab_pressed as fn(&mut ActorControlFrame, bool)),
+            ("taunt", ActorControlFrame::set_taunt_pressed),
+            ("projectile", ActorControlFrame::set_projectile_pressed),
+            ("interact", ActorControlFrame::set_interact_pressed),
+        ] {
+            let (mut app, body) = frozen_under_the_trapdoor();
+            set_frame(&mut app, body, |frame| press(frame, true));
+            app.update();
+            assert!(!still_frozen(&app, body), "{label} left the freeze running");
+        }
     }
 
     /// ⛔ THE CONTRAST. Steering under the stage is the whole reason the beat

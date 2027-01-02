@@ -161,67 +161,9 @@ fn sim_emits_sfx_reset_when_control_frame_requests_reset() {
     );
 }
 
-/// `last_frame` is a per-frame count and `total` a running sum, so the observer
-/// double-counting or resetting out of order shows up as `last_frame > total`.
-///
-/// ⛔ THE FLOOR IS THE HALF THAT MAKES THIS AN ASSERTION. `0 <= 0` is true, so
-/// the comparison alone passed against a counter that had never been written —
-/// which is exactly what an unpinned clock produced, since the fixed schedule
-/// could step zero times for the whole run. The clock is pinned in the fixture
-/// now and the counter must have observed something.
-#[test]
-fn sim_completes_60_ticks_with_counter_intact() {
-    use ambition_platformer2d::characters::brain::BrainActionCounter;
-    let mut app = sandbox_sim_app();
-    for _ in 0..60 {
-        app.update();
-    }
-    let counter = app.world().resource::<BrainActionCounter>();
-    assert!(
-        counter.total > 0,
-        "sixty pinned ticks produced no brain action at all, so the ordering \
-         assertion below would pass on an empty counter"
-    );
-    assert!(
-        counter.last_frame as u64 <= counter.total,
-        "last_frame={} exceeds total={}",
-        counter.last_frame,
-        counter.total,
-    );
-}
-
-/// Verify the BrainPlugin is installed by AmbitionGameSimulationPlugin
-/// — adding the plugin should mean ActorActionMessage +
-/// BrainActionCounter are both registered. Catches a future
-/// app-plugin refactor that accidentally drops the
-/// `app.add_plugins(ambition_platformer2d::characters::brain::BrainPlugin)` call.
-#[test]
-fn sim_includes_brain_plugin_registration() {
-    use ambition_platformer2d::characters::brain::{ActorActionMessage, BrainActionCounter};
-    use bevy::ecs::message::Messages;
-    let app = initialized_sandbox_sim_app();
-    // Both resources should be present.
-    assert!(
-        app.world()
-            .get_resource::<Messages<ActorActionMessage>>()
-            .is_some(),
-        "ActorActionMessage registered via BrainPlugin",
-    );
-    assert!(
-        app.world().get_resource::<BrainActionCounter>().is_some(),
-        "BrainActionCounter registered via BrainPlugin",
-    );
-}
-
 /// Sustained play with the attack pressed on every other tick emits melee
 /// messages, and the seam survives the repetition rather than only the first one.
 ///
-/// IT USED TO READ `BrainActionCounter::total`, WHICH COUNTS EVERY ACTION BY
-/// EVERY ACTOR. Poisoned 2026-09-16 by holding the button un-pressed for the whole
-/// run: it still passed, because ambient brains clear a floor of ten on their own.
-/// The arm was named for attacks and measured the room. So it counts MELEE
-/// messages, and it runs the same twenty ticks with the button down and with it
-/// up — the difference is the assertion, and neither number alone is one.
 #[test]
 fn sim_accumulates_messages_across_repeated_attacks() {
     use ambition_platformer2d::characters::brain::ActorActionMessage;
@@ -306,7 +248,7 @@ fn sim_spawns_player_with_brain_and_action_set() {
 /// there is no longer a second road to be the production half OF.)
 #[test]
 fn sim_emits_action_messages_when_player_attacks() {
-    use ambition_platformer2d::characters::brain::{ActorActionMessage, BrainActionCounter};
+    use ambition_platformer2d::characters::brain::ActorActionMessage;
     let mut app = initialized_sandbox_sim_app();
     // Stamp an attack press into the control frame.
     drive_control_frame(
@@ -317,7 +259,6 @@ fn sim_emits_action_messages_when_player_attacks() {
         },
     );
     app.update();
-    let counter = app.world().resource::<BrainActionCounter>();
     let messages = app.world().resource::<Messages<ActorActionMessage>>();
     let melee_count = messages
         .iter_current_update_messages()
@@ -325,8 +266,7 @@ fn sim_emits_action_messages_when_player_attacks() {
         .count();
     assert!(
         melee_count >= 1,
-        "expected at least one Melee ActorActionMessage; counter.last_frame={}",
-        counter.last_frame,
+        "expected at least one Melee ActorActionMessage",
     );
 }
 

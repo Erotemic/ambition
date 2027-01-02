@@ -438,13 +438,6 @@ impl Brain {
     }
 }
 
-/// Module-local Bevy plugin: registers the universal-brain
-/// message channel + counter resource. Use this in place of the
-/// raw `app.add_message::<ActorActionMessage>() + init_resource`
-/// calls so extraction work (e.g. lifting the brain
-/// module into its own crate) is a single `app.add_plugins(...)`
-/// change at the call site.
-///
 /// The plugin owns resources, not schedule: the per-tick systems
 /// (`tick_controlled_brains`, and the action stream in
 /// `ambition_combat::action_emission`) are scheduled by the runtime
@@ -455,7 +448,6 @@ pub struct BrainPlugin;
 impl bevy::app::Plugin for BrainPlugin {
     fn build(&self, app: &mut bevy::app::App) {
         app.add_message::<ActorActionMessage>();
-        app.init_resource::<BrainActionCounter>();
         // The slot-based controller input model. One entry per participant
         // slot; the body carrying `DrivingParticipant(slot)` reads its frame.
         app.init_resource::<crate::control::SlotControls>();
@@ -588,18 +580,6 @@ pub struct ChargesProjectiles;
 /// participant lets go.
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct AssignedBrain;
-
-/// Resource: per-frame counter of `ActorActionMessage`s observed.
-/// EFFECTS consumers uses this to confirm the resolver is
-/// actually firing during gameplay before wiring real consumers.
-/// HUD / debug tooling can surface it as "brain actions/frame: N".
-#[derive(bevy::ecs::resource::Resource, Default, Clone, Copy, Debug)]
-pub struct BrainActionCounter {
-    /// Total messages observed since last reset (sum across actors).
-    pub total: u64,
-    /// Messages observed this frame.
-    pub last_frame: u32,
-}
 
 /// Bevy system: log each `ActorActionMessage` at debug level using
 /// `tracing::debug!`. Gated by the standard tracing filter — set

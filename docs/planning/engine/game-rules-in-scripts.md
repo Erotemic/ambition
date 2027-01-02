@@ -1,6 +1,6 @@
 # The rules of a game, in data and scripts
 
-**State:** a design that Jon asked for (2026-12-27). None of sections 1 to 6 is built. [Conditions in a script](../../sdk/script-conditions.md) (`asks`) and [tables](../../sdk/script-tables.md) are built.
+**State:** a design that Jon asked for (2026-12-27). Section 1 has working libraries. [Conditions in a script](../../sdk/script-conditions.md) (`asks`) and [tables](../../sdk/script-tables.md) are built.
 What a script can *do* in a phase is in [script ports](script-ports.md).
 
 ## The goal
@@ -55,6 +55,9 @@ that owner: see [consequences that leave a room](../../systems/hosted-multiplaye
 `std::on(#{port: "story_tick", selector: "switch_lab"}, "room")` selects the phase and the usual reads.
 The host gives this entry the installed requests of that phase. The limit is eight requests per call.
 Use an explicit request list to narrow the choice. See `switch_lab.rhai`.
+Use `schema`, `handler` and `result` to declare the state and its handlers.
+Use `ask` to send a request. Use `poll_when_due` to find an object and to check its state again
+if the script missed a notification.
 
 Pass the name and source of each game library to `add_shipped_script`. The loader refuses unknown
 imports. Five scripts share the command helper. The game supplies `show.rhai` for scene beats.
@@ -67,10 +70,9 @@ imports. Five scripts share the command helper. The game supplies `show.rhai` fo
   such a name does not parse.
 - **`this.random(a, b)`**: a stream from the session's seed, the module, the entry, the tick and the call's number. A replay gives the same value. Never `rand`.
 - **A map field:** the kind `map <bound> <kind>` with text keys, written in key order.
-- **`std::ask(object, method, args, "on_answer")`** keeps the ticket and tries again; it is the pattern that `switch_lab` writes by hand.
 
 **Steps.** `this.world`, `this.run`, `this.random` (**M**); the map kind (**S**); then
-`switch_lab` and `kitchen_arena` use them. **Done when** `switch_lab.rhai` has fewer than 60 lines and its tests pass unchanged.
+`switch_lab` and `kitchen_arena` use them.
 
 ## 2. One condition line in more places
 

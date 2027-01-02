@@ -368,27 +368,21 @@ changes, so a stale `.wasm` is refused by name.
 **Test:** example 4 in `game/ambition_app/tests/the_boss_stage_has_scripted_pyro.rs`, which has a conducted boss: the health stops at the floor, the boss starts no move for 1.5 s, then grows. A boss takes a staged launch as any body does: `integrate_sim_bodies` steps
 it, and the kernel spends `take_launch`. Not run: how far a boss in free flight goes back from `[-160, -220]`; tune the numbers of the example. The `limb` ports stay as they are.
 
-### 7. `drive_platform` (R9). Size M
+### 7. `drive_platform`
 
-- New `crates/ambition_platformer2d_world/src/platforms/drive.rs`; the port is in `crates/ambition_world_port/src/mechanisms.rs`; the adapter is in `mechanism_creation.rs`, written like `set_door` there. <!-- cite-ok: not written yet -->
-- `MovingPlatformMotion::Driven { from, to, seconds, elapsed, ease }`. `update` moves by it; `last_delta` then carries riders with no new code. `seconds` is distance over speed; `smooth` is `3t² - 2t³`. Another drive starts from where the platform is. A driven platform does not go back to its
-  authored route; it stands until the room is built again.
-- `find_platform(world, room, name)` gives one platform of the **caller's live room**, by `id` or by an object's `MechanismLift`. `send_lift_from_switch` uses it. The two-stop rule of `send` stays; a lift that a script drives answers `false` to `send`.
-- The replies are on the room root: `PlatformDrives(Vec<(String, ActionReply)>)`, rollback state. `settle_platform_drives`, after `MovingPlatformsAdvanced`, answers `arrived`. `MovingPlatformSet` is saved as RON, so the new variant is in it already.
-- **Traps.** A platform that may stall is cloned, moved, and moved again by a part (`advance_moving_platforms`): keep all of the state in the variant. A mechanism's lift that is retired answers `gone`: do it in `a_retired_lift_leaves_its_room`. A guest predicts the lift; the script runs in its forecast
-  too, so the reply must not decide presentation.
+The caller names a lift in its live room. The platform stores the trip and
+reply in `MovingPlatformMotion::Driven`. A stalled step keeps the reply until
+the platform moves. A new trip starts at the current position. It cancels
+the old trip with `replaced`. A retired lift replies `gone`. The rider uses
+the same platform delta as on an authored route. See `4be51fef28` and
+`scripted_mechanism::a_script_drives_a_rider_to_two_floors_and_back`.
 
-**Test:** `scripted_mechanism.rs`: example 5, up and to the bottom, with a rider; and the same platform id in two live rooms, where only one moves. **Done when** example 5 works as written.
+### 8. `body_path`
 
-### 8. `body_path` (R9). Size M
-
-- New `crates/ambition_abilities/src/body_path.rs`. Component `BodyPath { points, seconds, elapsed, ease, through_walls, leave_velocity, room, reply }`, rollback state. `follow_body_paths` in `BodyPathSet::Carry`, beside `move_pending_transits`, calls `transit_body` each tick, as `run_zone_passages` and Mary-O's pipe do. <!-- cite-ok: not written yet -->
-  The places are resolved once, at the start.
-- It holds its own bits: `ControlHold::ScriptPath = 1 << 9` and `PoseHold::ScriptPath = 1 << 5`. Do not borrow `Transit`: a door would free it. Claim them again on each tick that lacks them, so a restore is whole.
-- It ends, and frees both, when it arrives, when the body dies, leaves play or leaves its room (`interrupted`), or when `through_walls` is false and `shift_frozen_body` moves it less than asked (`blocked`). A body that another `PoseHold` holds is refused with `busy`.
-- A driven body may be taken, as by a pipe: the owner is the room, not the brain. Mary-O's pipe stays native; it works.
-
-**Test:** in `ambition_abilities`, one body through three points: held, then free, with the leave velocity; and one that dies half way. One case under `with_sync_test_rollback_settings`.
+`BodyPath` resolves the points when the trip starts. Its own control and pose
+holds survive rollback. It releases only these holds at the end of the trip.
+See `4be51fef28`, the hold and death cases in `ambition_abilities`, and the
+corner in `scripted_mechanism`.
 
 ### 9. The rest of the names, and the old words. Size M
 

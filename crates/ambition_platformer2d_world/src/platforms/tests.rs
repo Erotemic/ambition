@@ -776,3 +776,25 @@ fn a_platform_that_walks_a_leg_is_on_its_feet_for_that_leg_only() {
         assert!(walked > 60 && rolled > 60, "{walked} {rolled}");
     }
 }
+
+#[test]
+fn a_trip_only_moves_the_lift_in_the_callers_room() {
+    use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
+    use crate::collision::MovingPlatformSet;
+
+    let mut world = bevy_ecs::world::World::new();
+    let first = LiveRoomInstance::ACTIVATION;
+    let start = ae::Vec2::new(50.0, 60.0);
+    let end = ae::Vec2::new(50.0, 30.0);
+    for room in [first, first.next()] {
+        let lift = MovingPlatformState::lift("lift", "Lift", start, ae::Vec2::new(60.0, 8.0), -30.0, 30.0)
+            .sent_by_switch();
+        world.spawn((room, MovingPlatformSet(vec![lift])));
+    }
+    drive::find_platform(&mut world, first.next(), "lift").unwrap().drive_to(end, 30.0, true, None).unwrap();
+    for (room, expected) in [(first, start), (first.next(), end)] {
+        let lift = drive::find_platform(&mut world, room, "lift").unwrap();
+        lift.update(1.0);
+        assert_eq!(lift.pos, expected);
+    }
+}

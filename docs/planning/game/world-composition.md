@@ -86,7 +86,7 @@ dialogue in the map. People that a scene brings in are not counted.
 | [Business](business-dimension.md#next) | 21 | 35 | two fights, 19 chests | No tall place. One track |
 | [Automaton](automaton-dimension.md#open) | 9 | 10 | the PCA, Overflow | No settlement |
 | [Magical](#the-woods-of-magical) | 17 | 25 | 24 enemies, arches | No goal and no woods |
-| [Noodle](noodle-dimension.md#open) | 16 | 10 | the temple, the cook contest | Few villagers |
+| [Noodle](noodle-dimension.md) | 16 | 10 | the temple, the cook contest | |
 | Pirates and Ninjas | 27, with the voyage 30 | 45 | the voyage, raids, three quests | No country inland |
 | [Dinosaur](#the-primeval-trail-the-fifth) | 16 | 7 | 69 enemies, the T-Rex, arches | No town |
 | [Evil](#the-capital-of-evil) | 30 | 27 | Castle Godwin, Springtime | No capital |

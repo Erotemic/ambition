@@ -15,7 +15,9 @@
 
 use ambition_platformer2d::engine_core as ae;
 
-use crate::common::world::{a_session_in, break_the_wall, go, live_room, talk};
+use crate::common::world::{a_session_in, break_the_wall, clear_the_foes, go, go_to, live_room, settle, talk, the_choices};
+use crate::alices_reading_reaches_bob::tap;
+use bevy::prelude::KeyCode;
 use crate::neighbor_prefetch_prepares_rooms::alice as primary_body;
 
 const GARDEN: &str = "magical_gate_garden";
@@ -52,6 +54,39 @@ fn the_dune_road_lies_east_of_the_square() {
     go(&mut app, SQUARE, Some("road_west"));
 }
 
+/// The Low Wood, under the garden and the lily pond
+/// (`generators/magical/woods.py`): down the hatch, round the three rooms, up
+/// beside the pond. The gold star is woken on the way, and it goes home.
+#[test]
+#[ignore = "dev check: change the rooms or people of the Magical dimension"]
+fn the_low_wood_is_walked_round_and_a_star_goes_home() {
+    let mut app = a_session_in(GARDEN);
+    go(&mut app, "magical_low_wood", Some("garden_wood_hatch"));
+    clear_the_foes(&mut app);
+    go_to(&mut app, ae::Vec2::new(270.0, 265.0), "the gold star");
+    tap(&mut app, KeyCode::KeyF);
+    settle(&mut app);
+    the_choices(&mut app);
+    tap(&mut app, KeyCode::Space);
+    for _ in 0..8 {
+        tap(&mut app, KeyCode::Space);
+    }
+    let awake = |app: &bevy::prelude::App| app.world().resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>().data().flag("woods_star_gold");
+    assert!(awake(&app), "the star did not wake");
+    go(&mut app, "magical_under_pond", Some("low_wood_west"));
+    clear_the_foes(&mut app);
+    go(&mut app, "magical_old_oak", Some("under_pond_foot"));
+    clear_the_foes(&mut app);
+    go(&mut app, "magical_low_wood", Some("old_oak_root"));
+    clear_the_foes(&mut app);
+    go(&mut app, HOLLOW, Some("low_wood_east"));
+    go(&mut app, "magical_low_wood", Some("hollow_west"));
+    clear_the_foes(&mut app);
+    go(&mut app, "magical_under_pond", Some("low_wood_west"));
+    clear_the_foes(&mut app);
+    go(&mut app, "magical_lilypad_dell", Some("under_pond_root"));
+}
+
 /// The baker, the lamplighter, and Mary-O's Solid Snake and snake plant, off duty
 /// (`dialogue/sandbox/magical.yarn`).
 #[test]
@@ -60,7 +95,7 @@ fn the_squares_people_talk() {
     let mut app = a_session_in(SQUARE);
     talk(&mut app, "npc_magical_celeste", "What do you bake?");
     talk(&mut app, "npc_magical_lumen", "What do you say to a star?");
-    talk(&mut app, "solid_snake", "Why does everyone jump on you?");
+    talk(&mut app, "solid_snake", "Why the sock?");
     talk(&mut app, "snake_plant", "Do you bite?");
     talk(&mut app, "npc_snakes_on_a_paper_plane", "Who threw you?");
 }

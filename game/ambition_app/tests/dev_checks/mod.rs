@@ -76,6 +76,7 @@ pub(crate) mod the_tar_pits;
 pub(crate) mod the_voyage_rooms;
 
 /// Run when you change the rooms or people of the Wreckers' Reef.
+pub(crate) mod the_check_at_springtime;
 pub(crate) mod the_wreckers_reef;
 
 /// Run when you change the rooms or people of the Zeno Aqueduct.

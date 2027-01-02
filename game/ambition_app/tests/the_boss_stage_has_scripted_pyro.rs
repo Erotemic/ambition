@@ -153,3 +153,68 @@ fn an_agent_leaves_the_band_for_the_fight_as_the_same_body() {
         assert!(encore[who].2 && !encore[who].1.starts_with("band_"), "{who} joined the fight: {:?}", encore[who]);
     }
 }
+
+
+/// Spend more health than the first phase permits. The second phase must
+/// interrupt the move and hold the boss until its recovery ends.
+#[test]
+fn a_scripted_boss_staggers_at_the_health_floor_then_grows() {
+    use ambition_platformer2d::boss_encounter::BossEncounter;
+    use ambition_platformer2d::combat::moveset::MovePlayback;
+    use ambition_platformer2d::characters::actor::BodyCombat;
+
+    const SCRIPT: &str = r#"
+fn declare() { #{ provider: "ambition", key: "ogre",
+    schemas: [ #{ key: "ogre.fight", fields: [ #{ tag: 1, name: "stage", kind: "u32" }, #{ tag: 2, name: "floor", kind: "i32" }, #{ tag: 3, name: "left", kind: "f32" } ] } ],
+    entries: [ #{ key: "conduct", phase: "boss_conduct", trigger: #{ port: "boss_conduct", selector: "ogre" }, writes: ["ogre.fight"], limit: 8,
+        requests: ["boss_vitals", "body_state", "afflict", "launch", "drawn_row", "boss_stage", "camera_shake", "walk_to"] } ] } }
+
+fn conduct() {
+    let b = this.trigger;
+    let s = this.state.fight;
+    if !b.alive { return; }
+    if s.stage == 0 {
+        s.stage = 1; s.floor = b.health / 2;
+        this.requests.push(request("boss_vitals", #{ floor: s.floor, take: b.health }));
+    } else if s.stage == 1 && b.health <= s.floor {
+        s.stage = 2; s.left = 1.5;
+        this.requests.push(request("afflict", #{ on: "self", effect: "stun", seconds: s.left }));
+        this.requests.push(request("launch", #{ who: "self", velocity: [-160.0 * b.side, -220.0], flinchless: true }));
+        this.requests.push(request("camera_shake", #{ amplitude_px: 12.0 }));
+    } else if s.stage == 2 {
+        s.left -= this.dt;
+        this.requests.push(request("boss_stage", #{ flash: max(0.0, s.left - 1.2) }));
+        this.requests.push(request("drawn_row", #{ on: "body", names: ["stagger", "hurt"], looping: false, elapsed: 1.5 - s.left }));
+        if s.left <= 0.0 { s.stage = 3; this.requests.push(request("boss_vitals", #{ floor: 0, take: 0 })); this.requests.push(request("body_state", #{ scale: 1.25 })); }
+    } else if s.stage == 3 && b.target != () {
+        this.requests.push(request("walk_to", #{ x: b.target[0], speed: 150.0 }));
+    }
+    this.state.fight = s;
+}
+"#;
+    let dir = std::env::temp_dir().join(format!("ambition_ogre_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("ogre.rhai");
+    std::fs::write(&file, SCRIPT).unwrap();
+    let (mut sim, boss, _) = stage(None, vec![file.clone()]);
+    sim.world_mut().get_mut::<BossConfig>(boss).unwrap().behavior.id = "ogre".into();
+    sim.step(AgentAction::default());
+    assert_eq!(sim.world().get::<BodyHealth>(boss).unwrap().current(), 7);
+    sim.step(AgentAction::default());
+    assert!(sim.world().get::<BodyCombat>(boss).unwrap().paralysis_timer > 0.0);
+    for tick in 0..89 {
+        sim.step(AgentAction::default());
+        assert!(sim.world().get::<MovePlayback>(boss).is_none(), "move at tick {tick}");
+        let state = sim.world().get::<BossEncounter>(boss).unwrap();
+        assert_eq!(state.health_floor, 7);
+        if tick == 0 {
+            assert!(state.stage.flash > 0.0);
+        }
+    }
+    sim.step_n(AgentAction::default(), 4);
+    let state = sim.world().get::<BossEncounter>(boss).unwrap();
+    assert_eq!(state.health_floor, 0);
+    assert_eq!(state.scale, 1.25);
+    std::fs::remove_file(file).unwrap();
+    std::fs::remove_dir(dir).unwrap();
+}

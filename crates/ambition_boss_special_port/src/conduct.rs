@@ -399,6 +399,11 @@ pub struct BossStage {
     pub card: f32,
 }
 
+ambition_extension_sdk::port_record! {
+    BossStage { lit: f32 = 1.0, flash: f32 = 0.0, card: f32 = 0.0, }
+}
+ambition_extension_sdk::script_port!(BossStagePort);
+
 impl Default for BossStage {
     /// A lit room, no flash, no card.
     fn default() -> Self {

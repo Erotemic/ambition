@@ -187,6 +187,11 @@ dojo. The developer's flag tools can set it. His conference look has no room.
 - **The end of Zorlack's story with the clan** sets `zorlack_clan_story_done`.
   Nothing sets it now, so no player can start his career here.
 
+- **A shipping company**, for a trail of one cargo: an office on Supply Row or the waterside with a clerk, a wall of
+  sailings and a book of receipts. The trail starts in the pirate port, and the private page has its other stops. Each
+  person knows only the part that passed through their hands. It is optional work. Story source (private):
+  `arcs/mallory-investigation.md`. <!-- cite-ok: ambition_story path -->
+
 Ideas, not selected:
 
 - **Capital International Airport**, and the **open-plan floors** with the

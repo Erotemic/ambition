@@ -68,6 +68,7 @@ system docs. Keep a heading that code or a policy cites. Link each page from her
 - [hobford-polish](game/hobford-polish.md) — Hobford: tone, residents and notes.
 - [salt-mine-trip](game/salt-mine-trip.md) — travel with company, and the first dungeon.
 - [leadensaddle](game/leadensaddle.md) — the Frontier: Dry Dock and Halfway Siding.
+- [western-story-places](game/western-story-places.md) — the next places and people of the West.
 - [seamless-railway](game/seamless-railway.md) — the railway and its cars.
 - [administration-dimension](game/administration-dimension.md) — Administration, the capital of the Gate Authority.
 - [art-dimension](game/art-dimension.md) — the Art dimension and its museum.

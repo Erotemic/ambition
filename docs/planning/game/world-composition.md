@@ -172,6 +172,17 @@ ministry. Its second way in, under the ground, is not built: the catacombs could
   pulled.
 - **Tests:** `game/ambition_app/tests/dev_checks/the_ninja_village.rs`.
 
+## The ghost ship
+
+Not built. Story source (private): `worlds/pirate-ninja.md`, "The Bourne Again ghost pirates". <!-- cite-ok: ambition_story path -->
+
+- A ship of sheet ghosts lies off the reef. Board it from the reef or the docks. The decks, the rigging and the hold are a
+  loop. It is not Roo's ship, and its crew is hostile.
+- The crew come back each time: the look is a sheet ghost (`sheet_ghost` has art; the platform fighter has George
+  Booul with a full set of moves). The fight never ends their story.
+- Their god has [a fight of his own](bosses.md#the-god-of-the-shell) at another place on the coast. After it their
+  lines change, and they stay hostile.
+
 ## The primeval trail (the fifth)
 
 ```

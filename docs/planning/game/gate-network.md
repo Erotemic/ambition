@@ -298,6 +298,38 @@ joins places of **one** dimension.
 - New travel inside a dimension uses arches. Add one only where the distance needs
   it.
 
+## Open: the passport and the routes
+
+The story selected how a traveler gets and keeps access. Story source (private): `worlds/gate-network.md`. <!-- cite-ok: ambition_story path -->
+Today each dial needs only an address, and a museum pass is the one credential of a traveler.
+
+- **The passport** is one thing that Scout keeps. It holds the addresses that he has found and the permissions that
+  he has: a destination, a direct route from one gate to one other, and a general public endorsement. An address never
+  goes out of it. Alice and Bob give it to him in Hobford before they leave.
+- **The terminal says which of five states a destination is in** from this gate: direct; by way of Goodhart; permission
+  needed; permission taken back; cannot be reached.
+- **The hub rule.** A gate of the Administration sends a traveler through Goodhart if it has no direct permission. A
+  gate with a local controller calls each address that it knows.
+- **The first transfer is played.** After it, a switch in the options leaves out the walk through Goodhart. The two
+  crossings still happen, with their cost and their sickness.
+- **The public places:** Fantasy, Western, Administration, Math, Science, Business, Dinosaur, and Pirates and Ninjas. Three ways to
+  get them: buy the endorsement in Goodhart, do work for Mallory, or reach the settlement in the West. A change of the
+  story never takes back public access without a real cause in the world, and the player is told.
+- **Carte Blanche** is the device at the top of the chimney in the salt mine (`gateauthorization`). In the game it only
+  opens the barriers of the Hobford outpost. It must let its holder call each known address from each gate of the
+  Administration, with no transfer, and it is not used up. It does not open a gate with a local controller. Keep the climb
+  possible with the starting kit. Nobody has to have asked for it.
+- **A local controller has three settings:** closed, messages only, open. A message call occupies both rings, shows both
+  addresses, and lets talk through and no body. `refuse_calls_while` covers only the first setting.
+- **The record of calls.** A person with access can read the last addresses at a local controller. `GateNetworkState` keeps recent
+  addresses for the dialer's list, and not for each ring.
+- **The main gate of Art** has an address in the story that is not `EASEL`. Add it, and do not list it. The story page of the
+  cartographers has the letters and the glyph variants to check.
+- **Closed countries.** A country can be closed, and opened again. Keep one state for
+  each country, and leave a way back to its content.
+- Each of these has a God Mode switch, as [story mechanics](story-mechanics.md#design-rules-for-every-item) asks. Gate Addresses
+  exists. `start_known: All` stays for development.
+
 ## Not selected
 
 - More knowledge sources: signs and documents that set `gate.known.*`.

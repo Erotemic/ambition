@@ -100,6 +100,16 @@ listed; with `Discovered` a traveller must learn it. Its terminal posts
 Why LEGACY: what a retiring boss leaves. It spells on the inscription with
 each letter used once.
 
+### Open: who meets the player at the gate
+
+The lobby has no person. Story source (private): `worlds/boss.md`, `characters/jeff-hinter.md`. <!-- cite-ok: ambition_story path -->
+
+- A little mountain for Alice and a cave for Bob, near the lobby, and the two of them with a map of the place.
+- A player who comes early by the short route meets Jeff Hinter in their place. His greeting changes, and it never
+  stops, holds or slows the player. To press Interact is free, and his talk does not hold either.
+- **Talk to Jeff%.** A run from a new game to the first Interact with Jeff. The game shows the time and keeps the best one.
+  Only the walk past him does not count. No online list.
+
 ## How the player reaches the Boss
 
 As in GNU-ton's hall, the way to hurt the rider is to climb the giant. Full

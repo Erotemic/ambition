@@ -144,6 +144,14 @@ The capital is safe until a visitor strikes a guard or resists arrest.
 
 ## Open
 
+- **A travel office and a transfer lounge in the port** ([passport](gate-network.md#open-the-passport-and-the-routes)). The
+  office sells the public endorsement and answers about routes. The lounge is where people wait to be well again between two
+  crossings: beds, buckets, dear food, and a board of departures. Most people there feel ill.
+- **A medical store** behind a customs counter, where a case waits for a stamp
+  ([the errand](western-story-places.md#two-scenes-in-the-game-that-the-story-changed)).
+- **Tubes that carry a body.** Jon wants pneumatic tubes that Scout goes through as a ball. `goodhart_records` has tubes
+  as a picture. Make a climb of it: clear stretches, junctions, canisters in the way, and a launch at the end. The office
+  has a terminal at the top. Story source (private): `adventures/bob-job.md`. <!-- cite-ok: ambition_story path -->
 - The Authority's own offices: the Gatekeepers' hall, the Bureau of Addresses, and
   Alice and Bob's desk at the Cartographers' Office.
 - The look of the concept art: bridges of commuters, the monorail, the islands and

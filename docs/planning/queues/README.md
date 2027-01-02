@@ -48,7 +48,7 @@ the last day, another session has it. Take a different item.
 | Part | Writer |
 |---|---|
 | `frontier`, `alien_moon`, `comet`, `art`, `museum`, `authority`, `business`, `dinosaur`, `automaton`, `unfinished`, `science` maps | Agent 1 |
-| `fantasy`, `evil`, `noodle`, `math`, `magical`, `pirates_and_ninjas`, `voyage` maps; cutscenes | Agent 2 |
+| `fantasy`, `evil`, `noodle`, `math`, `magical`, `pirates_and_ninjas`, `voyage`, `boss` maps; cutscenes | Agent 2 |
 | `data/characters`, movesets, boss scripts, combat crates, character art | Agent 3 |
 | Render, assets, audio, weather, map drawing, test suite | Agent 4 |
 | Session, runtime, rollback, navigation, ports and script commands, input, packaging | Agent 5 |

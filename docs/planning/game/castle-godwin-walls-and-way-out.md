@@ -26,3 +26,21 @@ walls. We need to have like an interior for Godwin inside the castle."
 - A ledge keeps its place and width:
   `autoplay_fights_through_castle_godwin_and_reaches_wolfenstein` goes through
   these rooms.
+
+## Open: under the castle, after the fight
+
+Story source (private): `arcs/castle-godwin.md`. <!-- cite-ok: ambition_story path -->
+
+- **A holding room for a prisoner.** The castle has one row of cells (`castle_godwin_cells`), reached from the
+  Complaints Department, and nothing is behind the last hall. Put a second, larger enclosure on the way
+  out: bars, straw, a bench, a board with mathematics on it, and a litter of live puppies. The puppies are characters that walk
+  and sleep, and not a picture. A stack of worksheets is a thing to pick up.
+- **The way out takes company.** The prisoner can walk and does not fight. He, Morinu and the puppies go the
+  way that the player goes. It is not an escort: nobody can be lost on it.
+- **Morinu stays and talks.** Now she opens the drain and goes. After the fight a player can talk to her. Later she is at home with
+  one or two more dogs.
+- **One puppy gets a home** after the castle. The private page says where. It has no name yet.
+- **Home by a call from the other end.** At the forest gate a message-only call comes in, and then a full one from the
+  West. See [the passport and the routes](gate-network.md#open-the-passport-and-the-routes).
+- **Lower Godwin is friendly.** Alice and Bob are there on survey work in this part of the story, with a map to sell. One or two
+  residents have seen who was taken up to the castle.

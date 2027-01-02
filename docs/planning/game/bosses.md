@@ -224,6 +224,21 @@ generic fireball boss.
 **Movement.** It does not teleport, and it does not go through an obstacle. A camera
 never decides where it is.
 
+### Open: the new order of the fight
+
+Jon played the fight and changed its order. Story source (private): `arcs/castle-godwin.md`, "Encounter sequence". <!-- cite-ok: ambition_story path -->
+
+1. **No duel in the throne room.** The ward burns from the rise, and the head grows at once. Give the change and its
+   music time to be seen. Step 1 of the sequence above goes away.
+2. **Morinu comes before the music starts to run.** She tells the player to run, and why: the dog needs exercise.
+3. **She leads the chase.** She goes ahead by grapple, can be seen for most of it, and calls short hints.
+4. **The last hall looks like a dead end.** The dog is tired, so her talisman works now. Then the hall fight and
+   the last stand stay as they are.
+5. **A retry starts at the rise** and not at Wolfenstein. Check this after the change.
+
+Keep the three stages of Wolfenstein, his tells and both pieces of music. His jumps are too erratic: measure
+how often and how far he jumps in each stage, then make them fewer and readable.
+
 ## The Supreme Leader — total control (built 2026-11-21)
 
 The ruler of the Nazi Dimension's regime, from the concept sheet
@@ -539,6 +554,28 @@ rating of the fight.
   Collapse does too. The Gram Reaper does the most damage for each hit.
 - GNU-ton, Tad Large and the bossofthegame have no row: the brain does not climb, and a
   scene starts the other two.
+
+## Papa Bear and the coal
+
+In part. He turns into `npc_coal_bear_elemental`, one size larger, when he fights the player in the salvage yard
+(`west_the_bear_resists`). The story also has a battle at his own coalfield, where he fights on the side of the town. That one is
+not built. He takes in loose coal, and with each heap he is larger, heavier and
+harder to hurt. He can burn, throw hot pieces, and mend with more coal. Show the growth in three sizes at least. Place:
+[the coal town](western-story-places.md#a-coal-town). Story source (private): `arcs/western-power.md`. <!-- cite-ok: ambition_story path -->
+
+## The God of the Shell
+
+Not built, and optional. A large shelled creature that the ghost pirates worship; a giant hermit crab is the liked look.
+The attacks are jokes about Unix shells: Bash (a slam), Fish, C Shell, Secure Shell (a closed guard). The shell breaks at the
+end. The reward is a permanent upgrade with an aura of its own, which a death does not take away. Why he fights and where he lives are
+open; try the coast by [the ghost ship](world-composition.md#the-ghost-ship). Story source (private):
+`adventures/god-of-the-shell.md`. <!-- cite-ok: ambition_story path -->
+
+## A gate to defend
+
+Not built. An opponent fits a part to a ring. If the part is fitted, the gate closes. If the player wins, the gate stays open. The fight needs an objective that both sides can see: the
+part, its progress, and a way to stop it. First place: `eureka_gate_court`. Story source (private):
+`arcs/`, the scene at Science. <!-- cite-ok: ambition_story path -->
 
 ## Open
 

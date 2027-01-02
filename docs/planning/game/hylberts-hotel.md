@@ -215,3 +215,14 @@ walls, crystals, the grille and the arena of the Reaper.
 - **A companion in the lift.** Two players, an idle body and an apple are tested in one cabin
   (`hylberts_hotel_rooms.rs`). A body that `actor.follow` sends after its leader is not.
 - **Unused art:** `math_hotel_lift_shaft`, since the lift is a cabin.
+- **Hylbert away from his desk.** In the story he goes into the spectral wing to help the Reaper find a room, and the
+  player finds him in the treasury after the fight. Then he gives Girdle's number with thanks. Now he is at the desk
+  at all times and offers the number as pay for the fight. Before the story part begins he is at the desk as
+  today. If the Reaper is already beaten, he gives the number at once. The number and the notes of room 25519 keep
+  working for a player who never meets him. Story source (private): `adventures/hylberts-hotel.md`. <!-- cite-ok: ambition_story path -->
+- **Girdle's visitors and his letter.** He has a letter to show, and the Patent Clerk comes to see him as a friend. Scout and a
+  companion fit in the apartment. His talk today has no visitor in it.
+- **The treasury is an empty end room.** Give it something to be: what the wing was for, or where the Reaper's room went.
+- **What the crystals are worth.** Jon: the rank of the Reaper fight can come from one crystal, and it must
+  judge the whole set that holds him. Find where the rank is made first.
+- **A lasting prize for A NEW CAR.** A health upgrade for the first win is the idea. The `healthplate` item exists.

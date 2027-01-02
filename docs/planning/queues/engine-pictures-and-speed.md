@@ -20,6 +20,15 @@ Sizes: S is hours, M is a day, L is more than a day.
 16. **Time the optimized build** (P2, S to M). The result
     decides the [rollback crate](../engine/rollback-composition-and-build-cost.md).
 
+## Pictures for the story
+
+17. **Fireworks over a town** (P2, S to M). The landing on the last boss has a burst of them. Make it an effect that a
+    scene can start and stop, over roofs, with sound, and check its cost at Medium. First use: the festival in row 18
+    of agent 2.
+18. **A mural that is painted over** (P2, M). One wall picture with three states and an authored change between
+    them. First use: the Picture Palace in row 18 of agent 1. See
+    [pictures that change](../engine/weather-on-pictures.md).
+
 ## Requests
 
 None.

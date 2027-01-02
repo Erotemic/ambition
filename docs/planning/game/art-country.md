@@ -93,4 +93,15 @@ places a resident with the marks of the round, `beds` and `evenings` the home.
   `room_themes.json`.
 
 ## Open
+Story source (private): `arcs/art-colonization.md`, `arcs/art-invasion.md`, `worlds/art.md`. <!-- cite-ok: ambition_story path -->
+Lawn Green has no exhibition room or school.
 
+- **An exhibition room in Lawn Green** for two painters, with Rob Boss on one wall and T-71 on the other. T-71's part
+  has a large picture of a storm over a mesa. Each picture of T-71 is a placement of its own, so that it can be
+  absent. The room can also hold an installation.
+- **Frida's school:** one teaching room, and a courtyard where the same lesson can be given outdoors. She has four or five
+  students. The sign, the teachers and the students each have their own `present_when`.
+- **The wall of the Picture Palace** in Crimson: one large mural with small things hidden in it, by Fanny and Basketch. It
+  needs three states of the picture. Use [pictures that change](../engine/weather-on-pictures.md).
+- **Two people who are not in the game:** Oscar Wildebeest, who keeps a room for artists in Ultramarine with talk, music and
+  drawings on the walls, and Rosa Luxemboar, who meets people there. Make it a cafe or a salon with no bar, bottle or glass.

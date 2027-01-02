@@ -230,6 +230,20 @@ The 2D and 2.5D views use the same texture region for each panel.
 
 - **More of the country.** The town is one street. Small network towns and a
   comfort zone fit on the Mind's side.
+- **The Fourth Leaf and its country.** A meeting place for a crowd of regulars on the living side of the Mind, and five places
+  near it where the crowd goes out. Draw it as a club or a cafe, with no alcohol. Story source (private):
+  `arcs/fourth-leaf.md`, "the five outings". <!-- cite-ok: ambition_story path --> Build the places first; each one is a thing to play alone:
+  1. A builder who puts back each block that is knocked off his work. Try the stair of Busy Beaver first.
+  2. A long way round with walls, a fence and a garden that belong to people. A wall that goes leaves a short way, and the
+     save keeps it (`world.erase`).
+  3. A little-used path of fibre with a small place at its end that two or three people love.
+  4. A public sculpture, and a stand where people vote on it. Four choices, one vote each.
+  5. A workshop with a marble machine that counts in binary: three or four bits, 12 to 20 parts, discrete steps and not
+     free physics. It works as a puzzle with no story. A part that is taken out makes the count wrong in a way that a player can
+     find.
+- **A resident with branches.** The owner of the machine is a living neuron with a crown of dendrites. They fire
+  faster, twitch and click when the resident is excited. It is a funny and friendly look first.
+- **Regulars.** Three or more people of the crowd with faces of their own. One of them has stopped going.
 
 Ideas:
 

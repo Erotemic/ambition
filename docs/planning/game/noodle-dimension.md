@@ -66,3 +66,15 @@ A pool of soda is two things in one box:
   acid stings. Each name has "acid" in it, so a hit plays the acid splash
   sound (`hazard_sfx_id`). Smoking Mountain's lava is the same
   `DamageVolume`.
+
+## Open
+
+Story source (private): `characters/ramen-nujan.md`, `worlds/noodle.md`. <!-- cite-ok: ambition_story path -->
+
+- **The taxi.** To drive a taxi is a holy office here. Ramen Nujan has one in the platform fighter (`london_taxicab.py`).
+  Make it the fast travel inside Noodle: a stand in Brothlehem, at the temple stair, at the flats and at the rim. He
+  drives, and the ride is short and can be seen.
+- **Ramen Nujan gives work.** He stands in the narthex and says what the temple is. Give him a home in Brothlehem and
+  two or three errands for the faith, with pilgrims in them.
+- **The pilgrims.** Duckling says that two hundred came through the ring this week. In the story few people can come
+  from outside. Make them people of the country, who come by road.

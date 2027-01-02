@@ -654,7 +654,7 @@ pub(crate) fn grid_menu_republish_view(
             Some(body) => body.inventory(&owned),
             None => ambition_platformer2d::items::Inventory::new(&owned, None),
         };
-        let cells = body_source.cells(system_nav.open_items).with_switches(body_source.items(), settings.as_deref());
+        let cells = body_source.cells(system_nav.open_items).with_switches(body_source.items(), settings.as_deref()).with_dyes(body.as_ref().map(|body| body_source.dyed(body.participant)).unwrap_or_default());
 
         // The selected tab uses the same System model as navigation and the Cube.
         let active_page = active_page(&pages);

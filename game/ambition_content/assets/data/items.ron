@@ -875,6 +875,7 @@
         held_item_id: None,
         looks: {"player_robot_v3": "player_robot_v3_bow"},
         icon: Some("sprites/full/props/inventory_costume_bow.png"),
+        dyed_icon: Some("sprites/full/props/inventory_costume_bow_{dye}.png"),
     ),
     (
         id: "scoutbowtie",
@@ -886,6 +887,7 @@
         held_item_id: None,
         looks: {"player_robot_v3": "player_robot_v3_bow_tie"},
         icon: Some("sprites/full/props/inventory_costume_bow_tie.png"),
+        dyed_icon: Some("sprites/full/props/inventory_costume_bow_tie_{dye}.png"),
     ),
     (
         id: "piratecostume",

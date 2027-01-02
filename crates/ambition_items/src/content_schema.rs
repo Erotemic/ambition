@@ -233,6 +233,10 @@ fn declare(facet: &FacetSource<'_>, rows: &[ItemMeta], out: &mut FacetOutcome) {
         if let Some(dye) = &row.dye {
             out.refer(ambition_content_pack::UnresolvedContentRef::<DyeRef>::new(dye.as_str()).pending(id.clone(), "dye"));
         }
+        if row.dyed_icon.as_deref().is_some_and(|icon| row.dye.is_none() || !icon.contains("{dye}")) {
+            out.report(facet.diagnostic(DiagnosticCode::MalformedProviderBinding,
+                format!("Item {item_id}: `dyed_icon` needs a `dye`, and `{{dye}}` in its path.")));
+        }
         if row.dye.is_some() != !row.dyed_parts.is_empty() || (!is_costume && row.dye.is_some())
             || row.dyed_parts.iter().any(|name| name.trim().is_empty())
         {

@@ -57,6 +57,16 @@ impl ParticipantCostumes {
         Some(self.colors.get(&seat).and_then(|colors| colors.get(&item.id)).map_or(default, String::as_str))
     }
 
+    /// The picture of each costume of `items` that has one for its dye, as
+    /// `seat` has dyed it.
+    pub fn dyed_icons(&self, seat: PlayerSlot, items: &ambition_items::ItemCatalog) -> Vec<(Item, String)> {
+        let icon = |item| {
+            let meta = items.meta(item)?;
+            Some((item, meta.dyed_icon.as_deref()?.replace("{dye}", self.color(seat, meta)?)))
+        };
+        items.items().filter_map(icon).collect()
+    }
+
     /// Entity-free value projection.
     pub fn checksum(&self) -> u64 {
         use ambition_platformer2d_core::snapshot::{checksum_bytes, put_u64};

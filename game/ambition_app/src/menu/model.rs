@@ -222,6 +222,8 @@ pub struct ItemCells {
     pub open: Option<usize>,
     /// The items with a switch that is on now ([`Self::with_switches`]).
     pub on: Vec<Item>,
+    /// The costumes whose picture is that of their dye.
+    pub dyed: Vec<(Item, String)>,
 }
 
 /// A box of the equipment page that opens into a page of its own.
@@ -252,6 +254,17 @@ impl ItemCells {
     pub fn with_switches(mut self, items: &ItemCatalog, settings: Option<&UserSettings>) -> Self {
         self.on = items.items().filter(|item| items.toggle_state(*item, settings) == Some(ToggleState::On)).collect();
         self
+    }
+
+    /// These cells with the pictures of the dyed costumes.
+    pub fn with_dyes(mut self, dyed: Vec<(Item, String)>) -> Self {
+        self.dyed = dyed;
+        self
+    }
+
+    /// The picture of `item`, in its dye.
+    fn icon<'a>(&'a self, items: &'a ItemCatalog, item: Item) -> Option<&'a str> {
+        self.dyed.iter().find(|(dyed, _)| *dyed == item).map(|(_, icon)| icon.as_str()).or_else(|| items.icon(item))
     }
 
     /// These cells with the group `open` opened, or the top page for `None`
@@ -307,6 +320,7 @@ impl ItemCells {
                     .collect(),
                 open: None,
                 on: Vec::new(),
+                dyed: Vec::new(),
             },
             None => Self {
                 columns: DEFAULT_COLUMNS,
@@ -314,6 +328,7 @@ impl ItemCells {
                 groups: Vec::new(),
                 open: None,
                 on: Vec::new(),
+                dyed: Vec::new(),
             },
         }
     }
@@ -791,7 +806,7 @@ pub fn items_spec(
                 // picture; what is on is read inside it.
                 let many = box_.items.iter().any(|item| standing_state(owned, items, &cells.on, *item).is_some());
                 node = node.detail(if many || names.is_empty() { box_.title.clone() } else { names.join(", ") });
-                if let Some(icon) = chosen.filter(|_| !many).and_then(|item| items.icon(item)).or(box_.icon.as_deref()) {
+                if let Some(icon) = chosen.filter(|_| !many).and_then(|item| cells.icon(items, item)).or(box_.icon.as_deref()) {
                     node = node.icon(icon);
                 }
                 return node.action(MenuPageAction::OpenItemGroup(index, group));
@@ -830,7 +845,7 @@ pub fn items_spec(
             // returns `None` for items with no authored art, which keeps the text
             // label (the lib falls back to text when `icon` is `None`). The item's
             // name still shows in the detail panel either way.
-            if let Some(icon) = items.icon(item) {
+            if let Some(icon) = cells.icon(items, item) {
                 node = node.icon(icon);
             }
             // A stack shows how many the bag holds (a stock of bombs, the

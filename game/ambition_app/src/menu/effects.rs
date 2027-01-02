@@ -191,6 +191,11 @@ impl MenuBodySource<'_, '_> {
     pub(crate) fn cells(&self, open: Option<usize>) -> crate::menu::model::ItemCells {
         crate::menu::model::ItemCells::of(self.items(), self.grid.as_deref().map(|grid| &grid.0)).opened(open)
     }
+
+    /// The pictures of the costumes that `participant` can dye, in their dyes.
+    pub(crate) fn dyed(&self, participant: PlayerSlot) -> Vec<(Item, String)> {
+        self.costumes.as_deref().map(|costumes| costumes.dyed_icons(participant, self.items())).unwrap_or_default()
+    }
 }
 
 /// Where a menu asks the simulation to use a consumable, to equip an item or

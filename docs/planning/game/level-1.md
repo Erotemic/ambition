@@ -199,8 +199,5 @@ Each one can be changed. None of them is canon.
 
 - **The release start.** `start_profiles.ron` has `default: "development"`. A release must
   begin with `story`, because the sandbox hub is a Development place.
-- **The dyed bow in the menu.** The body takes the colour of the dye press. The icon and
-  the portrait stay rose. Publish a white ribbon picture for each, and draw it over the
-  first one with the colour. See [costumes](../../systems/costumes.md#dyes).
 - **One text conflict.** `gate_network.ron` says that the valley joined the network last
   year. [Hobford](hobford-polish.md) says about six years ago. Jon or the story decides.

@@ -512,6 +512,34 @@ the door is cover.
 The final game wants a track of its own: a loop that degenerates. It is
 `mode_collapse_boss`, in all four phases.
 
+## The fights against the fighter brain (2027-01-01)
+
+`fight_discovery --policy fighters`, levels 2, 5 and 9, two seeds for each, 120 s at most.
+The player has 60 health. This measures a player who only strikes and dodges. It is not a
+rating of the fight.
+
+| Boss | Won | Hits taken (median of a level) | Time to win |
+|---|---|---|---|
+| Clockwork Warden | 6 of 6 | 5 to 6 | 20 to 23 s |
+| Overflow | 6 of 6 | 6 to 11 | 35 to 50 s |
+| Mode Collapse | 6 of 6 | 6 to 9 | 45 to 58 s |
+| Marshal Gallus | 6 of 6 | 13 to 19 | 60 to 70 s |
+| Barrow King | 5 of 6 | 4 to 5 | 28 to 34 s |
+| T-rex | 5 of 6 | 19 to 28 | 71 to 106 s |
+| Flying Spaghetti Monster | 5 of 6 | 28 to 48 | 96 to 118 s |
+| Mother Lode | 2 of 6 | 5 to 16 | 43 s |
+| Mockingbird | 0 of 6 | 21 to 24 | |
+| Wolfenstein | 0 of 6 | 36 to 38 | |
+| Gram Reaper | 0 of 6, six defeats | 8 to 9 | |
+| Great Puppy Slug | 0 of 6 | 1 to 5 | |
+
+- The slug stops at 13 health until it eats. The brain does not feed it, so the fight does
+  not end. That is the rule of the fight, and not a fault.
+- The Warden is the easiest fight here, and it gets quieter in its second phase. Mode
+  Collapse does too. The Gram Reaper does the most damage for each hit.
+- GNU-ton, Tad Large and the bossofthegame have no row: the brain does not climb, and a
+  scene starts the other two.
+
 ## Open
 
 - **Hall copies that pay the story reward (P3).** `practice` is false for

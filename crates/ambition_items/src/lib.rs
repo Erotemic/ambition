@@ -179,6 +179,10 @@ pub struct ItemMeta {
     /// The exact rig tracks that take the dye.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub dyed_parts: Vec<String>,
+    /// The picture of this costume in each dye. `{dye}` stands for the id of
+    /// the dye. Without it, every colour has the picture [`Self::icon`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dyed_icon: Option<String>,
 }
 
 /// The [`ItemMeta::stack`] of a row that does not author one.

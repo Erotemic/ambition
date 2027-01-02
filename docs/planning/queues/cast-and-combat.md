@@ -1,6 +1,6 @@
 # Agent 3: cast and combat
 
-**In hand:** item 8, fight reports with the fighter brain in the player's seat (no map file).
+**In hand:** item 12, reaction poses of the hand-made characters (no map file).
 
 **Result:** each character on a route can fight, sit, walk and sound like
 itself, and a player can read each blow.
@@ -14,20 +14,8 @@ combat crates, and character art in the sprite renderer.
 Sizes: S is hours, M is a day, L is more than a day. Time a render before and after
 each art change: about 1 minute for a target, 3 at most.
 
-## Characters on the routes
-
-8. **Fight reports with a real player** (P2, M). Put the fighter brain in the
-   player's seat of `fight_discovery`, and run the story bosses.
-
 ## Bodies and art
 
-9. **Walks and runs that fit the ground** (P2, M; Jon 2026-12-29). Garrett, Alice and
-   the mine party are next. See
-   [feet](../engine/feet-that-fit-the-ground.md).
-10. **Seats for Bob, Fia and Oiler, and skirts that fold** (P2, M; Jon 2026-12-27). See
-    [seats](../../systems/npc-lives.md).
-11. **The dyed bow in the icon and the portrait** (P2, M; Jon 2026-12-29). See
-    [bow tie](../../systems/costumes.md).
 12. **Reaction poses of the hand-made characters** (P2, L). Run
     `scripts/measure/campaign_sheet_gaps.py` first. Do one rig at a time.
 13. **Share pictures between the toon people, then delete the old chargen code** (P2,

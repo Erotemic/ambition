@@ -1,7 +1,7 @@
 # Feet that fit the ground
 
 **State:** the clock, the measured strides, the cadence limits, the stroll and the slopes
-are built. The runs of some story rigs are open.
+are built. The story rigs have runs that cover the ground.
 
 Jon, 2026-12-29:
 
@@ -24,16 +24,17 @@ Jon, 2026-12-29:
   collision box.
 - A dog that trots keeps the part of the stride with no paw on the ground.
 
-## Open: runs that cover the ground
+## Runs that cover the ground
 
 At the cadence limit, a body 80 px high at 210 px/s needs a run of 124 px in a cycle, 1.55
 of its height. Below that the feet slide.
 
-- Done: Bob, Fia, both Oiler rigs, Jem, Dill, the goblins, the robot dogs and the generated
-  townsfolk. Bob, Geppetto and Fia also have a sprint for a guide.
-- Left: measure the other story rigs, such as Garrett, Alice and the rest of the mine party.
-- Where a run is below 1.4 of the height, give the rig a longer stride: a part of 0.2 of
-  the cycle with both feet off the ground, and not only wider legs. See
-  `PlayerMotion.pose` and `_cast/stride.py`.
-- A character with a walk and no run needs a run row if it goes faster than 1.15 times its
-  walk limit.
+- A figure of the shared cast kit (`_cast/target.py`) sets `ground_steps=True`. Then
+  `_cast/stride.py` gives the footfalls and the published travel from one table.
+- A person of `_person_rig` uses `bound` for a run that leaves the ground, and states its
+  travel in `Person.travel`.
+- A goblin or a generated townsperson has its table in its own rig.
+- Where a run is below 1.4 of the height, make the time in the air longer, and not only the
+  legs wider. A short body can have a `sprint` row in place of that.
+- Earl and the cast with a walk and no run stay as they are. They do not hurry. If one of
+  them gets a road, give it a run.

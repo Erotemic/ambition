@@ -204,65 +204,6 @@ fn the_tiles_of_every_pipe_reach_under_each_other() {
     assert!(pipes >= 4 && joints >= 4, "premise: the levels author pipes of several tiles ({pipes} pipes, {joints} joints)");
 }
 
-/// ONE instrument, `#[ignore]`d so it never runs in the suite — what the
-/// authored file actually contains, when a claim about it needs settling.
-///
-/// it earned its keep twice on the day it was written. The vault pipe hangs by a clearance
-/// derived from Mary-O's TALL SPRITE, which the Python generator cannot call into; I guessed
-/// 48, it is 67.2, and 24 cells of pipe hung too low until this printed it.
-///
-///     cargo test -p ambition_demo_mary_o what_the_file_authors -- --ignored --nocapture
-#[test]
-#[ignore]
-fn print_what_the_file_authors() {
-    let sprite_content = ambition_platformer2d::character::shared_sprites();
-    let room = ldtk_room();
-    println!("world size {:?}", room.world.size);
-    println!(
-        "tall_body_size = {:?}  (the generator mirrors this by hand)",
-        crate::powerups::tall_body_size(&sprite_content)
-    );
-
-    let mut named: Vec<String> = room
-        .world
-        .blocks
-        .iter()
-        .map(|b| format!("{} [{:?}]", b.name, b.id.source))
-        .collect();
-    named.sort();
-    named.dedup();
-    println!("{} blocks:", room.world.blocks.len());
-    for n in &named {
-        println!("  {n}");
-    }
-
-    let mut runs: Vec<(i32, i32, i32, i32)> = room
-        .world
-        .blocks
-        .iter()
-        .filter(|b| b.name == "ldtk solid")
-        .map(|b| {
-            (
-                b.aabb.min.y as i32,
-                b.aabb.max.y as i32,
-                b.aabb.min.x as i32,
-                b.aabb.max.x as i32,
-            )
-        })
-        .collect();
-    runs.sort();
-    println!("{} merged terrain rects:", runs.len());
-    for r in &runs {
-        println!("  y {}..{}  x {}..{}", r.0, r.1, r.2, r.3);
-    }
-
-    use ambition_platformer2d::observation::AabbExt;
-    println!("{} placements:", room.placements.len());
-    for p in room.placements.iter().take(4) {
-        println!("  {:?} center={:?}", p.id, p.aabb.center());
-    }
-}
-
 /// Two vocabulary values can coexist in one process and produce different
 /// conversion answers without mutating one another. Constructing Mary-O's
 /// vocabulary must not change the engine-only vocabulary's refusal.

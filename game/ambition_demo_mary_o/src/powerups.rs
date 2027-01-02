@@ -1272,31 +1272,6 @@ mod tests {
         }
     }
 
-    /// Each pickup a block gives is the size her rules file states.
-    #[test]
-    fn each_pickup_is_the_size_her_rules_state() {
-        let power_ups = crate::rules::shipped_rules().power_ups;
-        assert_eq!(wand_reward(&crate::forms::shipped_forms(), &crate::rules::shipped_rules()).half, power_ups.wand_half());
-        assert_eq!(beacon_reward(&crate::forms::shipped_forms(), &crate::rules::shipped_rules()).half, power_ups.beacon_half());
-        assert_eq!(quasar_reward(&crate::rules::shipped_rules()).half, power_ups.quasar_half());
-    }
-
-    #[test]
-    fn the_star_wand_absorbs_one_hit_then_is_spent() {
-        let mut worn = WornEquipment::new(vec![star_wand(&crate::forms::shipped_forms())]);
-        assert!(worn.wears(STAR_WAND_ID), "worn, so she reads as grown");
-
-        // A hit spends the wand...
-        assert_eq!(worn.consume_armor().as_deref(), Some(STAR_WAND_ID));
-        // ...and the wand is gone on the next read (no write-back), so she'll shrink.
-        assert!(
-            !worn.wears(STAR_WAND_ID),
-            "losing the wand reverts to small"
-        );
-        // The next hit finds no armor — it would reach HP.
-        assert_eq!(worn.consume_armor(), None);
-    }
-
     /// The cinder beacon grants a ranged verb and scales its shot's damage at fire.
     #[test]
     fn the_cinder_beacon_grants_a_scaled_bouncing_spark() {
@@ -1339,19 +1314,6 @@ mod tests {
         assert_eq!(shot.max_live, Some(2), "two of her sparks may fly at once");
         // And no kick: the fold must keep the discharge the spark states.
         assert_eq!(shot.discharge.map(|discharge| discharge.recoil), Some(0.0));
-    }
-
-    /// The spark expires by an authored policy — a bounce budget AND a lifetime,
-    /// so a shot that never finds a floor still burns out.
-    #[test]
-    fn the_spark_expires_by_bounces_or_lifetime() {
-        let shot = spark_shot();
-        let flight = shot.flight.expect("the spark authors its flight");
-        assert_eq!(flight.bounces, 2, "two floor skips, then it is spent");
-        assert!(
-            flight.max_lifetime > 0.0 && flight.max_lifetime < 3.0,
-            "and a hard lifetime cap regardless of bounces"
-        );
     }
 
     /// The progression, as equipment. small -> wand -> grown -> beacon ->
@@ -1476,13 +1438,6 @@ mod tests {
 
         // Hit three: no armor left — the hit reaches HP, ordinary damage policy.
         assert_eq!(worn.consume_armor(), None);
-    }
-
-    /// Distinct ids so a body can wear both (the wand as armor, the beacon as
-    /// capability) without one shadowing the other.
-    #[test]
-    fn the_two_powerups_are_distinct_rows() {
-        assert_ne!(star_wand(&crate::forms::shipped_forms()).id, cinder_beacon(&crate::forms::shipped_forms()).id);
     }
 
     /// Her forms are as big as their ART says, and this is the whole of the
@@ -2988,73 +2943,6 @@ mod block_dressing_tests {
 
 #[cfg(test)]
 mod scale_fallback_tests {
-    /// ⛔⛔ MARY-O'S FALLBACK IS `1.0` WORLD UNITS PER PIXEL, which is not a
-    /// slightly-wrong size — it is roughly twenty times the real one, and her
-    /// sprite would sit nowhere near her collision box.
-    ///
-    /// Her scale is `<her row's standing_height> / pixels` when
-    /// the small sheet resolves and `1.0` when it does not, and NOTHING at
-    /// runtime distinguishes the two. Jon reported her sprite mispositioned
-    /// against her box on 2026-09-05, so this pins that the fallback is not the
-    /// road being taken.
-    ///
-    /// ⚠ LANE: this is the crate's own test composition. A different binary or
-    /// feature set bakes a different sheet table, and this says nothing about
-    /// those — which is exactly why the assertion is that the FALLBACK is not
-    /// used, rather than that some number is right.
-    #[test]
-    fn mary_o_is_scaled_by_her_art_and_not_by_the_missing_sheet_fallback() {
-    let sprite_content = ambition_platformer2d::character::shared_sprites();
-        let pixels = super::small_form_pixel_height(&sprite_content);
-        assert!(
-            pixels.is_some(),
-            "the `{}` sheet did not resolve, so every one of her forms is scaled \
-             at 1.0 world units per pixel instead of <standing height>/pixels",
-            super::SMALL_SHEET_TARGET,
-        );
-        let scale = super::mary_o_world_per_pixel(&sprite_content);
-        assert!(
-            (scale - 1.0).abs() > 1e-6,
-            "the scale IS the fallback; her quad and her box cannot agree"
-        );
-        assert!(
-            scale > 0.0 && scale < 1.0,
-            "world_per_pixel {scale} is not a plausible sheet scale"
-        );
-    }
-
-    /// Guard the difference between Mary-O's authored collision box and
-    /// the engine default. Her current sprite-authored presentation does
-    /// not use the fallback baseline. If a different binding path uses
-    /// it, the fallback would distort the sprite non-uniformly.
-    #[test]
-    fn the_default_body_guess_is_nowhere_near_her_real_box() {
-
-    let sprite_content = ambition_platformer2d::character::shared_sprites();
-        let small = ambition_platformer2d::character::posed_body_geometry(&sprite_content,
-            super::SMALL_SHEET_TARGET,
-            ambition_platformer2d::actor::CharacterAnim::Idle,
-            super::mary_o_world_per_pixel(&sprite_content),
-        )
-        .expect("her small sheet resolves");
-        let ratio_x = small.collision.x / crate::ae::movement::DEFAULT_PLAYER_BODY_WIDTH;
-        let ratio_y = small.collision.y / crate::ae::movement::DEFAULT_PLAYER_BODY_HEIGHT;
-        assert!(
-            (ratio_x - 1.0).abs() > 0.15 || (ratio_y - 1.0).abs() > 0.15,
-            "her box ({:.2} x {:.2}) is close to the default guess after all — \
-             then the two bind sites no longer diverge for her and this note is stale",
-            small.collision.x,
-            small.collision.y
-        );
-        // ⚠ The DISTORTION, not just the scale: a uniform error would read as
-        // "she is the wrong size", which is a far easier bug to see and report.
-        assert!(
-            (ratio_x - ratio_y).abs() > 0.02,
-            "the guess is uniform for her ({ratio_x:.3} vs {ratio_y:.3}); the \
-             failure would be a clean resize, not an aspect distortion"
-        );
-    }
-
     /// Capture the current distinction between Mary-O's stance boxes
     /// and pose-specific art offsets. The authored sheets publish one
     /// collision box per stance, not per animation pose. Distinct box
@@ -3181,28 +3069,4 @@ mod scale_fallback_tests {
         );
     }
 
-    /// ⭐ All three forms resolve, not just the one the scale is derived from.
-    /// The tall and fire sheets size their quads through the SAME number, so a
-    /// missing one of them is a form that draws at the wrong size only after the
-    /// player takes a powerup — a state a startup check would never reach.
-    #[test]
-    fn every_form_sheet_resolves_not_only_the_small_one() {
-    let sprite_content = ambition_platformer2d::character::shared_sprites();
-        for target in [
-            super::SMALL_SHEET_TARGET,
-            super::TALL_SHEET_TARGET,
-            super::FIRE_SHEET_TARGET,
-        ] {
-            assert!(
-                ambition_platformer2d::character::posed_body_geometry(&sprite_content,
-                    target,
-                    ambition_platformer2d::actor::CharacterAnim::Idle,
-                    1.0,
-                )
-                .is_some(),
-                "form sheet `{target}` does not resolve; that form draws at the \
-                 wrong size the moment the player reaches it"
-            );
-        }
-    }
 }

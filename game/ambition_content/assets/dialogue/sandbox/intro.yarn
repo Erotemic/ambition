@@ -548,6 +548,9 @@ title: alice_workshop__charge
     <<endif>>
     <<command "world.set_flag" "intro_recharge_ready" true>>
     <<checkpoint>>
+<<else>>
+    <<present_speaker "npc_alice">>
+    Alice: We'll be at this map all afternoon, if you'd like the company.
 <<endif>>
 -> What are you two talking about?
     <<jump alice_workshop__company>>

@@ -1,14 +1,14 @@
 //! Open a portal recovery pair at the places selected on the casting beat.
 //! The body falls toward the entrance while the pair opens.
 
+use ambition_combat_port::BodyPort;
 use ambition_combat_port::{
-    AimedStickPort, MoveEffect, MoveEffectPort, HoldStatus, HoldStatusPort, SetVelocity, SetVelocityPort, StatusTickPort,
+    MoveEffect, MoveEffectPort, HoldStatus, HoldStatusPort, SetVelocity, SetVelocityPort, StatusTickPort,
 };
 use ambition_extension_sdk::{native_module, 
     phases::TECHNIQUE_EXECUTION, record, EntryDescriptor, Fault, Invocation,
     Limits, ModuleDescriptor, Port, SchemaKey, TriggerBinding,
 };
-use ambition_combat_port::special::PlayingMovePort;
 use ambition_portal_port::{
     HeldPairOutcome, HeldPortalPair, HeldPortalPairPort, HeldPortalPairsPort, PortalEnd,
     RecoverySpace, RecoverySpacePort,
@@ -73,10 +73,10 @@ pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
         schemas: vec![Pair::schema()],
         entries: vec![
-            entry(PORTAL_PAIR, MoveEffectPort::KEY, PORTAL_PAIR, vec![AimedStickPort::KEY, RecoverySpacePort::KEY], Vec::new(), open),
+            entry(PORTAL_PAIR, MoveEffectPort::KEY, PORTAL_PAIR, vec![BodyPort::KEY, RecoverySpacePort::KEY], Vec::new(), open),
             // After an opening of the same tick, so a fighter who opens a
             // second pair holds the new one and lets the old one go.
-            entry(HOLD, StatusTickPort::KEY, OPEN, vec![PlayingMovePort::KEY, HeldPortalPairsPort::KEY], vec![open_path.into()], hold),
+            entry(HOLD, StatusTickPort::KEY, OPEN, vec![BodyPort::KEY, HeldPortalPairsPort::KEY], vec![open_path.into()], hold),
         ],
         ..module
     }
@@ -249,7 +249,7 @@ fn match_look(seat: u32, slot: u32, authored: u32) -> u32 {
 
 fn open(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let special = inv.trigger::<MoveEffectPort>()?.clone();
-    let aim_x = inv.observe::<AimedStickPort>()?.stick.map_or(0.0, |[x, _]| x);
+    let aim_x = inv.observe::<BodyPort>()?.as_ref().and_then(|b|b.r#move.as_ref()?.aim).map_or(0.0, |[x, _]| x);
     let mut pair = pair_of(&special, aim_x, &Pair::load(inv)?, inv.tick().expect("a simulation entry"))?;
     let space = inv.observe::<RecoverySpacePort>().ok();
     if let Some(seat) = space.and_then(|space| space.match_seat) {
@@ -284,7 +284,7 @@ fn hold(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     if outcome == Some(HeldPairOutcome::Open) {
         pair.cast = None;
     }
-    let replaced = pair.cast.is_some() && *inv.observe::<PlayingMovePort>()? != pair.cast;
+    let replaced = pair.cast.is_some() && inv.observe::<BodyPort>()?.as_ref().and_then(|b| b.r#move.as_ref().map(|m|m.occurrence)) != pair.cast;
     let abandoned = replaced || matches!(outcome, Some(HeldPairOutcome::ClosedOnUse | HeldPairOutcome::Fizzled
         | HeldPairOutcome::RefusedInvalid | HeldPairOutcome::RefusedNoRoom));
     if let Some(left) = age(&pair, inv.tick().expect("a simulation entry"), inv.dt()).filter(|_| !abandoned) {

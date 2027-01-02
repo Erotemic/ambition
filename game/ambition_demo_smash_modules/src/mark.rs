@@ -17,8 +17,9 @@
 //! out of play it is retired with no blast, so it cannot go off through the
 //! death interlude or on the next stock.
 
+use ambition_combat_port::BodyPort;
 use ambition_combat_port::{
-    Blast, BlastPort, HoldStatus, HoldStatusPort, InPlayPort, StatusClock, StatusClockPort, StatusTickPort, Struck,
+    Blast, BlastPort, HoldStatus, HoldStatusPort, StatusClock, StatusClockPort, StatusTickPort, Struck,
     StruckPort,
 };
 use ambition_extension_sdk::{native_module, 
@@ -58,7 +59,7 @@ pub fn module() -> ModuleDescriptor {
         schemas: vec![Mark::schema()],
         entries: vec![
             EntryDescriptor {
-                reads: vec![InPlayPort::KEY],
+                reads: vec![BodyPort::KEY],
                 writes: vec![Mark::KEY],
                 requests: vec![BlastPort::KEY, HoldStatusPort::KEY, StatusClockPort::KEY],
                 limits: Limits { max_requests: 2 },
@@ -144,7 +145,7 @@ fn mark(inv: &mut Invocation<'_>) -> Result<(), Fault> {
 fn tick(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let at = inv.trigger::<StatusTickPort>()?.position;
     let mark = Mark::load(inv)?;
-    let in_play = *inv.observe::<InPlayPort>()?;
+    let in_play = inv.observe::<BodyPort>()?.as_ref().is_some_and(|body|body.in_play);
     match advance(&mark, in_play, inv.dt(), at) {
         (Some(left), _) => {
             let remaining = if left.fuse_total_s > 0.0 { left.fuse_s / left.fuse_total_s } else { 0.0 };

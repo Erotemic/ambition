@@ -6,7 +6,7 @@
 //! history of the same entry, slot and generation until the entry stops
 //! the request. A strike without a slot has its own lifetime.
 
-pub mod attachments;
+pub mod body_now;
 pub mod body_path;
 mod attack_mark;
 pub mod blast;
@@ -49,7 +49,7 @@ pub use reaction::{AnswerParry, AnswerParryPort, Parried, ParriedPort, Struck, S
 pub use targets::{Foe, Foes, FoesPort};
 pub use technique::{TechniqueUse, TechniqueUsePort};
 pub use status::{
-    HoldStatus, HoldStatusPort, InPlayPort, StatusClock, StatusClockPort, StatusTick, StatusTickPort, TimeScale,
+    HoldStatus, HoldStatusPort, StatusClock, StatusClockPort, StatusTick, StatusTickPort, TimeScale,
     TimeScalePort,
 };
 pub use module_entity::{
@@ -58,7 +58,7 @@ pub use module_entity::{
     MoveModuleEntityPort, OwnedEntities, OwnedEntitiesPort, OwnedEntity, PullBodies, PullBodiesPort, SpawnModuleEntityPort,
     SpawnModuleItemPort, SpawnerBody, SpawnerBodyPort, SpawnerFoes, SpawnerFoesPort, MarkedFoe, ToucherCreditsPort,
 };
-pub use attachments::{BodyAttachment, BodyAttachments, BodyAttachmentsPort};
+pub use body_now::{BodyNow, BodyPoint, BodyPort, PlayingMove};
 pub use ambition_world_port::geometry as world_geometry;
 pub use contact::{
     BodyContact, BodyContactPort, BodyDefeat, BodyDefeatPort, ContactBody, ContactBounce, ContactBouncePort, ContactCue,
@@ -66,10 +66,10 @@ pub use contact::{
     ControlHoldPort, KineticHazard, KineticHazardPort, PosePin, PosePinPort, WorldContact,
 };
 pub use hold::{BodyHold, BodyHoldPort};
-pub use ledge::{BodyLine, BodyLinePort, LedgeAhead, LedgeAheadPort, LedgeSight, OnGroundPort, LEDGE_SEARCH_REACH};
+pub use ledge::{BodyLine, BodyLinePort, LedgeAhead, LedgeAheadPort, LedgeSight, LEDGE_SEARCH_REACH};
 pub use special::{
     HELD_SHARE,
-    AimedStick, AimedStickPort, ChangeForm, ChangeFormPort, MoveEffect, MoveEffectPort, Mend, MendPort, Recoil, RecoilPort, SeizeStruck, SeizeStruckPort, ParryWindow,
+    ChangeForm, ChangeFormPort, MoveEffect, MoveEffectPort, Mend, MendPort, Recoil, RecoilPort, SeizeStruck, SeizeStruckPort, ParryWindow,
     ParryWindowPort, RefillResource, RefillResourcePort, SleepArea, SleepAreaPort, SpecialParam,
 };
 pub use intent::{Intent, INTENT_DOMAIN, IntentPort, Verb};
@@ -85,8 +85,8 @@ pub use motion::{
     SetVelocityPort, Transit, TransitPort,
 };
 pub use ride::{
-    BodyPresses, BodyPressesPort, BodyRoom, BodyRoomPort, Dismiss, DismissPort, Dismount, DismountPort, DismountWhy,
-    HoldCourse, HoldCoursePort, Ride, RidePort, Saddle, SaddlePort, SummonRide, SummonRidePort, TumblingPort,
+    Dismiss, DismissPort, Dismount, DismountPort, DismountWhy,
+    HoldCourse, HoldCoursePort, Ride, RidePort, Saddle, SaddlePort, SummonRide, SummonRidePort,
 };
 pub use riding::{
     Burst, BurstPort, Cue, CuePort, CameraShake, CameraShakePort, Caption, CaptionPort, SpeechBubble,

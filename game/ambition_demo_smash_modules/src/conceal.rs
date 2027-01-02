@@ -10,7 +10,7 @@
 //! when it is hit, and when a move asks for 0 seconds. The clock is a record
 //! on the body, so a rewind restores it, and no toggle can stay on.
 
-use ambition_combat_port::special::PlayingMovePort;
+use ambition_combat_port::BodyPort;
 use ambition_combat_port::status::CONCEALED;
 use ambition_combat_port::{HitReceptionsPort, HoldStatus, HoldStatusPort, MoveEffect, MoveEffectPort, StatusTickPort};
 use ambition_extension_sdk::{
@@ -49,12 +49,12 @@ pub fn module() -> ModuleDescriptor {
         entries: vec![
             EntryDescriptor {
                 writes: vec![Hidden::KEY],
-                reads: vec![PlayingMovePort::KEY],
+                reads: vec![BodyPort::KEY],
                 ..entry(TICK, TECHNIQUE_EXECUTION, StatusTickPort::KEY, CONCEALED, spend)
             },
             EntryDescriptor {
                 writes: vec![Hidden::KEY],
-                reads: vec![PlayingMovePort::KEY],
+                reads: vec![BodyPort::KEY],
                 // A new concealment on the tick that an old one ends stays.
                 after: vec![tick_path.into()],
                 ..entry(CONCEAL, TECHNIQUE_EXECUTION, MoveEffectPort::KEY, CONCEAL, hide)
@@ -75,7 +75,7 @@ fn hidden_of(special: &MoveEffect, cast: Option<u32>) -> Result<Hidden, Fault> {
 
 fn hide(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let special = inv.trigger::<MoveEffectPort>()?.clone();
-    let cast = *inv.observe::<PlayingMovePort>()?;
+    let cast = inv.observe::<BodyPort>()?.as_ref().and_then(|b| b.r#move.as_ref().map(|m|m.occurrence));
     let hidden = hidden_of(&special, cast)?;
     let held = hidden.remaining_s > 0.0;
     hidden.store(inv)?;
@@ -90,7 +90,7 @@ fn stays(hidden: &Hidden, playing: Option<u32>) -> bool {
 fn spend(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let mut hidden = Hidden::load(inv)?;
     hidden.remaining_s -= inv.dt();
-    let playing = *inv.observe::<PlayingMovePort>()?;
+    let playing = inv.observe::<BodyPort>()?.as_ref().and_then(|b| b.r#move.as_ref().map(|m|m.occurrence));
     let stays = stays(&hidden, playing);
     hidden.store(inv)?;
     if stays { Ok(()) } else { inv.submit::<HoldStatusPort>(status(false)) }

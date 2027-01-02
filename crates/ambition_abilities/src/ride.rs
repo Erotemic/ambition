@@ -1,6 +1,5 @@
 //! The adapters of a summoned ride: `ambition.world.summon_ride`, the facts
-//! `ambition.body.ride`, `ambition.body.saddle`, `ambition.body.presses`,
-//! `ambition.body.tumbling` and `ambition.body.room`, and the requests
+//! `ambition.body.ride`, `ambition.body.saddle`, and the requests
 //! `ambition.mount.dismount`, `ambition.body.hold_course` and
 //! `ambition.world.dismiss`. See the port cards in
 //! `ambition_combat_port::ride`.
@@ -12,8 +11,8 @@ mod motor;
 
 use ambition_characters::control::ActorControl;
 use ambition_combat_port::{
-    BodyPresses, BodyPressesPort, BodyRoom, BodyRoomPort, DismissPort, DismountPort, DismountWhy, HoldCoursePort, Ride,
-    RidePort, Saddle, SaddlePort, SummonRidePort, TumblingPort,
+    DismissPort, DismountPort, DismountWhy, HoldCoursePort, Ride,
+    RidePort, Saddle, SaddlePort, SummonRidePort,
 };
 use ambition_extension_host::{ExtensionAppExt, ExtensionOutbox};
 use ambition_extension_sdk::phases::TECHNIQUE_EXECUTION;
@@ -49,9 +48,6 @@ pub fn install_for_technique_execution(app: &mut App) {
         ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported, SUMMON_RIDE_OUTCOMES);
     app.install_extension_observation::<RidePort>(TECHNIQUE_EXECUTION, "ambition_abilities", ride_of);
     app.install_extension_observation::<SaddlePort>(TECHNIQUE_EXECUTION, "ambition_abilities", saddle_of);
-    app.install_extension_observation::<BodyPressesPort>(TECHNIQUE_EXECUTION, "ambition_abilities", presses_of);
-    app.install_extension_observation::<TumblingPort>(TECHNIQUE_EXECUTION, "ambition_abilities", tumbling_of);
-    app.install_extension_observation::<BodyRoomPort>(TECHNIQUE_EXECUTION, "ambition_abilities", room_of);
     app.install_extension_submitted_request::<DismountPort, _>(TECHNIQUE_EXECUTION, "ambition_abilities", lower_dismounts);
     app.install_extension_submitted_request::<HoldCoursePort, _>(TECHNIQUE_EXECUTION, "ambition_abilities", lower_held_courses);
     app.install_extension_submitted_request::<DismissPort, _>(TECHNIQUE_EXECUTION, "ambition_abilities", lower_dismissals);
@@ -193,28 +189,6 @@ fn saddle_of(world: &World, scope: Entity) -> Option<Saddle> {
         ridden: world.get::<MountSlot>(scope).is_some_and(|slot| slot.rider.is_some()),
         awaiting: world.get::<MountReservedFor>(scope).is_some(),
     })
-}
-
-/// The edges `scope`'s control pressed (`ambition.body.presses`).
-fn presses_of(world: &World, scope: Entity) -> Option<BodyPresses> {
-    world
-        .get::<ActorControl>(scope)
-        .map(|control| BodyPresses { jump: control.0.jump_pressed(), burst: control.0.burst_pressed() })
-}
-
-/// Whether `scope` tumbles (`ambition.body.tumbling`).
-fn tumbling_of(world: &World, scope: Entity) -> Option<bool> {
-    world.get::<ambition_platformer2d_core::BodyMotionFacts>(scope).map(|facts| facts.tumbling)
-}
-
-/// The size of `scope`'s live room (`ambition.body.room`).
-fn room_of(world: &World, scope: Entity) -> Option<BodyRoom> {
-    let room = world.get::<ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>(scope);
-    let size = ambition_platformer2d_world::collision::with_room_in_world(world, room, |room| {
-        let size = room.base().size;
-        [size.x, size.y]
-    });
-    Some(BodyRoom { size })
 }
 
 /// Ask the mount system to take each rider off. The mount system ends each

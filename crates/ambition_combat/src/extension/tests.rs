@@ -704,15 +704,15 @@ fn the_attachment_observation_gives_each_point_from_the_position_of_the_body() {
         ))
         .id();
     let bare = world.spawn(ae::BodyKinematics::default()).id();
-    assert_eq!(body_attachments_of(&world, body), None, "a rig with no pose gave a point");
+    assert_eq!(body_now::points(&world, body), None, "a rig with no pose gave a point");
     world
         .run_system_once(crate::body_rig::resolve_body_rig_poses)
         .expect("the rig pose resolves");
-    let points = body_attachments_of(&world, body).expect("a posed rig has its points");
+    let points = body_now::points(&world, body).expect("a posed rig has its points");
     // Local: the facing is not in it. The module mirrors, as for a hold.
-    assert_eq!(points.get("jaw"), Some([41.0, -10.0]));
-    assert_eq!(points.get("hand"), None);
-    assert_eq!(body_attachments_of(&world, bare), None, "a body with no rig gave points");
+    assert_eq!(points.iter().find(|p| p.name == "jaw").map(|p| p.at), Some([41.0, -10.0]));
+    assert_eq!(points.iter().find(|p| p.name == "hand").map(|p| p.at), None);
+    assert_eq!(body_now::points(&world, bare), None, "a body with no rig gave points");
 }
 
 

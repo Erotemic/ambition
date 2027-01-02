@@ -9,15 +9,14 @@
 //!
 //! The verbs a status's module needs that are not elsewhere live here too: a
 //! body's clock scale ([`TimeScalePort`]), how much of a status is left for a
-//! player to read ([`StatusClockPort`]), and whether the body is in play
-//! ([`InPlayPort`]).
+//! player to read ([`StatusClockPort`]).
 
 /// The status of a body that is hard to see. The engine knows this one name:
 /// a body that holds it is drawn as bent light, has no name tag, and is lost
 /// to an autonomous fighter that is not beside it.
 pub const CONCEALED: &str = "ambition.concealed";
 
-use ambition_extension_sdk::wire::{self, WireError, WireReader};
+use ambition_extension_sdk::wire::{WireError, WireReader};
 use ambition_extension_sdk::{Port, PortKey, PortRole};
 
 /// The request port marker for holding or letting go of a status.
@@ -198,20 +197,6 @@ impl Port for StatusClockPort {
     }
 }
 
-/// The observation port marker for whether a body is in play.
-///
-/// Port card:
-///
-/// * **Operation** — `true` while the body the invocation ran for is in play;
-///   `false` while it is out of it (knocked out and waiting for its next
-///   stock, or out of the match), when a status that lives as long as a
-///   stock ends.
-/// * **Owner** — `ambition_combat::extension::status` (`OutOfPlay`).
-/// * **Scope** — the body the invocation ran for.
-/// * **Time** — offered in `technique_execution`; read when the entry runs.
-/// * **Absence** — absent for a scope that is not a body.
-pub struct InPlayPort;
-
 ambition_extension_sdk::port_record! {
     TimeScale {
         /// The body's clock rate from the next tick. It must be finite and positive.
@@ -227,24 +212,9 @@ ambition_extension_sdk::port_record! {
 }
 ambition_extension_sdk::script_port!(TimeScalePort);
 ambition_extension_sdk::script_port!(StatusClockPort);
-ambition_extension_sdk::script_port!(InPlayPort);
-
-impl Port for InPlayPort {
-    const KEY: PortKey = PortKey::new("ambition.body.in_play", 1);
-    const ROLE: PortRole = PortRole::Observation;
-    type Value = bool;
-
-    fn encode(v: &bool, out: &mut Vec<u8>) {
-        wire::put_bool(out, *v);
-    }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<bool, WireError> {
-        r.bool()
-    }
-}
-
 #[cfg(test)]
 mod tests {
+    use ambition_extension_sdk::wire;
     use super::*;
 
     fn round_trip<P: Port + ambition_extension_sdk::script::ScriptPort>(value: P::Value) -> P::Value {
@@ -267,7 +237,6 @@ mod tests {
         assert_eq!(round_trip::<TimeScalePort>(TimeScale { scale: 0.35 }), TimeScale { scale: 0.35 });
         let clock = StatusClock { kind: "smash.marked".into(), remaining: 0.5 };
         assert_eq!(round_trip::<StatusClockPort>(clock.clone()), clock);
-        assert!(!round_trip::<InPlayPort>(false) && round_trip::<InPlayPort>(true));
     }
 
     /// Described structurally, the hold and the tick keep the bytes their

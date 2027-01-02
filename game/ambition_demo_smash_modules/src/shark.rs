@@ -4,12 +4,13 @@
 //! The empty mount leaves through the top or the nearest side of the room.
 //! Use simulation time for removal. Peers can have different camera views.
 
+use ambition_combat_port::{BodyPort, Verb};
 use ambition_combat_port::{
-    BodyPresses, BodyPressesPort, BodyRoomPort, DismissPort, Dismiss, DismountPort, Dismount, DismountWhy, MoveEffect,
-    MoveEffectPort, HoldCourse, HoldCoursePort, HoldStatus, HoldStatusPort, InPlayPort, Ride, RidePort, Saddle,
-    SaddlePort, StatusTickPort, SummonRide, SummonRidePort, TumblingPort,
+    DismissPort, Dismiss, DismountPort, Dismount, DismountWhy, MoveEffect,
+    MoveEffectPort, HoldCourse, HoldCoursePort, HoldStatus, HoldStatusPort, Ride, RidePort, Saddle,
+    SaddlePort, StatusTickPort, SummonRide, SummonRidePort,
 };
-use ambition_extension_sdk::{native_module, 
+use ambition_extension_sdk::{native_module,
     phases::TECHNIQUE_EXECUTION, record, EntryDescriptor, Fault, Invocation,
     Limits, ModuleDescriptor, Port, PortKey, SchemaKey, TriggerBinding,
 };
@@ -83,7 +84,7 @@ pub fn module() -> ModuleDescriptor {
                 RIDER_TICK,
                 StatusTickPort::KEY,
                 RIDING,
-                vec![RidePort::KEY, BodyPressesPort::KEY, TumblingPort::KEY, InPlayPort::KEY],
+                vec![RidePort::KEY, BodyPort::KEY],
                 Vec::new(),
                 vec![DismountPort::KEY, HoldStatusPort::KEY],
                 rider_tick,
@@ -92,7 +93,7 @@ pub fn module() -> ModuleDescriptor {
                 MOUNT_TICK,
                 StatusTickPort::KEY,
                 SUMMONED,
-                vec![SaddlePort::KEY, BodyRoomPort::KEY],
+                vec![SaddlePort::KEY, BodyPort::KEY],
                 vec![Departure::KEY],
                 vec![HoldCoursePort::KEY, DismissPort::KEY],
                 mount_tick,
@@ -101,7 +102,7 @@ pub fn module() -> ModuleDescriptor {
                 "smash.ascending_tick",
                 StatusTickPort::KEY,
                 ASCENDING,
-                vec![SaddlePort::KEY, BodyRoomPort::KEY],
+                vec![SaddlePort::KEY, BodyPort::KEY],
                 vec![Departure::KEY],
                 vec![HoldCoursePort::KEY, DismissPort::KEY],
                 |inv| tick_departure(inv, true),
@@ -154,14 +155,14 @@ pub enum RiderTick {
 
 /// A tick of a fighter who summoned a ride. A shark that died comes first:
 /// whatever else happened, she rides nothing.
-pub fn rider_tick_of(ride: Ride, presses: BodyPresses, tumbling: bool, in_play: bool) -> RiderTick {
+pub fn rider_tick_of(ride: Ride, bail: bool, tumbling: bool, in_play: bool) -> RiderTick {
     match ride {
         Ride::None => RiderTick::Done,
         Ride::Awaiting => RiderTick::Stay,
         Ride::Aboard { mount_alive: false } => RiderTick::Leave(DismountWhy::MountLost),
         Ride::Aboard { .. } if tumbling => RiderTick::Leave(DismountWhy::Launched),
         Ride::Aboard { .. } if !in_play => RiderTick::Leave(DismountWhy::LeftPlay),
-        Ride::Aboard { .. } if presses.jump || presses.burst => RiderTick::Leave(DismountWhy::Bailed),
+        Ride::Aboard { .. } if bail => RiderTick::Leave(DismountWhy::Bailed),
         Ride::Aboard { .. } => RiderTick::Stay,
     }
 }
@@ -208,10 +209,9 @@ fn summon(inv: &mut Invocation<'_>) -> Result<(), Fault> {
 /// Take a riding fighter off when the genre says so.
 fn rider_tick(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let ride = *inv.observe::<RidePort>()?;
-    let presses = *inv.observe::<BodyPressesPort>()?;
-    let tumbling = *inv.observe::<TumblingPort>()?;
-    let in_play = *inv.observe::<InPlayPort>()?;
-    match rider_tick_of(ride, presses, tumbling, in_play) {
+    let Some(body) = inv.observe::<BodyPort>()? else { return Ok(()) };
+    let bail = body.pressed.iter().any(|v| matches!(v, Verb::Jump | Verb::Burst));
+    match rider_tick_of(ride, bail, body.tumbling, body.in_play) {
         RiderTick::Stay => Ok(()),
         RiderTick::Leave(why) => inv.submit::<DismountPort>(Dismount { why }),
         RiderTick::Done => inv.submit::<HoldStatusPort>(HoldStatus { kind: RIDING.into(), held: false }),
@@ -226,7 +226,7 @@ fn mount_tick(inv: &mut Invocation<'_>) -> Result<(), Fault> {
 fn tick_departure(inv: &mut Invocation<'_>, ascend: bool) -> Result<(), Fault> {
     let x = inv.trigger::<StatusTickPort>()?.position[0];
     let saddle = *inv.observe::<SaddlePort>()?;
-    let room_width = inv.observe::<BodyRoomPort>()?.size.map(|[width, _]| width);
+    let room_width = inv.observe::<BodyPort>()?.as_ref().and_then(|b|b.room).map(|[width, _]| width);
     match mount_tick_of(&Departure::load(inv)?, saddle, x, room_width, inv.dt()) {
         MountTick::Wait => Ok(()),
         MountTick::Leave { velocity, departure } => {
@@ -289,19 +289,17 @@ mod tests {
     #[test]
     fn the_genre_takes_her_off() {
         let aboard = Ride::Aboard { mount_alive: true };
-        let none = BodyPresses::default();
-        let jump = BodyPresses { jump: true, burst: false };
-        let dodge = BodyPresses { jump: false, burst: true };
+        let none = false;
+        let bail = true;
         assert_eq!(rider_tick_of(aboard, none, false, true), RiderTick::Stay);
-        assert_eq!(rider_tick_of(aboard, jump, false, true), RiderTick::Leave(DismountWhy::Bailed));
-        assert_eq!(rider_tick_of(aboard, dodge, false, true), RiderTick::Leave(DismountWhy::Bailed));
+        assert_eq!(rider_tick_of(aboard, bail, false, true), RiderTick::Leave(DismountWhy::Bailed));
         assert_eq!(rider_tick_of(aboard, none, true, true), RiderTick::Leave(DismountWhy::Launched));
         assert_eq!(rider_tick_of(aboard, none, false, false), RiderTick::Leave(DismountWhy::LeftPlay));
         assert_eq!(
-            rider_tick_of(Ride::Aboard { mount_alive: false }, jump, true, false),
+            rider_tick_of(Ride::Aboard { mount_alive: false }, bail, true, false),
             RiderTick::Leave(DismountWhy::MountLost)
         );
-        assert_eq!(rider_tick_of(Ride::Awaiting, jump, true, false), RiderTick::Stay);
+        assert_eq!(rider_tick_of(Ride::Awaiting, bail, true, false), RiderTick::Stay);
         assert_eq!(rider_tick_of(Ride::None, none, false, true), RiderTick::Done);
     }
 

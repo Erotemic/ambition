@@ -151,11 +151,6 @@ pub fn install_for_technique_execution(app: &mut App) {
         "ambition_abilities",
         ledge_ahead_of,
     );
-    app.install_extension_observation::<ambition_combat_port::OnGroundPort>(
-        TECHNIQUE_EXECUTION,
-        "ambition_abilities",
-        on_ground_of,
-    );
     app.install_extension_submitted_request::<ambition_combat_port::BodyLinePort, _>(
         TECHNIQUE_EXECUTION,
         "ambition_abilities",
@@ -733,11 +728,6 @@ fn ledge_ahead_of(world: &World, scope: Entity) -> Option<ambition_combat_port::
     Some(LedgeAhead { ledge })
 }
 
-/// Whether `scope` stands on the ground (`ambition.body.on_ground`).
-fn on_ground_of(world: &World, scope: Entity) -> Option<bool> {
-    world.get::<ambition_platformer2d_core::BodyGroundState>(scope).map(|ground| ground.on_ground)
-}
-
 /// Show or clear each body's line (`ambition.feedback.body_line`).
 fn lower_body_lines(mut outbox: ResMut<ExtensionOutbox>, mut commands: Commands) {
     for submitted in outbox.drain::<ambition_combat_port::BodyLinePort>(&TECHNIQUE_EXECUTION) {
@@ -1109,19 +1099,5 @@ mod tests {
         assert_eq!(super::ledge_ahead_of(&world, away).unwrap().ledge, None, "a ledge behind it was seen");
         world.entity_mut(toward).remove::<super::ResolvedMotionFrame>();
         assert_eq!(super::ledge_ahead_of(&world, toward).unwrap().ledge, None, "a body with no frame saw a ledge");
-    }
-
-    /// Whether a body stands is its ground state; a body with none has no
-    /// answer.
-    #[test]
-    fn a_body_reads_whether_it_stands() {
-        let mut world = bevy::prelude::World::new();
-        let standing = world.spawn(ambition_platformer2d_core::BodyGroundState { on_ground: true, ..Default::default() }).id();
-        let falling = world.spawn(ambition_platformer2d_core::BodyGroundState::default()).id();
-        let nothing = world.spawn_empty().id();
-        assert_eq!(
-            [standing, falling, nothing].map(|body| super::on_ground_of(&world, body)),
-            [Some(true), Some(false), None]
-        );
     }
 }

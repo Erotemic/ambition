@@ -24,9 +24,10 @@
 //! and reels the rest of the way as above. A ledge level with her or below
 //! is reeled straight.
 
+use ambition_combat_port::BodyPort;
 use ambition_combat_port::{
     BodyLine, BodyLinePort, MoveEffect, MoveEffectPort, HangOnRope, HangOnRopePort, HoldStatus,
-    HoldStatusPort, LedgeAheadPort, LetGoOfRope, LetGoOfRopePort, OnGroundPort, SetVelocity, SetVelocityPort,
+    HoldStatusPort, LedgeAheadPort, LetGoOfRope, LetGoOfRopePort, SetVelocity, SetVelocityPort,
     StatusTickPort,
 };
 use ambition_extension_sdk::{native_module, 
@@ -96,7 +97,7 @@ pub fn module() -> ModuleDescriptor {
                 TETHER_PULL,
                 MoveEffectPort::KEY,
                 TETHER_PULL,
-                vec![LedgeAheadPort::KEY, OnGroundPort::KEY],
+                vec![LedgeAheadPort::KEY, BodyPort::KEY],
                 throw,
             ),
             entry(REEL, StatusTickPort::KEY, TETHERED, vec![LedgeAheadPort::KEY], reel),
@@ -263,7 +264,7 @@ fn caught(ahead: &ambition_combat_port::LedgeAhead) -> bool {
 fn throw(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let special = inv.trigger::<MoveEffectPort>()?.clone();
     let ahead = inv.observe::<LedgeAheadPort>()?.clone();
-    let on_ground = *inv.observe::<OnGroundPort>()?;
+    let on_ground = inv.observe::<BodyPort>()?.as_ref().is_some_and(|b|b.on_ground);
     let sight = ahead.ledge.map(|ledge| (ledge.anchor, ledge.distance));
     match bite(&special, on_ground, sight)? {
         Some(reel) => match swing_rope(&special, special.position, reel.anchor) {

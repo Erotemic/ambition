@@ -37,13 +37,14 @@
 //! the world by [`PX`] about the frame's centre, which is his position (the
 //! boss placement law, `BossSheetSpec::drawn_anchor`).
 
+use ambition_combat_port::BodyPort;
 use ambition_combat_port::{Strike, StrikePort, Where, Knockback, Shape};
 use ambition_boss_special_port::{
     BossConduct, BossConductPort, BossSummon, BossSummonPort, ConductedPose, ConductedPosePort, DrawnRow, DrawnRowPort,
     Pose,
 };
 use ambition_combat_port::{
-    BodyAttachmentsPort, BodyHold, BodyHoldPort, BodySoundPort, BurstPort, CuePort, CameraShakePort,
+    BodyHold, BodyHoldPort, BodySoundPort, BurstPort, CuePort, CameraShakePort,
     };
 use crate::conduct_kit::{LivePart, ease, play, burst, shake, riding};
 use crate::cues::{self, cue, cue_toward};
@@ -541,7 +542,7 @@ pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
         schemas: vec![Conductor::schema()],
         entries: vec![EntryDescriptor {
-            reads: vec![BodyAttachmentsPort::KEY],
+            reads: vec![BodyPort::KEY],
             writes: vec![Conductor::KEY],
             requests: vec![
                 ConductedPosePort::KEY,
@@ -959,7 +960,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                     // The bite sounds and sparks at his jaws, where his rig's
                     // pose has them (from his position, +x the way he faces);
                     // at his snout when his rig gives no jaw.
-                    let jaw = inv.observe::<BodyAttachmentsPort>().ok().and_then(|points| points.get(JAW));
+                    let jaw = inv.observe::<BodyPort>()?.as_ref().and_then(|body| body.points.iter().find(|p|p.name == JAW).map(|p|p.at));
                     let bite = pos + jaw.map_or(Vec2::new(side * head_front(), 0.0), |[x, y]| Vec2::new(side * x, y));
                     play(inv, SFX_BITE, bite)?;
                     shake(inv, SHAKE_THRASH)?;

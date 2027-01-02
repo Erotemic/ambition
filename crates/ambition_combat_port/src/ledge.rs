@@ -67,32 +67,6 @@ impl Port for LedgeAheadPort {
     }
 }
 
-/// The observation port marker for whether a body stands on the ground.
-///
-/// Port card:
-///
-/// * **Operation** — `true` while the body's ground state says it stands on
-///   something, as the movement kernel resolved it this tick.
-/// * **Owner** — `ambition_abilities::extension`.
-/// * **Scope** — the body.
-/// * **Time** — `technique_execution`.
-/// * **Absence** — absent for a body with no ground state.
-pub struct OnGroundPort;
-
-impl Port for OnGroundPort {
-    const KEY: PortKey = PortKey::new("ambition.body.on_ground", 1);
-    const ROLE: PortRole = PortRole::Observation;
-    type Value = bool;
-
-    fn encode(v: &bool, out: &mut Vec<u8>) {
-        wire::put_bool(out, *v);
-    }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<bool, WireError> {
-        r.bool()
-    }
-}
-
 /// The request port marker for the line a body shows to a point.
 ///
 /// Port card:
@@ -144,7 +118,6 @@ mod tests {
         for ledge in [None, Some(LedgeSight { anchor: [87.0, 119.0], distance: 48.0 })] {
             assert_eq!(round_trip::<LedgeAheadPort>(LedgeAhead { ledge }), LedgeAhead { ledge });
         }
-        assert!(round_trip::<OnGroundPort>(true));
         for anchor in [None, Some([3.0, -4.0])] {
             assert_eq!(round_trip::<BodyLinePort>(BodyLine { anchor }), BodyLine { anchor });
         }

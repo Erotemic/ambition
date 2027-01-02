@@ -65,7 +65,7 @@ fn clock(inv: &mut Invocation<'_>) -> Result<(), Fault> {
 
 /// Keep what the in-play fact says.
 fn probe(inv: &mut Invocation<'_>) -> Result<(), Fault> {
-    let in_play = *inv.observe::<InPlayPort>()?;
+    let in_play = inv.observe::<ambition_combat_port::BodyPort>()?.as_ref().is_some_and(|body|body.in_play);
     Play { seen: true, in_play }.store(inv)
 }
 
@@ -91,7 +91,7 @@ fn app() -> App {
         key: name.into(),
         phase: TECHNIQUE_EXECUTION,
         trigger: TriggerBinding { port, selector: selector.into() },
-        reads: vec![InPlayPort::KEY],
+        reads: vec![ambition_combat_port::BodyPort::KEY],
         writes: vec![Ticks::KEY, Play::KEY],
         requests,
         after: after.into_iter().map(Into::into).collect(),

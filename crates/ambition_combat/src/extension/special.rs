@@ -40,29 +40,10 @@ pub fn install_for_specials(app: &mut App) {
     app.install_extension_submitted_request::<SleepAreaPort, _>(TECHNIQUE_EXECUTION, "ambition_combat", lower_sleep_areas);
     app.install_extension_submitted_request::<RefillResourcePort, _>(TECHNIQUE_EXECUTION, "ambition_combat", lower_refills);
     app.install_extension_submitted_request::<ParryWindowPort, _>(TECHNIQUE_EXECUTION, "ambition_combat", lower_parry_windows);
-    app.install_extension_observation::<ambition_combat_port::AimedStickPort>(
-        TECHNIQUE_EXECUTION,
-        "ambition_combat",
-        aimed_stick_of,
-    );
-    app.install_extension_observation::<ambition_combat_port::special::PlayingMovePort>(
-        TECHNIQUE_EXECUTION, "ambition_combat", |world: &World, body| {
-            Some(world.get::<crate::moveset::MovePlayback>(body)
-                .filter(|playback| !playback.settled()).map(|playback| playback.instance))
-        },
-    );
+    super::body_now::install(app);
     super::status::install(app);
     super::targets::install(app);
     super::blast::install(app);
-}
-
-/// The stick `scope`'s playing move latched (`ambition.fighter.aimed_stick`).
-pub fn aimed_stick_of(world: &World, scope: Entity) -> Option<ambition_combat_port::AimedStick> {
-    let stick = world
-        .get::<crate::moveset::MovePlayback>(scope)
-        .and_then(|playback| playback.aimed_stick)
-        .map(|stick| [stick.x, stick.y]);
-    Some(ambition_combat_port::AimedStick { stick })
 }
 
 /// One invocation for each press of a bound special, in the order of the

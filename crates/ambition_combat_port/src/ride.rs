@@ -194,97 +194,6 @@ impl Port for SaddlePort {
     }
 }
 
-/// The observation port marker for the edges a body's control pressed.
-///
-/// Port card:
-///
-/// * **Operation** — whether the body's resolved control pressed jump, and
-///   pressed burst (a dodge), this tick: the edge, not the hold.
-/// * **Owner** — `ambition_abilities::ride`.
-/// * **Scope** — the body.
-/// * **Time** — `technique_execution`.
-/// * **Absence** — absent for a body with no control.
-pub struct BodyPressesPort;
-
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct BodyPresses {
-    pub jump: bool,
-    pub burst: bool,
-}
-
-impl Port for BodyPressesPort {
-    const KEY: PortKey = PortKey::new("ambition.body.presses", 1);
-    const ROLE: PortRole = PortRole::Observation;
-    type Value = BodyPresses;
-
-    fn encode(v: &BodyPresses, out: &mut Vec<u8>) {
-        wire::put_bool(out, v.jump);
-        wire::put_bool(out, v.burst);
-    }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<BodyPresses, WireError> {
-        Ok(BodyPresses { jump: r.bool()?, burst: r.bool()? })
-    }
-}
-
-/// The observation port marker for whether a body tumbles.
-///
-/// Port card:
-///
-/// * **Operation** — `true` while the body was launched and has no control
-///   until it lands (`BodyMotionFacts::tumbling`); a hit that only flinches
-///   does not tumble it.
-/// * **Owner** — `ambition_abilities::ride`.
-/// * **Scope** — the body.
-/// * **Time** — `technique_execution`.
-/// * **Absence** — absent for a body with no motion facts.
-pub struct TumblingPort;
-
-impl Port for TumblingPort {
-    const KEY: PortKey = PortKey::new("ambition.body.tumbling", 1);
-    const ROLE: PortRole = PortRole::Observation;
-    type Value = bool;
-
-    fn encode(v: &bool, out: &mut Vec<u8>) {
-        wire::put_bool(out, *v);
-    }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<bool, WireError> {
-        r.bool()
-    }
-}
-
-/// The observation port marker for the size of a body's room.
-///
-/// Port card:
-///
-/// * **Operation** — the size of the live room the body is in, in world
-///   units: its playable area is `0..size`.
-/// * **Owner** — `ambition_abilities::ride`.
-/// * **Scope** — the body.
-/// * **Time** — `technique_execution`.
-/// * **Absence** — never absent: `size` is `None` for a body in no live room.
-pub struct BodyRoomPort;
-
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct BodyRoom {
-    pub size: Option<[f32; 2]>,
-}
-
-impl Port for BodyRoomPort {
-    const KEY: PortKey = PortKey::new("ambition.body.room", 1);
-    const ROLE: PortRole = PortRole::Observation;
-    type Value = BodyRoom;
-
-    fn encode(v: &BodyRoom, out: &mut Vec<u8>) {
-        wire::put_opt(out, v.size, wire::put_vec2);
-    }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<BodyRoom, WireError> {
-        Ok(BodyRoom { size: r.opt(WireReader::vec2)? })
-    }
-}
-
 /// Why a rider asks to leave its saddle.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DismountWhy {
@@ -442,12 +351,6 @@ mod tests {
         }
         let saddle = Saddle { ridden: false, awaiting: true };
         assert_eq!(round_trip::<SaddlePort>(saddle), saddle);
-        let presses = BodyPresses { jump: false, burst: true };
-        assert_eq!(round_trip::<BodyPressesPort>(presses), presses);
-        assert!(round_trip::<TumblingPort>(true));
-        for size in [None, Some([640.0, 480.0])] {
-            assert_eq!(round_trip::<BodyRoomPort>(BodyRoom { size }), BodyRoom { size });
-        }
         for why in [DismountWhy::Bailed, DismountWhy::Launched, DismountWhy::LeftPlay, DismountWhy::MountLost] {
             assert_eq!(round_trip::<DismountPort>(Dismount { why }), Dismount { why });
         }

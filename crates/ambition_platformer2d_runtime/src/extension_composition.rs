@@ -516,7 +516,7 @@ pub fn script_ports() -> ambition_extension_sdk::script::ScriptPorts {
         .add::<ambition_combat_port::BlastPort>("blast")
         .add::<ambition_combat_port::TimeScalePort>("time_scale")
         .add::<ambition_combat_port::StatusClockPort>("status_clock")
-        .add::<ambition_combat_port::InPlayPort>("in_play")
+        .add::<ambition_combat_port::BodyPort>("body")
         .add::<ambition_combat_port::HoldStatusPort>("hold_status")
         .add::<ambition_combat_port::StatusTickPort>("status_tick");
     // A game with no portals offers no held pair, so no script names one.

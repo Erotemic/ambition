@@ -13,6 +13,7 @@ macro_rules! port_choices {
         $vis enum $name { $($(#[$variant_attr])* $variant = $tag),+ }
 
         impl $name {
+            pub const ALL: &'static [Self] = &[$(Self::$variant),+];
             pub const fn as_str(self) -> &'static str {
                 match self { $(Self::$variant => $script),+ }
             }

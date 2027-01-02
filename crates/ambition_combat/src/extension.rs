@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use ambition_combat_port::{
-    BodyAttachment, BodyAttachments, BodyAttachmentsPort, BodyHold, BodyHoldPort,
+    BodyHold, BodyHoldPort,
     HeldRay, HeldRayPort, StrikePort,
 };
 use ambition_extension_host::{
@@ -65,7 +65,6 @@ pub fn install_for_boss_conduct(app: &mut App) {
         "ambition_combat",
         lower_slows,
     );
-    app.install_extension_observation::<BodyAttachmentsPort>(BOSS_CONDUCT, "ambition_combat", body_attachments_of);
 }
 
 /// See the port card on `SlowBodiesPort`: each body in the box, in the
@@ -102,30 +101,6 @@ fn lower_slows(
             }
         }
     }
-}
-
-/// The named points of `scope`'s body rig, from the pose its hurt parts have:
-/// a jaw, a saddle, a grip. See `ambition_combat_port::BodyAttachmentsPort`.
-///
-/// The art package states each point on a joint and the rig's pose places it
-/// (`resolve_body_rig_poses`). This gives each one from the body's position,
-/// in the body's local frame, which is the frame a module writes a hold
-/// offset in. No value for a body with no rig, or one not posed yet.
-fn body_attachments_of(world: &World, scope: Entity) -> Option<BodyAttachments> {
-    let rig = world.get::<crate::body_rig::BodyRig>(scope)?;
-    let pose = world.get::<crate::body_rig::BodyRigPose>(scope)?;
-    let feet = crate::body_rig::rig_feet_from_centre(
-        world.get::<crate::body_rig::RigFeetOffset>(scope),
-        world.get::<ae::BodyKinematics>(scope),
-    );
-    let points = pose
-        .attachments_from_centre(&rig.0, feet)?
-        .map(|(name, at)| BodyAttachment {
-            name: name.to_owned(),
-            offset: at.into(),
-        })
-        .collect();
-    Some(BodyAttachments { points })
 }
 
 pub fn install_for_wielded_use(app: &mut App) {
@@ -878,6 +853,7 @@ fn lower_body_holds(
 }
 
 pub mod blast;
+mod body_now;
 pub mod contact;
 pub mod intent;
 pub mod reaction;

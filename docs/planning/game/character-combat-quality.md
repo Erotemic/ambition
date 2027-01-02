@@ -220,6 +220,3 @@ These are directions, not commitments.
 4. Do not add a test that fixes art, a number of attacks, a time or a win rate.
 
 A character that flees or stays passive by design is complete without an attack.
-
-## Open
-

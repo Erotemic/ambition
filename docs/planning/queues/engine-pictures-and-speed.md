@@ -1,6 +1,6 @@
 # Agent 4: engine, pictures, sound and speed
 
-**In hand:** items 1 to 3 and 7 to 13. Strike surfaces in `frontier.ldtk`. Sound sources in `frontier.ldtk`, `automaton.ldtk`, `fantasy.ldtk` and `pirates_and_ninjas.ldtk`.
+**In hand:** items 3 and 7 to 11. Strike surfaces in `frontier.ldtk`. Sound sources in `frontier.ldtk`, `automaton.ldtk`, `fantasy.ldtk` and `pirates_and_ninjas.ldtk`.
 
 **Result:** the game never stops drawing, each place has its own sky and sound, and
 the build and the tests are quick.
@@ -12,21 +12,6 @@ rows, measurements and the test suite.
 [test suite](../test-suite-rationalization.md).
 
 Sizes: S is hours, M is a day, L is more than a day.
-
-## Memory and speed
-
-1. **Graphics memory fills, and then the game stops drawing** (P1, L; Jon
-   2026-12-29). The game held 3,271 pictures (5.4 GB) and never drew half of them.
-   Three separate parts:
-   - Load the characters of a wide room, and of a large neighbour, by distance
-     (`room_transition_assets.rs`).
-   - Drop pictures that nobody draws, and name who asked for each one
-     (`image_stages.rs`).
-   - After `OutOfMemory`, drop unused art and try one new renderer
-     (`render_recovery.rs`).
-2. **The railway room** (P1, M to L; Jon 2026-12-24). Do not write platforms that are
-   out of view, load the pictures of a wide room by distance (with item 1), and start
-   fewer systems in each tick. Do not patch Bevy. The split of the stage waits for Jon.
 
 ## Look
 
@@ -47,14 +32,9 @@ Sizes: S is hours, M is a day, L is more than a day.
 10. **A struck wall sounds like its material** (P2, M; Jon 2026-12-15).
 11. **A scene asks for a music cue and its state** (P2, M), not only for a track
     name. See [music programs](../engine/music-programs-and-playback.md).
-12. **The underwater mix follows the wrong body** (P2, S) when a player rides, possesses a
-    body or has a second view.
 
 ## Tests and builds
 
-13. **A content check fails on a missing track** (P1, S).
-    `art_inspection_reports_missing_music_without_hiding_characters` in
-    `ambition_content_cli` is red: `--inspect-art` stops where it must give a warning.
 14. **Delete or join 312 crate tests** (P2, L; Jon 2026-12-27). One commit for each crate,
     rows with 85% first. See
     [the worklist](../test-consolidation-worklist.md).

@@ -16,9 +16,7 @@ Sizes: S is hours, M is a day, L is more than a day.
 
 ## Saves and faults
 
-2. **Payments and fines** (P2, S to M each): a rewind gives back a fine that never
-   expires; two seats can buy the last item of a panel; two equal reports become one.
-   See [triage](../triage/README.md).
+2. **Panel stock** (P2). Two seats can buy the last item. See [triage](../triage/README.md).
 
 ## Scripts and scenes
 

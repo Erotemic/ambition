@@ -173,15 +173,6 @@ fn with_jump(mut f: ControlFrame) -> ControlFrame {
     f
 }
 
-/// Which beat of the flag sequence is live. Mirrored to a local enum so the
-/// test does not need the demo's payload fields.
-#[derive(Debug, PartialEq)]
-enum FlagPhaseKind {
-    Idle,
-    Running,
-    Tallied,
-}
-
 /// Run right until `target_x`, clearing any pit that comes up on the way and
 /// hopping anything that stops her.
 ///
@@ -227,36 +218,6 @@ fn step(app: &mut App, frame: ControlFrame) {
 // `T`, the column tables and the surface height are private to the demo, so the
 // spans come from the room's own named blocks. If the level is re-authored this
 // run follows it rather than walking into a wall.
-
-fn block(name: &str) -> ae::observation::Aabb {
-    block_of(name).aabb
-}
-
-/// The whole authored block, so a probe can ask about its IDENTITY and not only
-/// its rectangle — "was this one struck" is a question about its `GeoId`.
-/// The first ?-block the LEVEL authors.
-fn first_power_block() -> ae::movement::Block {
-    let room = ambition_demo_mary_o::level_1_1(&ambition_demo_mary_o::rules::mary_o_rules_of(ambition_demo_mary_o::pack::PACK.prepared()));
-    room.world
-        .blocks
-        .iter()
-        .find(|b| {
-            ambition_demo_mary_o::ldtk_vocabulary::block_look_of(&b.name)
-                == Some(ambition_demo_mary_o::ldtk_vocabulary::MaryOBlockLook::Question)
-        })
-        .expect("level 1-1 authors a ?-block")
-        .clone()
-}
-
-fn block_of(name: &str) -> ae::movement::Block {
-    let room = ambition_demo_mary_o::level_1_1(&ambition_demo_mary_o::rules::mary_o_rules_of(ambition_demo_mary_o::pack::PACK.prepared()));
-    room.world
-        .blocks
-        .iter()
-        .find(|b| b.name == name)
-        .unwrap_or_else(|| panic!("level 1-1 authors a block named {name}"))
-        .clone()
-}
 
 /// The three bottomless gaps, as (left lip, right lip), derived from the ground
 /// slabs rather than restated.
@@ -307,23 +268,6 @@ fn pits() -> Vec<(f32, f32)> {
     }
     let pits: Vec<(f32, f32)> = merged.windows(2).map(|w| (w[0].1, w[1].0)).collect();
     pits
-}
-
-/// Land on a narrow ledge from beside it: jump, then feed rightward input ONLY
-/// while airborne above the ledge's top face and still short of the target x.
-/// A running jump covers 260px and would sail straight over a 32px block.
-fn mount(b: Body, target_x: f32, ledge_top: f32) -> ControlFrame {
-    if b.on_ground {
-        return with_jump(move_x(0.0, false));
-    }
-    if b.feet() < ledge_top - 2.0 {
-        with_jump(move_x(
-            ((target_x - b.pos.x) / 24.0).clamp(-1.0, 1.0),
-            false,
-        ))
-    } else {
-        with_jump(move_x(0.0, false))
-    }
 }
 
 /// Run right, and commit to a jump when the next pit's lip is close enough that

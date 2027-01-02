@@ -9,8 +9,6 @@
 
 use bevy::prelude::*;
 
-#[cfg(test)]
-use ambition_platformer2d::character::RangedActionSpec;
 use ambition_platformer2d::item::{
     EquipmentRow, WornEquipment};
 
@@ -1135,7 +1133,6 @@ impl ambition_platformer2d::session::reset::AttemptScoped for SpentPowerBlocks {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ambition_platformer2d::item::EquipmentGrant;
 
     /// The top rung's rank.
     fn top_rung() -> u8 {
@@ -1167,17 +1164,6 @@ mod tests {
         ambition_platformer2d::content::interned_id(crate::forms::shipped_forms().cue(character(from), character(to)).expect("her ladder states this cue"))
     }
 
-    /// The spark: the ranged grant of the cinder beacon.
-    fn spark_shot() -> RangedActionSpec {
-        cinder_beacon(&crate::forms::shipped_forms())
-            .grants
-            .into_iter()
-            .find_map(|grant| match grant {
-                EquipmentGrant::Ranged(spec) => Some(spec),
-                _ => None,
-            })
-            .expect("the cinder beacon grants the spark")
-    }
     use ambition_platformer2d::item::{
         WornEquipment, apply_equipment_grants, resolved_ranged,
     };

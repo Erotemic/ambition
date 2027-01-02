@@ -1,6 +1,6 @@
 # Agent 2: countries and story places
 
-**In hand:** items 13 and 16. The agent 1 session has this queue also.
+**In hand:** item 13. The agent 1 session has this queue also.
 
 **Result:** the opening plays from a new save to its end, and the countries round
 it have people, goals and a way round.
@@ -19,8 +19,6 @@ Sizes: S is hours, M is a day, L is more than a day.
 
 13. **Film the first morning at the desk** (P2, S; Jon 2026-12-29) with the text
     hidden. Correct what you see.
-16. **Faults in the pictures of the voyage and the port** (P3, M). Look again first. See
-    [voyage](../game/voyage-of-the-beagle.md).
 
 ## Gated
 

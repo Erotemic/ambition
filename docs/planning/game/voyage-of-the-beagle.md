@@ -93,8 +93,4 @@ often as the player asks.
 
 ## Open
 
-- **Pictures of the pirate and ninja rooms** (seen 2026-12-26; look again first). White labels are hard to read on a
-  pale sky or wall. An outdoor room ends at a high column of brick or earth. The ladder on the bow of Wreckers'
-  Reef is beside the mast stump. The name board of the brig shows only an anchor. The dark roofs at the front of the
-  port's and the village's backdrops are heavy.
 - **Thermidor can be too easy:** a scripted player beat him in 26 s and lost 3 of 60 health.

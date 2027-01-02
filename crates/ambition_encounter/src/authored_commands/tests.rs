@@ -37,7 +37,7 @@ fn perform(app: &mut App, call: &PreparedCommand) -> CommandOutcome {
         call,
         ambition_authored_logic::AuthoredAsk::new("probe", "a test"),
     );
-    signal(app.world_mut(), &request.args, &ambition_authored_logic::CommandContext { room: request.room, reply: None })
+    signal(app.world_mut(), &request.args, &ambition_authored_logic::CommandContext { room: request.room, ..Default::default() })
 }
 
 /// AN AUTHORED LINE SIGNALS A LIVE ENCOUNTER, AND THE REDUCER RECEIVES THE
@@ -183,7 +183,7 @@ fn a_signal_asked_in_a_room_reaches_that_room_s_occurrence_of_two() {
     assert!(drain(&mut app).is_empty());
 
     let request = ask().in_room(Some(there));
-    assert!(matches!(signal(app.world_mut(), &request.args, &ambition_authored_logic::CommandContext { room: request.room, reply: None }), CommandOutcome::Queued));
+    assert!(matches!(signal(app.world_mut(), &request.args, &ambition_authored_logic::CommandContext { room: request.room, ..Default::default() }), CommandOutcome::Queued));
     let sent = drain(&mut app);
     assert_eq!(sent.len(), 1);
     assert_eq!(sent[0].room, Some(there), "the signal went to another room's occurrence");

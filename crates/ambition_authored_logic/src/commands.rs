@@ -106,6 +106,9 @@ impl CommandOutcome {
 /// The caller's room and optional action receipt travel with native work.
 #[derive(Clone, Debug, Default)]
 pub struct CommandContext {
+    /// The body and seat at the time of the request. A world command can have neither.
+    pub caller: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveBodyId>,
+    pub seat: Option<u8>,
     pub room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
     pub reply: Option<ambition_platformer2d_shared_tangle::action_results::ActionReply>,
 }
@@ -423,6 +426,9 @@ fn cancel_authored_command(
 /// fact, which stamps the tick it applies from.
 #[derive(Message, Clone, Debug, PartialEq)]
 pub struct RunAuthoredCommand {
+    /// The body and seat at the time of the request. A world command can have neither.
+    pub caller: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveBodyId>,
+    pub seat: Option<u8>,
     pub id: CommandId,
     pub args: Vec<AuthoredArg>,
     /// Which authored thing asked for it. Carried on the REQUEST rather than
@@ -442,6 +448,8 @@ impl RunAuthoredCommand {
             id,
             args,
             asked_by,
+            caller: None,
+            seat: None,
             room: None,
             reply: None,
         }
@@ -521,7 +529,9 @@ pub fn run_requested_authored_commands(world: &mut World) {
             use ambition_platformer2d_shared_tangle::action_results::{action_is_pending, publish_action_result};
             use ambition_extension_sdk::action::ActionStage;
             if !action_is_pending(world, request.reply.as_ref()) { continue; }
-            let context = CommandContext { room: request.room, reply: request.reply };
+            let context = CommandContext {
+                room: request.room, reply: request.reply, caller: request.caller, seat: request.seat,
+            };
             let outcome = catalog.run(world, &request.id, &request.args, &request.asked_by, &context);
             match outcome {
                 CommandOutcome::Refused(reason) => {

@@ -588,7 +588,9 @@ fn travel_through(
 
 fn checkpoint(world: &mut World, _: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     use ambition_platformer2d_shared_tangle::lifecycle::{CheckpointEstablishRequested, LiveRooms};
-    let seat = if let Some(room) = context.room {
+    let seat = if context.seat.is_some() {
+        context.seat
+    } else if let Some(room) = context.room {
         let mut state = bevy::ecs::system::SystemState::<(
             bevy::prelude::Query<(bevy::prelude::Entity, &ambition_characters::control::DrivingParticipant)>,
             LiveRooms,
@@ -836,7 +838,7 @@ impl bevy::prelude::Plugin for WorldFactConditionsPlugin {
         app.publish_command(
             CommandDescriptor {
                 id: CommandId::new(DOMAIN, "checkpoint"),
-                summary: "request a checkpoint at the lowest occupied seat in this room or the primary seat for a world command",
+                summary: "request a checkpoint for the caller, the lowest seat in this room, or the primary seat",
                 params: &[],
             },
             checkpoint,

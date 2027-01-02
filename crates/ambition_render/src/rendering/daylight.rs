@@ -518,8 +518,8 @@ pub fn light_the_world(
             .and_then(|spec| {
                 let style = styles.governing(ActiveRoom::live(spec.metadata.mode.as_deref()))?;
                 let theme = ParallaxTheme::named_by_room_metadata(&spec.metadata)?;
-                let depth = style.under_the_sky.get(theme.key())?;
-                Some((spec, *depth, light_at(style, clock.hour(cycle))))
+                let depth = style.depth(&spec.id, theme.key())?;
+                Some((spec, depth, light_at(style, clock.hour(cycle))))
             });
         let hour_tint = sunlit.map_or(Color::NONE, |(_, _, tint)| tint);
         let carried: Vec<Lamp> = sunlit.zip(player_light.as_deref().and_then(|light| Some((light.radius, light.color?))))
@@ -594,6 +594,7 @@ mod tests {
     fn style() -> Daylight {
         Daylight {
             hours: vec![(0.0, Hex([0.0, 0.0, 0.5, 0.5])), (12.0, Hex([0.0; 4]))],
+            outdoor_rooms: default(),
             under_the_sky: [("math_town".to_owned(), 1.0)].into(),
         }
     }

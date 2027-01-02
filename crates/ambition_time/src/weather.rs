@@ -14,6 +14,8 @@ use bevy::prelude::*;
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Sky {
     pub rain: f32,
+    /// Dry particles carried by the wind.
+    pub dust: f32,
     /// How often lightning strikes.
     pub storm: f32,
     /// How closed the sky is.
@@ -23,11 +25,13 @@ pub struct Sky {
 }
 
 impl Sky {
-    pub const DRIZZLE: Self = Self { rain: 0.3, storm: 0.0, cloud: 0.6, wet: 1.0 };
-    pub const RAIN: Self = Self { rain: 0.7, storm: 0.0, cloud: 0.9, wet: 1.0 };
-    pub const STORM: Self = Self { rain: 1.0, storm: 1.0, cloud: 1.0, wet: 1.0 };
+    pub const DRIZZLE: Self = Self { dust: 0.0, rain: 0.3, storm: 0.0, cloud: 0.6, wet: 1.0 };
+    pub const RAIN: Self = Self { dust: 0.0, rain: 0.7, storm: 0.0, cloud: 0.9, wet: 1.0 };
+    pub const STORM: Self = Self { dust: 0.0, rain: 1.0, storm: 1.0, cloud: 1.0, wet: 1.0 };
     /// The rain has gone and the street is wet.
-    pub const AFTER: Self = Self { rain: 0.0, storm: 0.0, cloud: 0.15, wet: 0.7 };
+    pub const AFTER: Self = Self { dust: 0.0, rain: 0.0, storm: 0.0, cloud: 0.15, wet: 0.7 };
+
+    pub const DUST: Self = Self { rain: 0.0, storm: 0.0, cloud: 0.0, wet: 0.0, dust: 1.0 };
 
     /// The weather that a tool or a story names.
     pub fn named(name: &str) -> Option<Self> {
@@ -37,6 +41,7 @@ impl Sky {
             "rain" => Self::RAIN,
             "storm" | "storm_in" | "storm_intro" => Self::STORM,
             "after" => Self::AFTER,
+            "dust" => Self::DUST,
             _ => return None,
         })
     }
@@ -48,6 +53,7 @@ impl Sky {
     fn most(self, other: Self) -> Self {
         Self {
             rain: self.rain.max(other.rain),
+            dust: self.dust.max(other.dust),
             storm: self.storm.max(other.storm),
             cloud: self.cloud.max(other.cloud),
             wet: self.wet.max(other.wet),
@@ -60,6 +66,10 @@ impl Sky {
 pub struct Climate {
     /// The room themes that are under this sky.
     pub themes: Vec<String>,
+    /// A named room takes precedence over its theme.
+    pub rooms: Vec<String>,
+    /// The wind carries dust in place of rain.
+    pub dry_wind: bool,
     /// The room themes that this rain is heard over.
     pub roofs: Vec<String>,
     /// How often one of the four parts of a day has rain.
@@ -135,6 +145,7 @@ impl Shower {
         let few = 0.14 * f32::from(since >= 0.0);
         let soaked = up(0.0, 40.0);
         Sky {
+            dust: 0.0,
             rain: (few + (self.strength - few).max(0.0) * up(12.0, 15.0)).min(self.strength) * down(25.0, 25.0),
             storm: if !self.storm {
                 0.0
@@ -155,6 +166,11 @@ impl Climates {
         self.0.iter().find(|(_, climate)| climate.themes.iter().any(|named| named == theme)).map(|(name, climate)| (name.as_str(), climate))
     }
 
+    pub fn over_room(&self, room: &str, theme: &str) -> Option<(&str, &Climate)> {
+        self.0.iter().find(|(_, c)| c.rooms.iter().any(|id| id == room))
+            .map(|(name, c)| (name.as_str(), c)).or_else(|| self.over(theme))
+    }
+
     /// The climate whose rain is heard on the roof of rooms of `theme`.
     pub fn on_the_roof_of(&self, theme: &str) -> Option<(&str, &Climate)> {
         self.0.iter().find(|(_, climate)| climate.roofs.iter().any(|named| named == theme)).map(|(name, climate)| (name.as_str(), climate))
@@ -166,9 +182,10 @@ impl Climates {
         let Some(climate) = self.0.get(name).filter(|_| cycle.day_length_s > 0.0) else { return Sky::default() };
         let hour = f64::from(cycle.day_length_s) / 24.0;
         let part = (seconds / (hour * f64::from(PART_HOURS))).max(0.0) as u64;
-        (part.saturating_sub(1)..=part + 1)
+        let sky = (part.saturating_sub(1)..=part + 1)
             .filter_map(|part| climate.shower(name, part, hour))
-            .fold(Sky::default(), |sky, shower| sky.most(shower.sky(seconds)))
+            .fold(Sky::default(), |sky, shower| sky.most(shower.sky(seconds)));
+        if climate.dry_wind { Sky { dust: sky.rain, ..Sky::default() } } else { sky }
     }
 }
 
@@ -211,6 +228,7 @@ impl Change {
             cloud: blend(from.cloud, target.cloud, ease(0.0, if intro { 0.5 } else { 2.5 })),
             rain: blend(from.rain, target.rain, rain),
             wet: blend(from.wet, target.wet, rain),
+            dust: blend(from.dust, target.dust, rain),
             storm: blend(from.storm, target.storm, rain),
         };
         // Keep the first strike until its thunder has arrived. Do not
@@ -238,8 +256,8 @@ impl ambition_snapshot::snapshot::SnapshotState for WeatherChanges {
             put_str(out, name);
             put_str(out, &change.state);
             put_u64(out, change.start.to_bits());
-            let Sky { rain, storm, cloud, wet } = change.from;
-            for value in [rain, storm, cloud, wet] {
+            let Sky { rain, storm, cloud, wet, dust } = change.from;
+            for value in [rain, storm, cloud, wet, dust] {
                 put_f32(out, value);
             }
         }
@@ -251,7 +269,7 @@ impl ambition_snapshot::snapshot::SnapshotState for WeatherChanges {
             let name = r.str()?;
             let state = r.str()?;
             let start = f64::from_bits(r.u64()?);
-            let from = Sky { rain: r.f32()?, storm: r.f32()?, cloud: r.f32()?, wet: r.f32()? };
+            let from = Sky { rain: r.f32()?, storm: r.f32()?, cloud: r.f32()?, wet: r.f32()?, dust: r.f32()? };
             changes.select(name, state, start, from);
         }
         Some(changes)
@@ -326,7 +344,7 @@ mod tests {
     }
 
     fn climate() -> Climate {
-        Climate { themes: vec!["moor".into()], roofs: vec!["inn".into()], chance: 0.35, hours: (2, 5), strength: (0.35, 1.0), storms: 0.35, wind: -1.0, dry_days: 1 }
+        Climate { rooms: vec![], dry_wind: false, themes: vec!["moor".into()], roofs: vec!["inn".into()], chance: 0.35, hours: (2, 5), strength: (0.35, 1.0), storms: 0.35, wind: -1.0, dry_days: 1 }
     }
 
     /// It rains about as often as the climate says, never on a dry day, and
@@ -394,6 +412,20 @@ mod tests {
         for seconds in [5.0, 7.0, 20.0] {
             assert_eq!(at(&changes, seconds, "region.weather_coast.clear"), (Sky::default(), None));
         }
+    }
+
+    #[test]
+    fn a_dry_front_has_no_water_or_lightning() {
+        let mut dry = climate();
+        dry.dry_wind = true;
+        dry.chance = 1.0;
+        dry.hours = (6, 6);
+        dry.storms = 0.0;
+        dry.dry_days = 0;
+        let climates = Climates([("west".into(), dry)].into());
+        let sky = climates.sky("west", f64::from(cycle().day_length_s) / 8.0, &cycle());
+        assert!(sky.dust > 0.0);
+        assert_eq!(Sky { dust: 0.0, ..sky }, Sky::default());
     }
 
     /// The same clock gives the same sky, and a place with no climate is clear.

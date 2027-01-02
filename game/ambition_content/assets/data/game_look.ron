@@ -21,7 +21,15 @@
         ],
         // The town has white walls. The valley is dark wood and dark green,
         // the West dark brick and red rock.
+        outdoor_rooms: {
+            "pirate_port_gate_plaza": 0.8,
+            "pirate_port_waterfront": 0.8,
+            "pirate_port_docks": 0.8,
+            "pirate_wreckers_reef": 0.8,
+            "pirate_sky_lookout": 0.8,
+        },
         under_the_sky: {
+            "cove": 0.8,
             "rain_lab": 0.72,
             "math_town": 1.0,
             "hobford": 0.72,

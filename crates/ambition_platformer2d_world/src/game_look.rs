@@ -171,6 +171,15 @@ pub struct Daylight {
     /// falls there. 1 is the colours as they are. Less keeps dark art
     /// readable at night.
     pub under_the_sky: BTreeMap<String, f32>,
+    /// An outdoor room can share its theme with rooms that have a roof.
+    #[serde(default)]
+    pub outdoor_rooms: BTreeMap<String, f32>,
+}
+
+impl Daylight {
+    pub fn depth(&self, room: &str, theme: &str) -> Option<f32> {
+        self.outdoor_rooms.get(room).or_else(|| self.under_the_sky.get(theme)).copied()
+    }
 }
 
 fn daylight_problems(daylight: &Daylight) -> Vec<String> {
@@ -185,7 +194,7 @@ fn daylight_problems(daylight: &Daylight) -> Vec<String> {
         }
         before = *hour;
     }
-    for (theme, depth) in &daylight.under_the_sky {
+    for (theme, depth) in daylight.under_the_sky.iter().chain(&daylight.outdoor_rooms) {
         if !(depth.is_finite() && *depth >= 0.0) {
             problems.push(format!("`daylight.under_the_sky` has {depth} for {theme:?}; it is finite and not negative"));
         }

@@ -136,9 +136,9 @@ pub fn read_the_skies(
             let asked = preview.as_ref().filter(|p| p.room == spec.id).and_then(|p| p.sky).or(asked);
             let Some(style) = styles.governing(ActiveRoom::live(metadata.mode.as_deref())) else { continue };
             let Some(theme) = ParallaxTheme::named_by_room_metadata(metadata) else { continue };
-            let open = style.under_the_sky.contains_key(theme.key());
+            let open = style.depth(&spec.id, theme.key()).is_some();
             let climate = climates.as_deref().and_then(|climates| {
-                let found = if open { climates.over(theme.key()) } else { climates.on_the_roof_of(theme.key()) };
+                let found = if open { climates.over_room(&spec.id, theme.key()) } else { climates.on_the_roof_of(theme.key()) };
                 found.map(|found| (climates, found))
             });
             if !open && climate.is_none() {
@@ -377,6 +377,12 @@ impl Weather {
         let view = Rect::from_corners(to_world(bounds.min), to_world(bounds.max));
         let k = view.height() / 720.0;
         let mut drawing = Self::default();
+        if sky.dust > 0.0 {
+            drawing.blow_dust(view, over, rain.seconds, full);
+            if sky.rain == 0.0 && sky.cloud == 0.0 && sky.wet == 0.0 && sky.storm == 0.0 {
+                return drawing;
+            }
+        }
         drawing.close_the_sky(view, k, over);
 
         let slant = wind * (0.12 + 0.10 * sky.rain + (0.05 + 0.16 * sky.storm) * gust(rain.seconds));
@@ -498,6 +504,34 @@ impl Weather {
     }
 
     /// The clouds, the grey of far rain, and lightning in them.
+    /// Keep the field in room coordinates. A grain wraps beyond the view.
+    fn blow_dust(&mut self, view: Rect, over: &RoomSky, seconds: f64, full: f32) {
+        use sheets::dice;
+        let strength = over.sky.dust;
+        let light = 1.0 - 0.58 * over.night;
+        let sand = [0.90 * light, 0.54 * light, 0.26 * light];
+        let [r, g, b] = sand;
+        let k = view.height() / 720.0;
+        let field = view.inflate(100.0 * k);
+        let t = seconds as f32;
+        let travel = t * 145.0 - 40.0 * (t * 1.25).sin();
+        band(&mut self.haze, view.min, Vec2::new(view.max.x, view.min.y), view.height(),
+            sand, 0.025 * strength, 0.22 * strength);
+        for n in 0..(full * 0.13) as u32 {
+            let phase = dice(n, 1) * std::f32::consts::TAU;
+            let pace = 0.55 + dice(n, 2);
+            let x = dice(n, 3) * field.width() + over.wind * travel * pace * k;
+            let y = dice(n, 4).sqrt() * field.height() + 19.0 * k * (phase + t * pace).sin();
+            let at = field.min + Vec2::new((x - field.min.x).rem_euclid(field.width()),
+                (y - field.min.y).rem_euclid(field.height()));
+            if n % 7 == 0 {
+                lens(&mut self.far, at, Vec2::new(60.0, 6.0) * k * pace, [r, g, b, 0.065 * strength]);
+            } else {
+                lens(&mut self.street, at, Vec2::new(2.4, 0.9) * k * pace, [r, g, b, 0.55 * strength]);
+            }
+        }
+    }
+
     fn close_the_sky(&mut self, view: Rect, k: f32, over: &RoomSky) {
         let RoomSky { sky, strike, flash, .. } = *over;
         let area = view.inflate(view.height());

@@ -32,6 +32,8 @@ pub fn climates(day: &Day) -> Climates {
                 let weather = weather.clone();
                 (name.clone(), Climate {
                     themes: weather.themes,
+                    rooms: weather.rooms,
+                    dry_wind: weather.dry_wind,
                     roofs: weather.roofs,
                     chance: weather.chance,
                     hours: weather.hours,

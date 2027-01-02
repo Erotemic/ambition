@@ -1349,6 +1349,7 @@
         // the wool to Purl himself in the morning, an hour by the inn door
         // where he can see the sky, and home to his bothy.
         "shepherd_day": (
+            in_rain: Some((climate: "hobford", hours: (5, 19), go_to: "$bothy")),
             otherwise: Some("$flock"),
             windows: [
                 (id: "counted_the_flock", hours: (5, 8), activity: Visit("$flock"), remain: Some("$flock")),
@@ -2072,31 +2073,37 @@
         // The pirate port, the ninja village, Dry Dock and its siding, the
         // plaza of Business, and Brackenford.
         "npc_port_ines": (
+            in_rain: Some((climate: "coves", hours: (6, 20), go_to: "$home")),
             domain: "post_day",
             dormant_brain: Some("walks_to_town"),
             places: {"post": "@port_ines_post", "round": "@port_ines_round", "evening": "@port_ines_evening", "home": "ines_home"},
         ),
         "npc_port_tomas": (
+            in_rain: Some((climate: "coves", hours: (6, 20), go_to: "$home")),
             domain: "early_post_day",
             dormant_brain: Some("walks_to_town"),
             places: {"post": "@port_tomas_post", "round": "@port_tomas_round", "evening": "@port_tomas_evening", "home": "tomas_home"},
         ),
         "npc_port_agnes": (
+            in_rain: Some((climate: "coves", hours: (6, 20), go_to: "$home")),
             domain: "post_day",
             dormant_brain: Some("walks_to_town"),
             places: {"post": "@port_agnes_post", "round": "@port_agnes_round", "evening": "@port_agnes_evening", "home": "port_agnes_home"},
         ),
         "npc_port_jory": (
+            in_rain: Some((climate: "coves", hours: (6, 20), go_to: "$home")),
             domain: "post_day",
             dormant_brain: Some("walks_to_town"),
             places: {"post": "@port_jory_post", "round": "@port_jory_round", "evening": "@port_jory_evening", "home": "jory_home"},
         ),
         "npc_port_bram": (
+            in_rain: Some((climate: "coves", hours: (6, 20), go_to: "$home")),
             domain: "post_day",
             dormant_brain: Some("walks_to_town"),
             places: {"post": "@port_bram_post", "round": "@port_bram_round", "evening": "@port_bram_evening", "home": "bram_home"},
         ),
         "npc_port_brine": (
+            in_rain: Some((climate: "coves", hours: (6, 20), go_to: "$home")),
             domain: "early_post_day",
             dormant_brain: Some("walks_to_town"),
             places: {"post": "@port_brine_post", "round": "@port_brine_round", "evening": "@port_brine_evening", "home": "brine_home"},

@@ -148,7 +148,7 @@ fn declare() {
             trigger: #{ port: "boss_conduct", selector: "new_car" },
             reads: ["held_portal_pairs"],
             writes: ["new_car.beat", "new_car.drive"],
-            requests: ["boss_drive", "boss_guard", "drawn_row", "strike", "attack_mark",
+            requests: ["boss_drive", "body_state", "drawn_row", "strike", "attack_mark",
                        "held_portal_pair", "sound", "effect", "burst", "camera_shake",
                        "caption", "conducted_pose"],
             limit: 24,
@@ -585,7 +585,7 @@ fn perform() {
         car.vel = [0.0, vy];
         let r = if car.dead_t < 1.4 { "death" } else { "death_idle" };
         requests.push(row(r, "", if r == "death" { car.dead_t } else { car.dead_t - 1.4 }, r == "death_idle"));
-        requests.push(request("boss_guard", #{ guarded: false }));
+        requests.push(request("body_state", #{ guarded: false }));
         this.state.beat = beat;
         this.state.drive = car;
         this.requests = requests;
@@ -606,7 +606,7 @@ fn perform() {
         requests.push(request("boss_drive", #{ velocity: [0.0, 0.0] }));
         requests.push(row("idle", "", car.t, true));
         // No shield on show: a sleeping boss takes no damage anyway.
-        requests.push(request("boss_guard", #{ guarded: false }));
+        requests.push(request("body_state", #{ guarded: false }));
         car.vel = [0.0, 0.0];
         this.state.beat = beat;
         this.state.drive = car;
@@ -656,7 +656,7 @@ fn perform() {
         vy = if grounded { (ride - feet) / max(dt, 0.001) } else { min(vy + g_() * dt, 1200.0) };
         car.vel = [vx, vy];
         requests.push(request("boss_drive", #{ velocity: car.vel }));
-        requests.push(request("boss_guard", #{ guarded: true }));
+        requests.push(request("body_state", #{ guarded: true }));
         car.mode = mode;
         this.state.beat = beat;
         this.state.drive = car;
@@ -685,7 +685,7 @@ fn perform() {
         car.last_y = y;
         requests.push(request("boss_drive", #{ velocity: car.vel }));
         requests.push(row(if boss.health < 0.32 * car.max { "spring_coil" } else { "boss_idle" }, suffix, car.t, true));
-        requests.push(request("boss_guard", #{ guarded: true }));
+        requests.push(request("body_state", #{ guarded: true }));
         car.mode = if grounded { "park" } else { "air" };
         this.state.beat = beat;
         this.state.drive = car;
@@ -1111,7 +1111,7 @@ fn perform() {
     car.last_x = x;
     car.last_y = y;
     requests.push(request("boss_drive", #{ velocity: car.vel }));
-    requests.push(request("boss_guard", #{ guarded: guarded }));
+    requests.push(request("body_state", #{ guarded: guarded }));
     this.state.beat = beat;
     this.state.drive = car;
     this.requests = requests;

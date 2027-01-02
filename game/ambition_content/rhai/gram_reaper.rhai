@@ -48,7 +48,7 @@ fn declare() {
             writes: ["gram_reaper.beat", "gram_reaper.cut", "gram_reaper.basis"],
             requests: ["attack_mark", "strike", "held_art_strike", "held_ray", "drawn_row",
                        "conducted_pose", "boss_drive",
-                       "boss_guard", "sound", "burst", "camera_shake", "lightning", "effect",
+                       "body_state", "sound", "burst", "camera_shake", "lightning", "effect",
                        "boss_summon", "dismiss_summon", "place_summon", "lightning_aura"],
             limit: 128,
         }],
@@ -1130,7 +1130,7 @@ fn perform() {
     let guard = basis_step(this.state.basis, boss, roster, new_phase, cut.stand_core, this.dt);
     this.state.basis = guard.basis;
     requests += guard.requests;
-    requests.push(request("boss_guard", #{ guarded: guard.guarded }));
+    requests.push(request("body_state", #{ guarded: guard.guarded }));
     // The heart's clock runs only while the guard is down.
     if !(guard.active && !guard.guarded) { cut.open_s = 0.0; }
     // A phase lock plays its transition row through: `phase_shift` into

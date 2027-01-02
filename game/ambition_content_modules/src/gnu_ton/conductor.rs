@@ -19,7 +19,7 @@
 
 use ambition_combat_port::{Strike, StrikePort, Where, Knockback, Shape};
 use ambition_boss_special_port::{
-    BossConduct, BossConductPort, BossDrive, BossDrivePort, BossGuard, BossGuardPort, BossYield, BossYieldPort, ConductedPose, ConductedPosePort, DrawnPart, DrawnRow, DrawnRowPort,
+    BossConduct, BossConductPort, BossDrive, BossDrivePort, BodyState, BodyStatePort, BossYield, BossYieldPort, ConductedPose, ConductedPosePort, DrawnPart, DrawnRow, DrawnRowPort,
     LimbBond, LimbBondPort, LimbHold, LimbOpening, LimbOpeningPort, LimbPose, LimbPosePort, LimbStrike,
     LimbStrikePort, MountWalk, MountWalkPort,
     MountView, MountViewPort, Pose as BodyPose,
@@ -779,7 +779,7 @@ pub fn module() -> ModuleDescriptor {
                 BossDrivePort::KEY,
                 BossYieldPort::KEY,
                 EffectPort::KEY,
-                BossGuardPort::KEY,
+                BodyStatePort::KEY,
                 DrawnRowPort::KEY,
                 LimbPosePort::KEY,
                 LimbOpeningPort::KEY,
@@ -1714,7 +1714,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             && c.reflex.is_none()
             && !escape
             && (c.duel_move as usize).checked_sub(1).and_then(|i| ch::arms::DUEL_MOVES.get(i)).is_some_and(|(_, gap, open)| gap - c.duel_wait >= *open)));
-    inv.submit::<BossGuardPort>(BossGuard { guarded: c.guard })?;
+    inv.submit::<BodyStatePort>(BodyState { guarded: Some(c.guard), ..Default::default() })?;
     // The duel cut a punch short: the giant takes its arm back.
     if c.dueling && !was_dueling && previous.is_some_and(|p| matches!(p.mv, Move::PortalPunch | Move::PortalKick) && p.striking) {
         c.pull = Some(0.0);

@@ -78,6 +78,14 @@ pub fn install_conduct(app: &mut App) {
         "ambition_boss_encounter",
         crate::conduct::mount_of,
     );
+    // A pose in the same call must see the new size and wall policy.
+    app.install_extension_submitted_request::<ambition_boss_special_port::BodyStatePort, _>(
+        BOSS_CONDUCT, "ambition_boss_encounter", crate::conduct::lower_body_state::<ambition_extension_host::InBossConduct>,
+    );
+    app.install_extension_submitted_request::<ambition_boss_special_port::BodyStatePort, _>(
+        ambition_extension_sdk::phases::ACTOR_THINK, "ambition_boss_encounter",
+        crate::conduct::lower_body_state::<ambition_extension_host::InActorThink>,
+    );
     app.install_extension_submitted_request::<ConductedPosePort, _>(
         BOSS_CONDUCT,
         "ambition_boss_encounter",
@@ -167,26 +175,10 @@ pub fn install_conduct(app: &mut App) {
         "ambition_boss_encounter",
         crate::conduct::project_art_strikes,
     );
-    // Before the conducted pose: the same invocation's intangibility holds for it.
-    app.install_extension_submitted_request::<ambition_boss_special_port::BossIntangiblePort, _>(
-        BOSS_CONDUCT,
-        "ambition_boss_encounter",
-        crate::conduct::lower_boss_intangibles,
-    );
-    app.install_extension_submitted_request::<ambition_boss_special_port::BossGuardPort, _>(
-        BOSS_CONDUCT,
-        "ambition_boss_encounter",
-        crate::conduct::lower_boss_guards,
-    );
     app.install_extension_submitted_request::<ambition_boss_special_port::BossVitalsPort, _>(
         BOSS_CONDUCT,
         "ambition_boss_encounter",
         crate::conduct::lower_boss_vitals,
-    );
-    app.install_extension_submitted_request::<ambition_boss_special_port::BossScalePort, _>(
-        BOSS_CONDUCT,
-        "ambition_boss_encounter",
-        crate::conduct::lower_boss_scales,
     );
     app.install_extension_submitted_request::<ambition_boss_special_port::BossStagePort, _>(
         BOSS_CONDUCT,

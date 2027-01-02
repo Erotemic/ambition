@@ -53,7 +53,7 @@
 
 use ambition_combat_port::{Strike, StrikePort, Where, Knockback, Shape};
 use ambition_boss_special_port::{
-    BossConduct, BossConductPort, BossGuard, BossGuardPort, BossScale, BossScalePort, BossStage, BossStagePort,
+    BossConduct, BossConductPort, BodyState, BodyStatePort, BossStage, BossStagePort,
     BossSummon, BossSummonPort, ConductedPose, ConductedPosePort, DrawnRow, DrawnRowPort, Pose,
 };
 use ambition_combat_port::{
@@ -657,8 +657,7 @@ pub fn module() -> ModuleDescriptor {
                 StrikePort::KEY,
                 HeldRayPort::KEY,
                 BodySoundPort::KEY,
-                BossGuardPort::KEY,
-                BossScalePort::KEY,
+                BodyStatePort::KEY,
                 BossStagePort::KEY,
             ],
             limits: Limits { max_requests: 64 },
@@ -975,7 +974,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         c.overreached = None;
         side = face(at.x);
         // No blow lands on him while he takes it: it is his beat.
-        inv.submit::<BossGuardPort>(BossGuard { guarded: true })?;
+        inv.submit::<BodyStatePort>(BodyState { guarded: Some(true), ..Default::default() })?;
         play(inv, SFX_HOWL, neck(at, side))?;
     }
 
@@ -1129,7 +1128,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         if t >= surge_from {
             // The surge: green current all over him, and he grows.
             let u = ((t - surge_from) / SERUM_SURGE_S).min(1.0);
-            inv.submit::<BossScalePort>(BossScale { scale: 1.0 + (SERUM_GROWTH - 1.0) * ease(u) })?;
+            inv.submit::<BodyStatePort>(BodyState { scale: Some(1.0 + (SERUM_GROWTH - 1.0) * ease(u)), ..Default::default() })?;
             aura_of(inv, b, 1.0 + 0.3 * u, HOLD_S, Some(SERUM))?;
             if c.ticks % 4 == 0 {
                 burst(inv, at, 6, 220.0, SERUM, "spark")?;
@@ -1169,8 +1168,8 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             burst(inv, bolt_at, 24, 300.0, RING, "spark")?;
         }
         if t >= surge_from + SERUM_SURGE_S {
-            inv.submit::<BossScalePort>(BossScale { scale: SERUM_GROWTH })?;
-            inv.submit::<BossGuardPort>(BossGuard { guarded: false })?;
+            inv.submit::<BodyStatePort>(BodyState { scale: Some(SERUM_GROWTH), ..Default::default() })?;
+            inv.submit::<BodyStatePort>(BodyState { guarded: Some(false), ..Default::default() })?;
             c.serum = None;
             c.serumed = true;
         } else {

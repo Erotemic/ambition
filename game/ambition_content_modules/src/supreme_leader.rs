@@ -46,8 +46,8 @@
 
 use ambition_combat_port::{Strike, StrikePort, Where, Knockback, Shape};
 use ambition_boss_special_port::{
-    BossConduct, BossConductPort, BossDismissSummon, BossDismissSummonPort, BossGuard, BossGuardPort, BossScale,
-    BossScalePort, BossSummon, BossSummonPort, ConductedPose, ConductedPosePort, DrawnRow, DrawnRowPort, Pose,
+    BossConduct, BossConductPort, BossDismissSummon, BossDismissSummonPort, BodyState, BodyStatePort,
+    BossSummon, BossSummonPort, ConductedPose, ConductedPosePort, DrawnRow, DrawnRowPort, Pose,
     SummonSide,
 };
 use ambition_combat_port::{
@@ -493,8 +493,7 @@ pub fn module() -> ModuleDescriptor {
                 HeldRayPort::KEY,
                 ProjectileSpawnPort::KEY,
                 BodySoundPort::KEY,
-                BossGuardPort::KEY,
-                BossScalePort::KEY,
+                BodyStatePort::KEY,
             ],
             limits: Limits { max_requests: 64 },
             ..EntryDescriptor::new(
@@ -639,8 +638,8 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         c.hall_right = h.right;
         // A new fight, at his own size: a body that the hall's life switch
         // brought back has the size and the guard of its last one.
-        inv.submit::<BossScalePort>(BossScale { scale: 1.0 })?;
-        inv.submit::<BossGuardPort>(BossGuard { guarded: false })?;
+        inv.submit::<BodyStatePort>(BodyState { scale: Some(1.0), ..Default::default() })?;
+        inv.submit::<BodyStatePort>(BodyState { guarded: Some(false), ..Default::default() })?;
     }
     let hall = Hall { floor: c.hall_floor, left: c.hall_left, right: c.hall_right };
     c.ticks = c.ticks.wrapping_add(1);
@@ -692,7 +691,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             dismiss_uplink(inv, &mut c, hall)?;
             if c.guarded {
                 c.guarded = false;
-                inv.submit::<BossGuardPort>(BossGuard { guarded: false })?;
+                inv.submit::<BodyStatePort>(BodyState { guarded: Some(false), ..Default::default() })?;
             }
             burst(inv, at, 30, 320.0, CRIMSON, "spark")?;
             shake(inv, 8.0)?;
@@ -793,14 +792,14 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             }
             if t >= DRAIN_S {
                 let u = ((t - DRAIN_S) / (BEAT_S - DRAIN_S)).min(1.0);
-                inv.submit::<BossScalePort>(BossScale { scale: 1.0 + (EMERGENCY_GROWTH - 1.0) * ease(u) })?;
+                inv.submit::<BodyStatePort>(BodyState { scale: Some(1.0 + (EMERGENCY_GROWTH - 1.0) * ease(u)), ..Default::default() })?;
             }
         }
         if t >= BEAT_S {
             c.beat = None;
             if c.transitions >= 2 {
                 c.emergency = true;
-                inv.submit::<BossScalePort>(BossScale { scale: EMERGENCY_GROWTH })?;
+                inv.submit::<BodyStatePort>(BodyState { scale: Some(EMERGENCY_GROWTH), ..Default::default() })?;
             }
         } else {
             c.beat = Some(t);
@@ -906,7 +905,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         && part.is_some_and(|p| p.mv.is_order());
     if guarded != c.guarded {
         c.guarded = guarded;
-        inv.submit::<BossGuardPort>(BossGuard { guarded })?;
+        inv.submit::<BodyStatePort>(BodyState { guarded: Some(guarded), ..Default::default() })?;
     }
     if c.uplink_up && c.uplink_seen && (guarded || c.ticks % 20 < 2) {
         // The tether from its dish to his orb: taut while it guards him, a

@@ -388,7 +388,7 @@ pub fn script_ports() -> ambition_extension_sdk::script::ScriptPorts {
         .add::<ambition_boss_special_port::BossVitalsPort>("boss_vitals")
         .add::<ambition_world_port::RoomPropsPort>("room_props")
         .add::<ambition_boss_special_port::ConductedPosePort>("conducted_pose")
-        .add::<ambition_boss_special_port::BossGuardPort>("boss_guard")
+        .add::<ambition_boss_special_port::BodyStatePort>("body_state")
         .add::<ambition_boss_special_port::BossRosterPort>("boss_roster")
         .add::<ambition_boss_special_port::BossSummonPort>("boss_summon")
         .add::<ambition_boss_special_port::BossDismissSummonPort>("dismiss_summon")

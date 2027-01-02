@@ -307,77 +307,39 @@ ambition_extension_sdk::port_record! {
 }
 ambition_extension_sdk::script_port!(ConductedPosePort);
 
-/// The request port marker for a boss's guard: whether its hull turns blows.
-///
-/// Port card:
-///
-/// * **Operation** — guard the boss (`guarded`), or drop its guard. A
-///   guarded boss takes no HP from melee or projectile hits: they clang off
-///   with a spark, the way a puzzle boss's do. The guard holds until changed,
-///   so a conductor states it every tick it has an opinion. The Mockingbird
-///   keeps its guard up out of reach and drops it when it dives in to bite.
-/// * **Owner** — `ambition_boss_encounter::extension` (`BossEncounter::guarded`).
-/// * **Scope** — the boss the invocation ran for. A scope that is not a boss
-///   is refused.
-/// * **Time** — `boss_conduct`, this tick: before combat reads it.
-pub struct BossGuardPort;
+/// Change the given facts before the host checks a pose.
+pub struct BodyStatePort;
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct BossGuard {
-    pub guarded: bool,
-}
-
-impl Port for BossGuardPort {
-    const KEY: PortKey = PortKey::new("ambition.boss.guard", 1);
-    const ROLE: PortRole = PortRole::Request;
-    type Value = BossGuard;
-
-    fn encode(v: &BossGuard, out: &mut Vec<u8>) {
-        wire::put_bool(out, v.guarded);
-    }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<BossGuard, WireError> {
-        Ok(BossGuard { guarded: r.bool()? })
-    }
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct BodyState {
+    pub passes_walls: Option<bool>,
+    pub guarded: Option<bool>,
+    pub scale: Option<f32>,
 }
 
 ambition_extension_sdk::port_record! {
-    BossGuard {
-        /// Refuse damage from melee and projectile hits until the guard changes.
-        guarded: bool,
+    BodyState {
+        /// The body can pass through solids.
+        passes_walls: Option<bool> = None,
+        /// The boss turns blows.
+        guarded: Option<bool> = None,
+        /// Scale the boss from its original size.
+        scale: Option<f32> = None,
     }
 }
-ambition_extension_sdk::script_port!(BossGuardPort);
 
-/// The request port marker for a boss that stone does not hold.
-///
-/// * **Value** — [`BossIntangible`]: while `on`, the boss's conducted pose is
-///   taken as given, with no sweep against the room's solids, so a spirit
-///   flies through walls, floors and ceilings. Holds until changed.
-/// * **Owner** — `ambition_boss_encounter::conduct`, lowered into the body
-///   fact `PassesSolids`.
-/// * **Scope** — the boss the invocation ran for; another scope is ignored.
-/// * **Time** — `boss_conduct`, this tick, before its conducted pose is applied.
-pub struct BossIntangiblePort;
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct BossIntangible {
-    pub on: bool,
-}
-
-impl Port for BossIntangiblePort {
-    const KEY: PortKey = PortKey::new("ambition.boss.intangible", 1);
+impl Port for BodyStatePort {
+    const KEY: PortKey = PortKey::new("ambition.motion.body_state", 1);
     const ROLE: PortRole = PortRole::Request;
-    type Value = BossIntangible;
-
-    fn encode(v: &BossIntangible, out: &mut Vec<u8>) {
-        wire::put_bool(out, v.on);
+    type Value = BodyState;
+    fn encode(v: &BodyState, out: &mut Vec<u8>) {
+        ambition_extension_sdk::structure::put(v,out)
     }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<BossIntangible, WireError> {
-        Ok(BossIntangible { on: r.bool()? })
+    fn decode(r: &mut WireReader<'_>) -> Result<BodyState, WireError> {
+        ambition_extension_sdk::structure::read(r)
     }
 }
+ambition_extension_sdk::script_port!(BodyStatePort);
 
 /// A conductor can protect health from blows and spend it on a phase change.
 /// The take respects the new floor. Zero health starts the usual defeat.
@@ -411,41 +373,6 @@ impl Port for BossVitalsPort {
     }
 }
 ambition_extension_sdk::script_port!(BossVitalsPort);
-
-/// The request port marker for a boss's size.
-///
-/// Port card:
-///
-/// * **Operation** — draw and build the boss at `scale` times the size it was
-///   built at: its drawn quad, its body box and its hurt volumes, with its
-///   feet where they were. The size holds until changed, so a conductor that
-///   grows its boss (a serum, a transformation) states the scale each tick it
-///   changes it. `1.0` is the size the boss was built at.
-/// * **Owner** — `ambition_boss_encounter::conduct` (`BossEncounter::scale`).
-/// * **Scope** — the boss the invocation ran for. A scope that is not a boss
-///   is refused.
-/// * **Time** — `boss_conduct`, this tick: before movement and combat read
-///   the body.
-pub struct BossScalePort;
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct BossScale {
-    pub scale: f32,
-}
-
-impl Port for BossScalePort {
-    const KEY: PortKey = PortKey::new("ambition.boss.scale", 1);
-    const ROLE: PortRole = PortRole::Request;
-    type Value = BossScale;
-
-    fn encode(v: &BossScale, out: &mut Vec<u8>) {
-        wire::put_f32(out, v.scale);
-    }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<BossScale, WireError> {
-        Ok(BossScale { scale: r.f32()? })
-    }
-}
 
 /// The request port marker for what a boss stages around it: how lit its
 /// room is, a flash over the room, and its name card.
@@ -1361,7 +1288,8 @@ mod tests {
         let bare = BossConduct { telegraph: None, active: Some(LiveMove { key: "x".into(), remaining: 1.0 }), target: None, hall: None, target_body: None, predecessor: None, reach: None, points: Vec::new(), route: Vec::new(), ..conduct };
         assert_eq!(round::<BossConductPort>(&bare), bare);
         for guarded in [false, true] {
-            assert_eq!(round::<BossGuardPort>(&BossGuard { guarded }), BossGuard { guarded });
+            let state = BodyState { guarded: Some(guarded), ..Default::default() };
+            assert_eq!(round::<BodyStatePort>(&state), state);
         }
         for pose in [None, Some(Pose { position: [1.0, 1.0], velocity: [0.0, 2.0] })] {
             for side in [None, Some(-1.0)] {

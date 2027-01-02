@@ -144,7 +144,7 @@ fn declare() {
               reads: ["mount", "boss_roster"],
               writes: ["bossofthegame.beat", "bossofthegame.show", "bossofthegame.cut"],
               requests: ["conducted_pose", "drawn_row", "lightning", "strike", "burst", "effect",
-                         "sound", "camera_shake", "speech_bubble", "boss_summon", "perform_summon", "boss_guard"], limit: 48 },
+                         "sound", "camera_shake", "speech_bubble", "boss_summon", "perform_summon", "body_state"], limit: 48 },
            #{ key: "solo", phase: "technique_execution",
               trigger: #{ port: "boss_special", selector: "boss_solo" },
               writes: ["bossofthegame.solo", "bossofthegame.show"],
@@ -353,7 +353,7 @@ fn conduct() {
         show.nerve_left = show.nerve;
         this.requests.push(request("speech_bubble", #{ at: [at[0], at[1] - boss.size[1] * 0.5 - 14.0], text: "Again! From the top!" }));
     }
-    this.requests.push(request("boss_guard", #{ guarded: last && !flubs }));
+    this.requests.push(request("body_state", #{ guarded: last && !flubs }));
 
     // The knee slide: from one shoulder to the other.
     let slides = key == "boss_knee_slide" && !flubs;

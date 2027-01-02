@@ -58,7 +58,7 @@
 
 use ambition_combat_port::{Strike, StrikePort, Where, Knockback, Shape};
 use ambition_boss_special_port::{
-    BossConduct, BossConductPort, BossGuard, BossGuardPort, BossVitals, BossVitalsPort, BossIntangible, BossIntangiblePort, BossScale, BossScalePort,
+    BossConduct, BossConductPort, BodyState, BodyStatePort, BossVitals, BossVitalsPort,
     BossStage, BossStagePort, BossSummon, BossSummonPort, ConductedPose, ConductedPosePort, DrawnRow, DrawnRowPort, Pose, Predecessor, SummonSide, Wear,
     WearPort, Wearer,
 };
@@ -594,10 +594,8 @@ pub fn module() -> ModuleDescriptor {
                 LightningPort::KEY,
                 EffectPort::KEY,
                 BodySoundPort::KEY,
-                BossGuardPort::KEY,
+                BodyStatePort::KEY,
                 BossVitalsPort::KEY,
-                BossIntangiblePort::KEY,
-                BossScalePort::KEY,
                 BossStagePort::KEY,
                 BossSummonPort::KEY,
                 WearPort::KEY,
@@ -834,7 +832,7 @@ impl Conductor {
     /// it (`ambition.boss.intangible`); fighting or fallen, they do.
     fn done(self, inv: &mut Invocation<'_>) -> Result<(), Fault> {
         let on = self.dead_for.is_none() && (self.warded || self.run.is_some());
-        inv.submit::<BossIntangiblePort>(BossIntangible { on })?;
+        inv.submit::<BodyStatePort>(BodyState { passes_walls: Some(on), ..Default::default() })?;
         self.store(inv)
     }
 }
@@ -844,7 +842,7 @@ impl Conductor {
 fn set_scale(c: &mut Conductor, inv: &mut Invocation<'_>, scale: f32) -> Result<(), Fault> {
     if (c.scale - scale).abs() > 1e-4 {
         c.scale = scale;
-        inv.submit::<BossScalePort>(BossScale { scale })?;
+        inv.submit::<BodyStatePort>(BodyState { scale: Some(scale), ..Default::default() })?;
     }
     Ok(())
 }
@@ -1404,7 +1402,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                 // Its ward kindles round it: the blue fire that makes you run.
                 c.warded = true;
                 c.ward_t = Some(0.0);
-                inv.submit::<BossGuardPort>(BossGuard { guarded: true })?;
+                inv.submit::<BodyStatePort>(BodyState { guarded: Some(true), ..Default::default() })?;
                 play(inv, SFX_CATCH, at)?;
             }
         }
@@ -1574,7 +1572,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             // The ward breaks: its blows land from here, and her talismans
             // stay on it to say so.
             c.warded = false;
-            inv.submit::<BossGuardPort>(BossGuard { guarded: false })?;
+            inv.submit::<BodyStatePort>(BodyState { guarded: Some(false), ..Default::default() })?;
             inv.submit::<WearPort>(Wear { who: Wearer::Boss, gear: SEALED.into(), on: true })?;
             play(inv, SFX_WARD_BREAK, at)?;
             play(inv, SFX_GUTTER, at)?;
@@ -1607,7 +1605,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             c.slack = None;
             c.from_x = at.x;
             c.from_y = at.y;
-            inv.submit::<BossGuardPort>(BossGuard { guarded: true })?;
+            inv.submit::<BodyStatePort>(BodyState { guarded: Some(true), ..Default::default() })?;
             play(inv, howl_cue(c.scale), at)?;
             play(inv, SFX_CATCH, at)?;
             burst(inv, at, 60, 420.0, WARD_FIRE, "spark")?;
@@ -1654,7 +1652,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             c.exposed = true;
             c.sealed = Some(0.0);
             seal_ring(inv, SEAL_WRAP.0, pos, half)?;
-            inv.submit::<BossGuardPort>(BossGuard { guarded: false })?;
+            inv.submit::<BodyStatePort>(BodyState { guarded: Some(false), ..Default::default() })?;
             inv.submit::<BossVitalsPort>(BossVitals { floor: 0, take: 0 })?;
             inv.submit::<WearPort>(Wear { who: Wearer::Boss, gear: SEALED.into(), on: true })?;
             play(inv, SFX_WARD_BREAK, pos)?;

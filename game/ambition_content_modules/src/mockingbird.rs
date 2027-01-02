@@ -45,7 +45,7 @@
 
 use ambition_combat_port::{Strike, StrikePort, Where, Knockback, Shape};
 use ambition_boss_special_port::{
-    BossConduct, BossConductPort, BossGuard, BossGuardPort, ConductedPose, ConductedPosePort, DrawnRow, DrawnRowPort,
+    BossConduct, BossConductPort, BodyState, BodyStatePort, ConductedPose, ConductedPosePort, DrawnRow, DrawnRowPort,
     Pose,
 };
 use ambition_combat_port::{
@@ -440,7 +440,7 @@ pub fn module() -> ModuleDescriptor {
             requests: vec![
                 ConductedPosePort::KEY,
                 DrawnRowPort::KEY,
-                BossGuardPort::KEY,
+                BodyStatePort::KEY,
                 BurstPort::KEY,
                 CuePort::KEY,
                 CameraShakePort::KEY,
@@ -692,7 +692,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         };
         if c.guarded {
             c.guarded = false;
-            inv.submit::<BossGuardPort>(BossGuard { guarded: false })?;
+            inv.submit::<BodyStatePort>(BodyState { guarded: Some(false), ..Default::default() })?;
         }
         c.dead_t += dt;
         c.pos_x = pos.x;
@@ -875,7 +875,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let open = !cold && (c.diving || c.stunned.is_some() || c.returning && c.screeching.is_none() || low_pass);
     if c.guarded == open || c.ticks == 1 {
         c.guarded = !open;
-        inv.submit::<BossGuardPort>(BossGuard { guarded: c.guarded })?;
+        inv.submit::<BodyStatePort>(BodyState { guarded: Some(c.guarded), ..Default::default() })?;
     }
 
     // ── The strike's own onset, and its shots ──

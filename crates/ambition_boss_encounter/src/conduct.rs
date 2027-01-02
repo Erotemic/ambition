@@ -1065,30 +1065,47 @@ pub fn lower_conducted_poses(
     }
 }
 
-/// Lower `ambition.boss.intangible` into the body fact the movement kernel
-/// and the pose admission read: a spirit in a chase passes through stone.
-pub fn lower_boss_intangibles(
+pub fn lower_body_state<L: ambition_extension_host::LowersIn>(
     mut outbox: ResMut<ExtensionOutbox>,
-    bosses: Query<Has<PassesSolids>, With<BossConfig>>,
     mut commands: Commands,
+    bodies: Query<(), With<ae::BodyKinematics>>,
+    mut bosses: Query<crate::BossClusterQueryData>,
+    sprite_content: Option<Res<ambition_sprite_sheet::SpriteContent>>,
+    catalog: crate::SessionBosses,
 ) {
-    for submitted in outbox.drain::<ambition_boss_special_port::BossIntangiblePort>(&ambition_extension_sdk::phases::BOSS_CONDUCT) {
-        let Ok(has) = bosses.get(submitted.scope) else { continue };
-        match (submitted.value.on, has) {
-            (true, false) => { commands.entity(submitted.scope).try_insert(PassesSolids); }
-            (false, true) => { commands.entity(submitted.scope).try_remove::<PassesSolids>(); }
-            _ => {}
+    for request in outbox.drain::<ambition_boss_special_port::BodyStatePort>(&L::PHASE) {
+        let state = request.value;
+        let body = request.scope;
+        if !bodies.contains(body) {
+            warn!("{}: body_state needs a body", request.entry);
+            continue;
         }
-    }
-}
-
-/// Lower `ambition.boss.guard` into the boss's `BossEncounter::guarded`.
-pub fn lower_boss_guards(mut outbox: ResMut<ExtensionOutbox>, mut bosses: Query<&mut BossEncounter>) {
-    for submitted in outbox.drain::<ambition_boss_special_port::BossGuardPort>(&ambition_extension_sdk::phases::BOSS_CONDUCT) {
-        if let Ok(mut status) = bosses.get_mut(submitted.scope) {
-            if status.guarded != submitted.value.guarded {
-                status.guarded = submitted.value.guarded;
+        // Queue every change in order. An earlier change can still be in the command queue.
+        if let Some(passes) = state.passes_walls {
+            if passes {
+                commands.entity(body).try_insert(PassesSolids);
+            } else {
+                commands.entity(body).try_remove::<PassesSolids>();
             }
+        }
+        if state.guarded.is_none() && state.scale.is_none() {
+            continue;
+        }
+        let Ok(mut boss) = bosses.get_mut(body) else {
+            if state.guarded.is_some() { warn!("{}: guarded needs a boss", request.entry); }
+            if state.scale.is_some() { warn!("{}: scale needs a boss", request.entry); }
+            continue;
+        };
+        if let Some(guarded) = state.guarded {
+            if boss.status.guarded != guarded { boss.status.guarded = guarded; }
+        }
+        if let Some(scale) = state.scale {
+            let Some(sprites) = sprite_content.as_deref() else {
+                warn!("{}: scale needs sprite content", request.entry);
+                continue;
+            };
+            let empty = crate::BossCatalog::default();
+            boss.as_boss_mut().rescale(sprites, scale, catalog.get().unwrap_or(&empty));
         }
     }
 }
@@ -1107,29 +1124,6 @@ pub fn lower_boss_vitals(
         let take = submitted.value.take.min(health.current().saturating_sub(floor));
         if take > 0 {
             health.damage(take);
-        }
-    }
-}
-
-/// Lower `ambition.boss.scale`: build each boss at the scale its conductor
-/// states ([`crate::BossMut::rescale`]). A scope that is not a boss is refused.
-pub fn lower_boss_scales(sprite_content: bevy::prelude::Res<ambition_sprite_sheet::SpriteContent>,
-    mut outbox: ResMut<ExtensionOutbox>,
-    // The running session's catalog (`SessionBosses`). A composition that runs
-    // conductors may hold no boss catalog; then a boss is scaled by its box
-    // alone.
-    boss_catalog: crate::SessionBosses,
-    mut bosses: Query<crate::BossClusterQueryData>,
-) {
-    let empty = crate::BossCatalog::default();
-    let boss_catalog = boss_catalog.get().unwrap_or(&empty);
-    for submitted in outbox.drain::<ambition_boss_special_port::BossScalePort>(&BOSS_CONDUCT) {
-        match bosses.get_mut(submitted.scope) {
-            Ok(mut boss) => boss.as_boss_mut().rescale(&sprite_content, submitted.value.scale, boss_catalog),
-            Err(_) => warn!(
-                "extension entry {} asked to scale {:?}, which is not a boss; refused",
-                submitted.entry, submitted.scope
-            ),
         }
     }
 }

@@ -1090,6 +1090,11 @@ impl AmbitionGameSaveData {
         &self.flags
     }
 
+    /// Read a family of flags in one pass.
+    pub fn active_flags(&self) -> impl Iterator<Item = &str> {
+        self.flags.iter().filter(|flag| flag.on).map(|flag| flag.id.as_str())
+    }
+
     pub fn flag(&self, id: &str) -> bool {
         self.flags
             .iter()

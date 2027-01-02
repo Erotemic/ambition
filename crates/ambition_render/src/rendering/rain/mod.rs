@@ -118,6 +118,7 @@ pub fn read_the_skies(
     asked: Option<Res<AskedSky>>,
     preview: Option<Res<super::lamps::RoomVisualPreview>>,
     climates: Option<Res<Climates>>,
+    changes: Option<Res<ambition_time::weather::WeatherChanges>>,
     styles: Option<Res<DeclaredRules<Daylight>>>,
     clock: Option<Res<ambition_time::DayClock>>,
     cycle: Option<Res<ambition_time::DayCycle>>,
@@ -143,11 +144,18 @@ pub fn read_the_skies(
             if !open && climate.is_none() {
                 continue;
             }
-            let sky = asked.or_else(|| climate.map(|(climates, (name, _))| climates.now(name, &clock, &cycle, |flag| save.as_ref().is_some_and(|save| save.data().flag(flag))))).unwrap_or_default();
+            let (sky, lightning) = if let Some(sky) = asked {
+                (sky, strike(seconds, sky.storm))
+            } else if let Some((climates, (name, _))) = climate {
+                let flags = save.iter().flat_map(|save| save.data().active_flags());
+                climates.sample(name, &clock, &cycle, changes.as_deref(), flags)
+            } else {
+                continue;
+            };
             if sky.is_clear() {
                 continue;
             }
-            let strike = strike(seconds, sky.storm).map(|strike| (strike, (seconds - strike.at) as f32));
+            let strike = lightning.map(|strike| (strike, (seconds - strike.at) as f32));
             let setting = settings.as_ref().map_or(FlashIntensity::On, |settings| settings.video.flashes);
             let light = multiplier(light_at(style, clock.hour(&cycle)));
             let rooms = if open { &mut now.open } else { &mut now.indoors };

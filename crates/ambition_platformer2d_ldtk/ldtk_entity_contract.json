@@ -1692,6 +1692,7 @@
           "values": [
             "Activate",
             "ToggleFlag",
+            "ShowFlag",
             "BossLife",
             "GateTerminal",
             "ResetEncounter",

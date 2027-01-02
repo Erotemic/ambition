@@ -490,6 +490,8 @@ pub enum SwitchAction {
     /// world remembers. Authored as `ToggleFlag`; the flag is the switch's own
     /// entry in the save, which the room reads when it is built again.
     ToggleFlag,
+    /// Show the world flag with this id. The authored command sets the flag.
+    ShowFlag,
     /// A boss's LIFE, shown and set by a switch (the Hall of Bosses' switches
     /// by its doors, Jon 2026-10-06). The switch stores nothing: it is ON while
     /// the boss its `target_encounter` names (a placement id) is not recorded
@@ -568,6 +570,7 @@ impl SwitchAction {
         if action == "ResetEncounter" {
             return Self::ResetEncounter;
         }
+        if action == "ShowFlag" { return Self::ShowFlag; }
         if action == "ToggleFlag" {
             return Self::ToggleFlag;
         }
@@ -735,6 +738,7 @@ pub fn drain_switch_activations(
                     )
             }
             SwitchAction::Activate
+            | SwitchAction::ShowFlag
             | SwitchAction::GateTerminal
             | SwitchAction::MoveLift
             | SwitchAction::ToggleDoor { .. }

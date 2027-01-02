@@ -417,9 +417,12 @@ pub fn rebuild_feature_view_index(
                 breakable_state: None,
                 chest_opened: false,
                 fighting: false,
-                // A boss-life switch shows the boss's life (it stores none);
-                // every other switch shows its own persisted state.
                 switch_on: match action {
+                    ambition_platformer2d_interaction::switches::SwitchAction::ShowFlag => held_save.read_in(
+                        live.of(entity),
+                        &ambition_platformer2d_shared_tangle::lifecycle::SaveBit::Flag(switch.activation.id.clone()),
+                        save.data().flag(&switch.activation.id),
+                    ),
                     ambition_platformer2d_interaction::switches::SwitchAction::BossLife => {
                         let target = &switch.activation.target_encounter;
                         !target.is_empty()

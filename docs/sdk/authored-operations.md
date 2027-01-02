@@ -1689,7 +1689,7 @@ true while the named world value is the given text, whole number or truth
 
 ### `world.weather <climate> <state>`
 
-true while the climate has the named weather; `world.set_region weather_<climate> <clear|drizzle|rain|storm|after>` holds it, and any other state lets it go
+true while the climate has the named weather. Use `world.set_region weather_<climate> <clear|drizzle|rain|storm|after|drizzle_in|storm_in|storm_intro>` to hold it. Use `free` to release it
 
 - `<climate>` (Name): the climate, as the game's `weather` table names it, such as `hobford`
 - `<state>` (Name): the weather: dry, rain (a storm is rain too) or storm

@@ -511,7 +511,7 @@ const WEATHER_NOW: ParamSpec = ParamSpec { name: "state", kind: ParamKind::Name,
 pub fn weather_descriptor() -> ConditionDescriptor {
     ConditionDescriptor {
         id: ConditionId::new(DOMAIN, "weather"),
-        summary: "true while the climate has the named weather; `world.set_region weather_<climate> <clear|drizzle|rain|storm|after>` holds it, and any other state lets it go",
+        summary: "true while the climate has the named weather. Use `world.set_region weather_<climate> <clear|drizzle|rain|storm|after|drizzle_in|storm_in|storm_intro>` to hold it. Use `free` to release it",
         params: &[CLIMATE, WEATHER_NOW],
     }
 }
@@ -529,7 +529,8 @@ pub fn weather(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
         return ConditionOutcome::unanswerable(format!("no climate is named `{climate}`"));
     }
     let save = world.get_resource::<ambition_persistence::save::AmbitionGameSave>();
-    let sky = climates.now(climate, clock, cycle, |flag| save.is_some_and(|save| save.data().flag(flag)));
+    let flags = save.into_iter().flat_map(|save| save.data().active_flags());
+    let (sky, _) = climates.sample(climate, clock, cycle, world.get_resource(), flags);
     let now = match state {
         "dry" => sky.rain < 0.05,
         "rain" => sky.rain >= 0.05,
@@ -715,12 +716,24 @@ pub fn set_region(world: &mut World, args: &[AuthoredArg], context: &ambition_au
     };
     let prefix = format!("region.{region}.");
     let new = region_state_flag(region, state);
-    let mut old: std::collections::BTreeSet<String> =
-        save.data().flags().iter().filter(|flag| flag.on).map(|flag| flag.id.clone()).collect();
+    let mut old: std::collections::BTreeSet<String> = save.data().active_flags()
+        .filter(|id| id.starts_with(&prefix)).map(str::to_owned).collect();
+    let already_selected = old.remove(&new);
     if let Some(held) = world.get_resource::<HeldSaveWrites>() {
-        old.extend(held.held_flags().map(str::to_owned));
+        old.extend(held.held_flags().filter(|id| id.starts_with(&prefix) && *id != new).map(str::to_owned));
     }
-    old.retain(|id| id.starts_with(&prefix) && *id != new);
+    // A scene can request the same state on each tick. Start the
+    // transition once, from the sky at the time of the change.
+    if let Some(name) = region.strip_prefix("weather_").filter(|_| !already_selected) {
+        use ambition_time::{weather::{Climates, WeatherChanges}, DayClock, DayCycle};
+        if let (Some(climates), Some(clock), Some(cycle)) = (
+            world.get_resource::<Climates>(), world.get_resource::<DayClock>(), world.get_resource::<DayCycle>(),
+        ) {
+            let (from, _) = climates.sample(name, clock, cycle, world.get_resource(), old.iter().map(String::as_str));
+            let seconds = clock.seconds_in_all(cycle);
+            world.get_resource_or_init::<WeatherChanges>().select(name, state, seconds, from);
+        }
+    }
     // Held where the asking room rewinds alone, as each flag of a room is.
     for (flag, on) in old.into_iter().map(|flag| (flag, false)).chain([(new, true)]) {
         if !hold_flag_write(world, context.room, &flag, on) {

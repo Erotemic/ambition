@@ -127,6 +127,41 @@ mod tests {
         assert_eq!(bed(&at(0.9), true, None), Some(ids::AMBIENT_RAIN_ROOF_LOOP));
     }
 
+    #[test]
+    fn only_the_staged_storm_has_thunder_before_the_rain() {
+        use ambition_time::{weather::{Climates, WeatherChanges}, DayClock, DayCycle};
+        let cycle = DayCycle {
+            day_length_s: 1440.0, morning_at: 5.0, day_at: 10.0,
+            evening_at: 17.0, night_at: 21.0, start_hour: 8.0,
+        };
+        let climates = Climates::default();
+        let mut changes = WeatherChanges::default();
+        for mode in ["drizzle_in", "storm_in", "storm_intro"] {
+            changes.select("coast", mode, 0.0, Sky::default());
+            let selected = format!("region.weather_coast.{mode}");
+            let mut heard = false;
+            let mut building = false;
+            let target = Sky::named(mode).unwrap();
+            let mut last = Sky::default();
+            for tick in 0..600 {
+                let clock = DayClock { day: 1, seconds: tick as f32 / 60.0 };
+                let (sky, strike) = climates.sample("coast", &clock, &cycle, Some(&changes), [selected.as_str()]);
+                last = sky;
+                if sky.rain == 0.0 {
+                    if let Some(bolt) = strike {
+                        let age = (clock.seconds_in_all(&cycle) - bolt.at) as f32;
+                        heard |= thunder(&bolt, age).is_some();
+                    }
+                } else if sky.rain < target.rain {
+                    building = true;
+                }
+            }
+            assert_eq!(last, target);
+            assert!(building);
+            assert_eq!(heard, mode == "storm_intro");
+        }
+    }
+
     /// The further the strike, the later its thunder, and all of it comes
     /// before the next strike can.
     #[test]

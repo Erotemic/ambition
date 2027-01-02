@@ -1,6 +1,6 @@
 # Agent 5: engine, simulation, scripts and release
 
-**In hand:** agent 3 rollback and generated character tests, items 2, 4 and 5, including shared place types (no map file).
+**In hand:** agent 3 rollback tests, items 2, 4 and 5, including shared place types (no map file).
 
 **Result:** a save opens where it was made, an author can direct a scene from
 scripts, and a friend can get a build.
@@ -66,10 +66,3 @@ Sizes: S is hours, M is a day, L is more than a day.
   `every_mutable_ambition_resource_in_the_shipped_composition_is_accounted` names `WideRoomReach`.
   `rollback_lifecycle_reset::a_cross_room_checkpoint_resume_stays_checksum_clean`: the resume stays in
   `combat_calibration_lab` and does not go to `alien_moon_flats`. The cause is not known.
-- **Red tests of the generated characters** (from agent 3, 2027-01-02; they were red before the cleanup of
-  that drawing). In the sprite renderer, `tests/test_chargen_*.py`: `shoulder_saddle` (16; `LimbProfile` has no
-  `shoulder_saddle` now), `hairdesign` (2), `workwear` (2), `face_identity`, `facial_features`, `midface` and
-  `orbital_anatomy` (1 each). Delete a test whose subject is gone. In `test_chargen.py`: the hat tests stop at the hat
-  `tricorne`, which only the cartoon look draws; three clip tests and the binding test find gaps between parts
-  (`part_continuity_gap`); the geisha test looks for features that the cartoon look does not name. Also
-  `test_chargen_applies.py` (`sleeve_band_mark`) and `test_chargen_toon.py` (`typed_page` of `art_ann_abel`).

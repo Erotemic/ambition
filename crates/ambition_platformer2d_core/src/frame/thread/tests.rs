@@ -514,39 +514,6 @@ fn the_pair_a_body_straddles_cuts_it_first_whatever_side_its_centre_is_on() {
     assert_tiles(&body, &straddling);
 }
 
-/// Cost of a partition, pure: `cargo test --release -p ambition_platformer2d_core partition_cost -- --ignored --nocapture`.
-#[test]
-#[ignore]
-fn partition_cost() {
-    let run = |name: &str, volume: &CombatVolume, root: Vec2, links: &[PortalLink], first: Option<u32>, budget: PieceBudget| {
-        let n = 20_000;
-        let start = std::time::Instant::now();
-        let mut pieces = 0;
-        for _ in 0..n {
-            pieces += std::hint::black_box(partition(crate::frame::thread::MaterialPrimitive::world(volume), root, links, first, budget)).map_or(0, |parts| parts.len());
-        }
-        let per = start.elapsed().as_secs_f64() / n as f64 * 1e6;
-        println!("{name:<32} {per:>8.2} µs  ({} pieces)", pieces / n);
-    };
-    let body = boxed(Vec2::new(0.0, -20.0), Vec2::new(12.0, 18.0));
-    let none: Vec<PortalLink> = Vec::new();
-    run("no portals", &body, Vec2::new(0.0, -20.0), &none, None, PieceBudget::COMPOSED);
-    let one = links(&[floor_pair()]);
-    run("one pair, not reached", &boxed(Vec2::new(0.0, -100.0), Vec2::splat(12.0)), Vec2::new(0.0, -100.0), &one, None, PieceBudget::COMPOSED);
-    run("straddling one pair", &boxed(Vec2::new(0.0, 0.0), Vec2::splat(12.0)), Vec2::new(0.0, -1.0), &one, Some(0), PieceBudget::COMPOSED);
-    let four: Vec<_> = (0..4)
-        .map(|i| (aperture(Vec2::new(i as f32 * 100.0, 0.0), UP, 40.0), aperture(Vec2::new(i as f32 * 100.0 + 1000.0, -300.0), DOWN, 40.0)))
-        .collect();
-    run("a giant across four pairs", &boxed(Vec2::new(150.0, 10.0), Vec2::new(200.0, 20.0)), Vec2::new(150.0, -50.0), &links(&four), None, PieceBudget::COMPOSED);
-    let chain = links(&[
-        (aperture(Vec2::ZERO, UP, 40.0), aperture(Vec2::new(500.0, -200.0), DOWN, 40.0)),
-        (aperture(Vec2::new(500.0, -100.0), UP, 40.0), aperture(Vec2::new(900.0, -200.0), DOWN, 40.0)),
-    ]);
-    run("an arm through two pairs", &boxed(Vec2::new(0.0, 75.0), Vec2::new(10.0, 75.0)), Vec2::new(0.0, -10.0), &chain, None, PieceBudget::COMPOSED);
-    let cycle = links(&[(aperture(Vec2::ZERO, UP, 40.0), aperture(Vec2::new(0.0, -200.0), DOWN, 40.0))]);
-    run("a pair facing itself", &boxed(Vec2::new(0.0, 1990.0), Vec2::new(5.0, 2000.0)), Vec2::new(0.0, -10.0), &cycle, None, PieceBudget::COMPOSED);
-}
-
 #[test]
 fn a_link_that_goes_so_deep_keeps_what_is_deeper_where_it_is() {
     // A picture 60 deep into the floor's opening; its limb went 25 deep.

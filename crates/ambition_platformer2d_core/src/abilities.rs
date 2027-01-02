@@ -1502,54 +1502,6 @@ mod tests {
         assert!(kit.compatibility_warnings().is_empty());
     }
 
-    /// Granting `fly` through a `..NONE` spread grants PERMANENT flight, and
-    /// the trap is that it reads as "this body can fly".
-    ///
-    /// two shipped kits did exactly that when `fly_toggle` was introduced —
-    /// `enemies::movement_kit` (cite-ok: that module is gone; the sentence is
-    /// about what the two kits DID when `fly_toggle` landed) and the boss kit in
-    /// `spawn_actors` — and the cost
-    /// was worse than a wrong default. Permanent flight is latched into
-    /// `BodyFlightState` when the cluster is BUILT (`fly && !fly_toggle`), so a
-    /// body whose brain expects to toggle flight on later never flies at all.
-    /// The duel PCA pressed the toggle 128 times over 30 seconds with
-    /// `fly_frames = 0`.
-    ///
-    /// this test does not forbid the permanent kind — TwinTrack's spacecraft
-    /// is exactly that, and says so. It pins that the two spellings are
-    /// DIFFERENT, so a caller reaching for the ordinary one has to say the word.
-    #[test]
-    fn granting_flight_without_the_toggle_is_a_different_kit() {
-        // `move_horizontal` because flight without it warns for an unrelated
-        // reason; the subject here is the toggle alone.
-        let permanent = AbilitySet {
-            fly: true,
-            move_horizontal: true,
-            ..AbilitySet::NONE
-        };
-        assert!(permanent.fly);
-        assert!(
-            !permanent.fly_toggle,
-            "a `..NONE` spread leaves the toggle off, which is PERMANENT flight"
-        );
-
-        let toggled = AbilitySet {
-            fly: true,
-            fly_toggle: true,
-            move_horizontal: true,
-            ..AbilitySet::NONE
-        };
-        assert_ne!(
-            permanent, toggled,
-            "the two kits must not be interchangeable — a body that flies on \
-             command and a body that is always flying are different bodies"
-        );
-        // Neither spelling is malformed; the warning list is about `fly_toggle`
-        // WITHOUT `fly`, which is the one that means nothing.
-        assert!(permanent.compatibility_warnings().is_empty());
-        assert!(toggled.compatibility_warnings().is_empty());
-    }
-
     #[test]
     fn the_platformer_mobility_grants_compose_a_richer_kit() {
         // The exact kit a "proper" classic platformer protagonist composes: the

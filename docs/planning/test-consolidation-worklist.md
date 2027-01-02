@@ -260,10 +260,6 @@ These groups look removable by name or size. They are not.
 
 | Do | Tests | Lines | Why | What still covers it | Sure |
 |---|---|---:|---|---|---:|
-| delete | `src/movement/tests/ability_gates.rs`: `wall_climb_requires_wall_cling` | 9 | The same warning list. | `dependent_abilities_report_warnings` (`src/abilities.rs`) | 92% |
-| delete | `src/world/tests.rs`: `climbable_kind_supports_ladder_wall_vine_variants`, `climbable_spec_defaults_match_design_intent` | 33 | A constructor returns its argument; two default numbers. | The ladder and vine movement tests in `src/movement/tests/climbing.rs` | 92% |
-| delete | `src/abilities.rs`: `granting_flight_without_the_toggle_is_a_different_kit` | 47 | It builds two different struct literals and asserts that they differ. | `a_body_starts_with_the_flight_a_reset_gives_it` (`src/body_clusters.rs`) reads the latch; `free_flight_is_permanent_two_dimensional_movement_without_a_jump_button` (`src/abilities.rs`) | 86% |
-| delete | `src/frame/thread/tests.rs`: `partition_cost` | 32 | A print-only cost table. | `a_partition_is_never_larger_than_its_budget` (`thread/tests.rs`) | 85% |
 | delete | `src/ledge_grab/tests.rs`: `precise_grab_quality_is_reported_as_an_explicit_state`, `finds_ledge_when_player_is_slightly_low`, `finds_ledge_when_player_is_slightly_off_wall` | 57 | The classifier on the two positions that the next tests use, and two probes that those tests repeat before they classify. | `forgiving_vertical_grab_is_not_precise_for_boost` (`ledge_grab/tests.rs`), `forgiving_horizontal_grab_is_not_precise_for_boost` (`ledge_grab/tests.rs`), `precise_grab_keeps_momentum_boost_reward` (`ledge_grab/tests.rs`) | 82% |
 | delete | `tests/partition_allocations.rs`: `partition_allocations` | 62 | A test binary with its own allocator for one ignored print. | `a_partition_is_never_larger_than_its_budget` (`thread/tests.rs`) | 80% |
 | join | `src/abilities.rs`: `sandbox_all_has_no_compatibility_warnings`, `glide_without_jump_warns`, `sane_subset_passes_compatibility` | 14 | One table of (kit, warnings). | `dependent_abilities_report_warnings` (`src/abilities.rs`) | 80% |

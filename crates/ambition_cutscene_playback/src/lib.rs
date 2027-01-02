@@ -109,6 +109,7 @@ pub fn trigger_cutscenes_in_volumes(
 /// (SIMULATION-ISLANDS N4). Skips any that have already had their seen flag
 /// set.
 pub fn drain_cutscene_triggers(
+    mut commands: Commands,
     mut queue: ResMut<CutsceneTriggerQueue>,
     library: Res<CutsceneLibrary>,
     mut active: ResMut<ActiveCutscene>,
@@ -132,17 +133,23 @@ pub fn drain_cutscene_triggers(
             queue.0.push(trigger);
             continue;
         }
+        let skipped = |commands: &mut Commands| script_port::notify(
+            commands, trigger.room, trigger.run, ambition_extension_sdk::action::ActionStage::Failed, "cutscene_not_played",
+        );
         let Some(script) = trigger.scene.as_deref().or_else(|| library.get(&trigger.id)) else {
+            skipped(&mut commands);
             continue;
         };
         if let Some(seen) = script.seen_flag.as_ref() {
             if save.data().flag(seen) {
+                skipped(&mut commands);
                 continue;
             }
         }
         // A run that failed here does not start again in this room instance
         // (Q191): its trigger would retry it on every tick it fires.
         if active.failed_in(&trigger.id, trigger.room) {
+            skipped(&mut commands);
             continue;
         }
         // A scene of the whole world that holds no one plays beside the
@@ -172,9 +179,14 @@ pub fn drain_cutscene_triggers(
                 script.id,
                 uncast.iter().map(|role| format!("`@{role}`")).collect::<Vec<_>>().join(", "),
             );
+            skipped(&mut commands);
             continue;
         }
-        active.start(PlayingCutscene::new(runtime, trigger.room).with_roles(roles));
+        let mut playing = PlayingCutscene::new(runtime, trigger.room);
+        playing.run = trigger.run;
+        active.start(playing.with_roles(roles));
+        script_port::notify(&mut commands, trigger.room, trigger.run,
+            ambition_extension_sdk::action::ActionStage::Applied, "cutscene_started");
     }
     queue.0.extend(pending);
 }
@@ -646,7 +658,7 @@ pub fn tick_active_cutscene(
     // The seats and the rooms of the bodies they drive: a room's cutscene
     // is skipped and dismissed by a seat in its room. And the flag channel
     // and the tick its flags are dated on. And its room's pace.
-    (drivers, rooms, mut requests, tick, freeze, cast, mut defeats): (
+    (drivers, rooms, mut requests, tick, freeze, cast, mut defeats, mut replies): (
         Query<(&ambition_characters::control::DrivingParticipant, Entity)>,
         ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
         Option<ResMut<Messages<ambition_combat::events::SetFlagsRequested>>>,
@@ -656,6 +668,7 @@ pub fn tick_active_cutscene(
         // the one owner of a defeat no hit caused (CR3).
         Query<(Entity, &ambition_characters::actor::CharacterForm)>,
         ambition_platformer2d_actor::body::UnstruckDefeats,
+        Commands,
     ),
     // A `WaitFor` beat's answer for this tick. And the room replaying
     // alone, whose cutscene alone plays. (A `Command` beat is asked between
@@ -807,7 +820,7 @@ pub fn tick_active_cutscene(
         }
         let runtime = &mut cutscene.runtime;
 
-        let waiting = CutsceneWaitKey { room, script: script_id.clone(), beat: runtime.beat_index };
+        let waiting = CutsceneWaitKey { room, run: cutscene.run, script: script_id.clone(), beat: runtime.beat_index };
         #[cfg(feature = "dialogue")]
         let first_beat = runtime.beat_index;
         let events = runtime.tick_asking(beat_dt, dismiss, |_| wait.holds(&waiting));
@@ -884,11 +897,15 @@ pub fn tick_active_cutscene(
                 "cutscene `{script_id}` failed in {}: {reason}; it ends unseen and plays again when its room is built again",
                 room.map_or_else(|| "the whole world".to_owned(), |room| format!("live room {room}")),
             );
+            script_port::notify(&mut replies, room, cutscene.run,
+                ambition_extension_sdk::action::ActionStage::Failed, "cutscene_failed");
             active.record_failure(&script_id, room, tick.as_deref().map_or(0, |tick| tick.0));
             write_cutscene_flags(flags, written, requests.as_deref_mut(), &mut save);
             continue;
         }
         if completed {
+            script_port::notify(&mut replies, room, cutscene.run,
+                ambition_extension_sdk::action::ActionStage::Completed, "cutscene_ended");
             flags.extend(end_cutscene(cutscene).map(|seen| (seen, true)));
             write_cutscene_flags(flags, written, requests.as_deref_mut(), &mut save);
             continue;
@@ -925,11 +942,10 @@ pub fn tick_active_cutscene(
     active.put(going);
 }
 
-/// One playing cutscene's `WaitFor` beat: the room it plays for, its script
-/// and the beat. Two rooms playing one script, or one line waited on at two
-/// beats, are answered apart.
+/// A wait belongs to one beat of one admitted run.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CutsceneWaitKey {
+    pub run: u32,
     pub room: Option<u32>,
     pub script: String,
     pub beat: usize,
@@ -1181,6 +1197,7 @@ pub fn answer_cutscene_wait(world: &mut World) {
                     Some((
                         CutsceneWaitKey {
                             room: cutscene.room,
+                            run: cutscene.run,
                             script: cutscene.script_id().to_owned(),
                             beat: cutscene.runtime.beat_index,
                         },
@@ -1328,15 +1345,17 @@ pub fn script_line_refusals(
 
 /// Log this tick's change to each room's cutscene in its room.
 pub fn log_cutscene_changes_in_rooms(
+    queue: Option<Res<CutsceneTriggerQueue>>,
     active: Res<ActiveCutscene>,
     mut log: ResMut<ambition_cutscene::CutscenesInRooms>,
     tick: Option<Res<ambition_time::SimTick>>,
 ) {
-    log.observe(
-        &active,
-        tick.map_or(0, |tick| tick.0),
-        ambition_platformer2d_shared_tangle::lifecycle::ROOM_REWIND_HORIZON_TICKS,
-    );
+    let now = tick.map_or(0, |tick| tick.0);
+    let horizon = ambition_platformer2d_shared_tangle::lifecycle::ROOM_REWIND_HORIZON_TICKS;
+    if let Some(queue) = queue.filter(|q| q.is_changed()) {
+        log.observe_queue(&queue, now, horizon);
+    }
+    log.observe(&active, now, horizon);
 }
 
 /// The room retractor: put back the cutscene `room` had at `saved_at`.
@@ -1345,6 +1364,13 @@ fn retract_room_cutscenes(
     room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
     saved_at: u64,
 ) {
+    if world.contains_resource::<CutsceneTriggerQueue>() {
+        world.resource_scope(|world, mut queue: Mut<CutsceneTriggerQueue>| {
+            if let Some(mut log) = world.get_resource_mut::<ambition_cutscene::CutscenesInRooms>() {
+                log.retract_queue(&mut queue, room.ordinal(), saved_at);
+            }
+        });
+    }
     let Some(put_back) = world
         .get_resource_mut::<ambition_cutscene::CutscenesInRooms>()
         .and_then(|mut log| log.retract_room(room.ordinal(), saved_at))
@@ -1815,7 +1841,7 @@ mod tests {
         let world: Vec<Vec<(String, String)>> = app.world().resource::<ActiveCutscene>().iter().map(|cutscene| cutscene.roles.clone()).collect();
         assert_eq!(world, [Vec::<(String, String)>::new()], "two bodies of the character: the world's scene binds neither");
 
-        let key = |room| CutsceneWaitKey { room: Some(room), script: "brute_scene".into(), beat: 3 };
+        let key = |room| CutsceneWaitKey { room: Some(room), run: 1, script: "brute_scene".into(), beat: 3 };
         let answer = CutsceneWaitAnswer { waits: vec![(key(1), true), (key(2), false)] };
         assert!(answer.holds(&key(1)) && !answer.holds(&key(2)), "one room's answer is not the other's");
     }

@@ -24,6 +24,8 @@ const OUTCOMES: &[ambition_platformer2d_shared_tangle::action_results::ActionOut
         O::ends("cutscene_ended", ActionStage::Completed, "the scene played to its end"),
         O { code: "cutscene_not_played", stage: ActionStage::Failed, terminal: true, subjects: &[],
             meaning: "the queued scene left the queue without playing" },
+        O::refusal("run_exhausted", "the room has no more run numbers"),
+        O::ends("cutscene_failed", ActionStage::Failed, "a required beat failed"),
         O::refusal("unknown_cutscene", "no scene of that id, or this profile plays no cutscenes"),
         O::refusal("scene_refused", "the composed scene does not read, or a line of it does not prepare (the message says which)"),
         O::refusal("no_room", "the caller is in no live room"),
@@ -36,17 +38,7 @@ pub(crate) fn install(app: &mut App) {
     app.install_extension_submitted_request::<PlayCutscenePort, _>(ACTOR_THINK, OWNER, lower_cutscenes);
     ambition_platformer2d_shared_tangle::action_results::declare_action_domain(app, "story.play_cutscene",
         ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported, OUTCOMES);
-    // After the queue starts a cutscene and before it ticks: a cutscene with
-    // no beats starts and ends on one tick, and is seen playing here.
-    let sim = ambition_platformer2d_shared_tangle::schedule::SimScheduleExt::sim_schedule(app);
-    app.add_systems(
-        sim,
-        answer_cutscene_asks
-            .run_if(|asks: Query<(), With<CutsceneAsks>>| !asks.is_empty())
-            .after(crate::drain_cutscene_triggers)
-            .before(crate::tick_active_cutscene)
-            .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::Cutscene),
-    );
+
 }
 
 pub(crate) fn register_rollback_state(registrar: &mut impl ambition_platformer2d_core::snapshot::RollbackRegistrar) {
@@ -56,13 +48,12 @@ pub(crate) fn register_rollback_state(registrar: &mut impl ambition_platformer2d
 /// A `play_cutscene` with a reply, waiting for its cutscene to start or end.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CutsceneAsk {
-    id: String,
+    run: u32,
     room: u32,
     ticket: ambition_extension_sdk::action::ActionTicket,
-    began: bool,
 }
-ambition_extension_sdk::port_record! { CutsceneAsk { id: String, room: u32,
-    ticket: ambition_extension_sdk::action::ActionTicket, began: bool } }
+ambition_extension_sdk::port_record! { CutsceneAsk { run: u32, room: u32,
+    ticket: ambition_extension_sdk::action::ActionTicket } }
 
 /// The cutscenes a scope asked for and has not been answered about. It sits
 /// on the entity whose mailbox holds the tickets, so it rewinds with them.
@@ -137,13 +128,17 @@ fn lower_cutscenes(world: &mut World) {
         match checked {
             Ok((room, composed)) => {
                 let mut queue = world.resource_mut::<ambition_cutscene::CutsceneTriggerQueue>();
-                match composed {
-                    Some(scene) => queue.request_scene_in(scene, room),
-                    None => queue.request_in(id.clone(), room),
-                }
+                use ambition_cutscene::Admission;
+                let run = match queue.admit(id, Some(room), composed) {
+                    Admission::Joined(run) | Admission::Created(run) => run,
+                    Admission::Refused => {
+                        publish_action_result(world, dispatch.reply.as_ref(), ActionStage::Rejected, true, "run_exhausted", "", Vec::new());
+                        continue;
+                    }
+                };
                 if let Some(reply) = dispatch.reply.as_ref() {
                     world.entity_mut(submitted.state_scope).entry::<CutsceneAsks>().or_default().into_mut().rows
-                        .push(CutsceneAsk {id, room, ticket: reply.ticket.clone(), began: false});
+                        .push(CutsceneAsk {run, room, ticket: reply.ticket.clone()});
                     publish_action_result(world, Some(reply), ActionStage::Admitted, false, "cutscene_queued", "", Vec::new());
                 }
             }
@@ -157,60 +152,31 @@ fn lower_cutscenes(world: &mut World) {
     }
 }
 
-/// Answer each asked cutscene from playback: `started` the first tick it is
-/// seen playing, and terminal `cutscene_ended` the first tick after it stops.
-/// One that is neither playing nor waiting in the queue and never began was
-/// passed over by the queue (its seen flag was set meanwhile): `cutscene_not_played`.
-fn answer_cutscene_asks(world: &mut World) {
-    use ambition_extension_sdk::action::{ActionResult, ActionStage};
-    use ambition_platformer2d_shared_tangle::action_results::ActionMailbox;
-    let now = world.get_resource::<ambition_time::SimTick>().map_or(0, |tick| tick.0);
-    let playing: Vec<(String, u32)> = world
-        .get_resource::<ambition_cutscene::ActiveCutscene>()
-        .map(|active| active.iter().filter_map(|cutscene| Some((cutscene.script_id().to_owned(), cutscene.room?))).collect())
-        .unwrap_or_default();
-    let queued = world.get_resource::<ambition_cutscene::CutsceneTriggerQueue>().map(|queue| queue.0.clone()).unwrap_or_default();
-    let replay = world.get_resource::<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>().cloned();
-    let mut holders = world.query_filtered::<Entity, With<CutsceneAsks>>();
-    let holders: Vec<Entity> = holders.iter(world).collect();
-    for holder in holders {
-        let mut asks = world.get::<CutsceneAsks>(holder).unwrap().clone();
+/// Answer only at a playback boundary. An empty scene crosses both in one tick.
+pub(crate) fn notify(commands: &mut Commands, room: Option<u32>, run: u32, stage: ActionStage, code: &'static str) {
+    use ambition_extension_sdk::action::ActionResult;
+    use ambition_platformer2d_shared_tangle::action_results::{ActionMailbox, publish_action_result_on_entity};
+    let Some(room) = room else { return };
+    if run == 0 { return; }
+    commands.queue(move |world: &mut World| {
+        let now = world.get_resource::<ambition_time::SimTick>().map_or(0, |tick| tick.0);
+        let terminal = stage != ActionStage::Applied;
         let mut answers = Vec::new();
-        asks.rows.retain_mut(|ask| {
-            if replay.as_ref().is_some_and(|replay| !replay.allows(Some(LiveRoomInstance::from_ordinal(ask.room)))) {
-                return true;
-            }
-            let plays = playing.iter().any(|(id, room)| *id == ask.id && *room == ask.room);
-            let waits = queued.iter().any(|trigger| trigger.id == ask.id && trigger.room == Some(ask.room));
-            if plays {
-                if !ask.began {
-                    ask.began = true;
-                    answers.push((ask.ticket.clone(), ActionStage::Applied, false, "cutscene_started"));
-                }
-                true
-            } else if ask.began {
-                answers.push((ask.ticket.clone(), ActionStage::Completed, true, "cutscene_ended"));
-                false
-            } else if waits {
-                true
-            } else {
-                answers.push((ask.ticket.clone(), ActionStage::Failed, true, "cutscene_not_played"));
-                false
-            }
-        });
-        let Some(mailbox) = world.get::<ActionMailbox>(holder) else {
-            world.entity_mut(holder).remove::<CutsceneAsks>();
-            continue;
-        };
-        // A canceled or expired ticket is no longer waited for.
-        asks.rows.retain(|ask| mailbox.is_pending(&ask.ticket));
-        for (ticket, stage, terminal, code) in answers {
-            ambition_platformer2d_shared_tangle::action_results::publish_action_result_on_entity(world,
-                holder, ActionResult {ticket, stage, terminal, tick: now, code: code.into(),
-                message: String::new(), subjects: Vec::new()});
+        let mut holders = world.query::<(Entity, &mut CutsceneAsks, Option<&ActionMailbox>)>();
+        for (holder, mut asks, mailbox) in holders.iter_mut(world) {
+            if !asks.rows.iter().any(|a| (a.room, a.run) == (room, run)) { continue; }
+            asks.rows.retain(|ask| {
+                if (ask.room, ask.run) != (room, run) { return true; }
+                if !mailbox.is_some_and(|m| m.is_pending(&ask.ticket)) { return false; }
+                answers.push((holder, ask.ticket.clone()));
+                !terminal
+            });
         }
-        if *world.get::<CutsceneAsks>(holder).unwrap() != asks {
-            *world.get_mut::<CutsceneAsks>(holder).unwrap() = asks;
+        for (holder, ticket) in answers {
+            publish_action_result_on_entity(world, holder, ActionResult {
+                ticket, stage, terminal, tick: now, code: code.into(),
+                message: String::new(), subjects: Vec::new(),
+            });
         }
-    }
+    });
 }

@@ -176,5 +176,6 @@ NPC, and in some cases a unique NPC constructed while the game runs.
 - A shared set must not depend on the rooms of one dimension. Start with one town.
 - The joined table of a wardrobe already has what this needs: tracks, tints and swapped pictures.
 
-**Exit:** a room with at least 20 different people from one profile, with one copy of the motion and
-the pictures in memory.
+**First town in use.** The pirate port gate plaza draws 20 people from the Tomas profile
+(`07fe6e6a75`, `2a5eb2f5db`). Each person uses the same sheet and motion. The room seed
+selects a dye and a set of visible parts. The cycle test checks all 48 combinations.

@@ -785,6 +785,20 @@ pub fn load_fx_sheet(
     ))
 }
 
+/// The sheets that a character needs while it is resident.
+pub fn character_fx_targets(
+    sprite_content: &ambition_sprite_sheet::SpriteContent,
+    registry: &ambition_characters::prepared::PreparedCharacterRegistry,
+    character_id: &str,
+) -> std::collections::BTreeSet<&'static str> {
+    let moveset = registry.get(character_id).and_then(|prepared| prepared.kit.projectable_moveset());
+    let effects = moveset.into_iter().flat_map(|moveset| moveset.moves.iter().flat_map(|spec| spec.vfx_effects()));
+    let mut owed = ambition_sprite_sheet::fx::owned_fx_sheets_named_by(&sprite_content, effects);
+    // And the sheets that name this character their owner.
+    owed.extend(ambition_sprite_sheet::fx::owned_fx_sheets_of(&sprite_content, character_id));
+    owed
+}
+
 /// Demand the character-owned FX sheets a realized character's moveset names,
 /// and those whose record names it an owner.
 ///
@@ -805,11 +819,7 @@ pub fn demand_character_fx_sheets(sprite_content: &ambition_sprite_sheet::Sprite
     // arrives beside — not to whatever the boot set happened to choose.
     quality: Option<&VisualQualityBudget>,
 ) -> Vec<&'static str> {
-    let moveset = registry.get(character_id).and_then(|prepared| prepared.kit.projectable_moveset());
-    let effects = moveset.into_iter().flat_map(|moveset| moveset.moves.iter().flat_map(|spec| spec.vfx_effects()));
-    let mut owed = ambition_sprite_sheet::fx::owned_fx_sheets_named_by(&sprite_content, effects);
-    // And the sheets that name this character their owner.
-    owed.extend(ambition_sprite_sheet::fx::owned_fx_sheets_of(&sprite_content, character_id));
+    let owed = character_fx_targets(sprite_content, registry, character_id);
     let mut demanded = Vec::new();
     for target in owed {
         if !set.contains(target)

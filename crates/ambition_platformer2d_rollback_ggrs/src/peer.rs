@@ -32,8 +32,9 @@ pub struct PeerContentContract {
 }
 
 /// The immutable content and schema proposal for one peer timeline.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PeerTimelineContract {
+    pub opening_room: Option<Arc<str>>,
     pub content: Option<PeerContentContract>,
     pub schema: SnapshotSchemaFingerprint,
     pub input_wire_identity: u32,
@@ -41,8 +42,9 @@ pub struct PeerTimelineContract {
 
 impl From<&RollbackTimelineContract> for PeerTimelineContract {
     fn from(local: &RollbackTimelineContract) -> Self {
-        let RollbackTimelineContract { content, schema } = local;
+        let RollbackTimelineContract { content, schema, opening_room } = local;
         Self {
+            opening_room: opening_room.clone(),
             content: content.map(|PreparedContentIdentity {
                 fingerprint_schema, fingerprint, snapshot_schema, epoch: _,
             }| PeerContentContract { fingerprint_schema, fingerprint, snapshot_schema }),
@@ -377,7 +379,7 @@ impl PeerTransport for LoopbackTransport {
     fn offer_contract(&self, generation: u32, contract: &PeerTimelineContract) -> Result<(), String> {
         let mut link = self.link.lock().expect("no holder of the link panics");
         match link.contracts.entry((generation, self.address)) {
-            std::collections::btree_map::Entry::Vacant(entry) => { entry.insert(*contract); }
+            std::collections::btree_map::Entry::Vacant(entry) => { entry.insert(contract.clone()); }
             std::collections::btree_map::Entry::Occupied(entry) if entry.get() == contract => {}
             _ => return Err(format!("peer {} already proposed another contract for generation {}", self.address, generation)),
         }
@@ -386,7 +388,7 @@ impl PeerTransport for LoopbackTransport {
 
     fn receive_contract(&self, generation: u32, from: SocketAddr) -> Result<Option<PeerTimelineContract>, String> {
         Ok(self.link.lock().expect("no holder of the link panics")
-            .contracts.get(&(generation, from)).copied())
+            .contracts.get(&(generation, from)).cloned())
     }
 }
 
@@ -480,7 +482,7 @@ mod tests {
         let (alice, bob) = loopback_transports(a, b, 0);
         let current = crate::session::timeline_contract(&World::new());
         let proposal = PeerTimelineContract::from(&current);
-        let mut incompatible = proposal;
+        let mut incompatible = proposal.clone();
         incompatible.input_wire_identity ^= 1;
         bob.offer_contract(0, &incompatible).unwrap();
         let lineage = PeerLineage {

@@ -797,24 +797,42 @@ Char Cole: Don't open that. It's a whole tree, and if it gets air now it's a bon
 
 title: art_museum_geppetto
 ---
-<<if condition("world.flag_set", "museum_following")>>
+<<if verdict("world.flag_set", "museum_following") == "satisfied">>
     <<jump art_museum_companion>>
-<<elseif condition("world.flag_set", "museum_at_stores")>>
+<<elseif verdict("world.flag_set", "museum_following") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("world.flag_set", "museum_at_stores") == "satisfied">>
     <<jump art_museum_stores>>
-<<elseif condition("world.flag_set", "museum_at_strip")>>
+<<elseif verdict("world.flag_set", "museum_at_stores") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("world.flag_set", "museum_at_strip") == "satisfied">>
     <<jump art_museum_strip>>
-<<elseif condition("world.flag_set", "museum_at_matinee")>>
+<<elseif verdict("world.flag_set", "museum_at_strip") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("world.flag_set", "museum_at_matinee") == "satisfied">>
     <<jump art_museum_matinee>>
-<<elseif condition("world.flag_set", "museum_at_orrery")>>
+<<elseif verdict("world.flag_set", "museum_at_matinee") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("world.flag_set", "museum_at_orrery") == "satisfied">>
     <<jump art_museum_orrery>>
-<<elseif condition("world.flag_set", "museum_at_early")>>
+<<elseif verdict("world.flag_set", "museum_at_orrery") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("world.flag_set", "museum_at_early") == "satisfied">>
     <<jump art_museum_early>>
-<<elseif condition("world.flag_set", "museum_at_pairs")>>
+<<elseif verdict("world.flag_set", "museum_at_early") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("world.flag_set", "museum_at_pairs") == "satisfied">>
     <<jump art_museum_pairs>>
-<<elseif condition("world.flag_set", "museum_at_morning")>>
+<<elseif verdict("world.flag_set", "museum_at_pairs") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("world.flag_set", "museum_at_morning") == "satisfied">>
     <<jump art_museum_morning>>
-<<elseif condition("world.flag_set", "museum_away") and verdict("world.flag_set", "museum_at_desk") == "not_satisfied">>
+<<elseif verdict("world.flag_set", "museum_at_morning") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("world.flag_set", "museum_away") == "satisfied" and verdict("world.flag_set", "museum_at_desk") == "not_satisfied">>
     <<jump art_museum_walking>>
+<<elseif verdict("world.flag_set", "museum_away") == "unanswerable" or verdict("world.flag_set", "museum_at_desk") == "unanswerable">>
+    <<stop>>
 <<else>>
     <<jump art_museum_welcome>>
 <<endif>>
@@ -859,9 +877,9 @@ Geppetto: Welcome to the Museum of Superseded Things! You're just in time. Which
     Geppetto: Since the last rehanging. That's how we measure time here.
     Geppetto: When a new piece comes in, I take the old one down and carry it into the stores.
 -> I'll look around on my own.
-    <<if condition("world.flag_set", "museum_following")>>
+    <<if verdict("world.flag_set", "museum_following") == "satisfied">>
         <<jump art_museum_home>>
-    <<else>>
+    <<elseif verdict("world.flag_set", "museum_following") == "not_satisfied">>
         Geppetto: I'll be here by the register.
     <<endif>>
 ===

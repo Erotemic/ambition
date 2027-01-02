@@ -199,9 +199,6 @@ pub struct ActiveRoomTransitionLoad {
     pub phase: RoomTransitionLoadPhase,
     pub failure: Option<String>,
     pub asset_work_id: LoadWorkId,
-    /// The actor names this transition's plan stages, published for the host's
-    /// asset contributor so it does not become a second authority on them.
-    pub staged_actor_names: Vec<String>,
     pub asset_readiness_complete: bool,
     pub last_asset_progress: Option<(usize, usize)>,
     /// When `last_asset_progress` last MOVED, on the feel clock — the only
@@ -1201,7 +1198,6 @@ pub fn begin_room_transition_load_system(
             phase: RoomTransitionLoadPhase::AwaitingReadiness,
             failure: None,
             asset_work_id: asset_work_id.clone(),
-            staged_actor_names: Vec::new(),
             asset_readiness_complete: false,
             last_asset_progress: None,
             asset_progress_since: None,
@@ -1446,7 +1442,6 @@ pub fn begin_room_transition_load_system(
             }
         };
         active.construction_preflight_duration = Some(construction_preflight_started.elapsed());
-        let staged_names = construction_plan.content_staged_names();
         active.construction_plan = Some(construction_plan);
         set_work_state(
             &mut loads,
@@ -1466,12 +1461,7 @@ pub fn begin_room_transition_load_system(
         // item; a headless or minimal host has no presentation asset authority
         // and its barrier stays honest by SKIPPING the contributor rather than
         // pretending an asset loaded.
-        //
-        // `staged_names` is published for the contributor because it is derived
-        // from the plan the engine just preflighted — recomputing it host-side
-        // would be a second authority on what the target room stages.
         if asset_contributor.is_some() {
-            active.staged_actor_names = staged_names;
             set_room_transition_work_state(
                 &mut loads,
                 &mut load_events,
@@ -1713,7 +1703,6 @@ mod tests {
             phase: RoomTransitionLoadPhase::AwaitingReadiness,
             failure: None,
             asset_work_id: LoadWorkId::new("room-transition.assets:b"),
-            staged_actor_names: Vec::new(),
             asset_readiness_complete: false,
             last_asset_progress: None,
             asset_progress_since: None,
@@ -1931,7 +1920,6 @@ mod tests {
             phase: RoomTransitionLoadPhase::AwaitingReadiness,
             failure: None,
             asset_work_id: LoadWorkId::new("room-transition.assets:b"),
-            staged_actor_names: Vec::new(),
             asset_readiness_complete: false,
             last_asset_progress: None,
             asset_progress_since: None,
@@ -2102,7 +2090,6 @@ mod checkpoint_failure_tests {
             phase: RoomTransitionLoadPhase::Failed,
             failure: Some("the destination room could not be prepared".into()),
             asset_work_id: LoadWorkId::new("room-transition.assets:x"),
-            staged_actor_names: Vec::new(),
             asset_readiness_complete: false,
             last_asset_progress: None,
             asset_progress_since: None,
@@ -2222,7 +2209,6 @@ mod checkpoint_failure_tests {
             phase: RoomTransitionLoadPhase::Failed,
             failure: Some("preparation failed".into()),
             asset_work_id: LoadWorkId::new("room-transition.assets:x"),
-            staged_actor_names: Vec::new(),
             asset_readiness_complete: false,
             last_asset_progress: None,
             asset_progress_since: None,

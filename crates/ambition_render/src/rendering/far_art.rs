@@ -16,25 +16,19 @@ use bevy::ecs::query::QueryFilter;
 use bevy::prelude::*;
 
 use ambition_platformer2d_core::RoomGeometry;
-use ambition_platformer2d_shared_tangle::camera_layers::MainCamera;
-use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance, LiveRoomOf};
+use ambition_platformer2d_shared_tangle::camera_layers::{MainCamera, Reach, REACH, WIDE_ROOM};
+pub(crate) use ambition_platformer2d_shared_tangle::camera_layers::WideRoomReach;
+#[cfg(test)]
+use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
+use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomOf};
 use ambition_sim_view::PresentsView;
 
 use super::camera::PresentedViewFrames;
 use super::parallax::ParallaxLayerVisual;
 use super::spatial_scenery::{SceneryBatch, SpatialSceneryCard};
 
-/// A room of ordinary length shows all of its art.
-const WIDE_ROOM: f32 = 7680.0;
-/// How far past the edge of a view the art is ready. The fastest traveler, a
-/// ship at 6,000 px/s, crosses it in half a second.
-const REACH: f32 = 3000.0;
 /// All of the art is judged again when a view has moved this far.
 const STEP: f32 = 400.0;
-/// The least distance of the eye from the play plane. A view shows more of
-/// what stands behind the plane, in proportion.
-const EYE: f32 = 900.0;
-
 #[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
 pub(crate) struct FarArtSet;
 
@@ -58,39 +52,6 @@ struct PlacedArt {
     fixed: Without<ParallaxLayerVisual>,
     #[cfg(feature = "card_view")]
     source: Without<super::card_view::CardScope>,
-}
-
-/// What a view of one room reaches: its middle, and half of its width.
-#[derive(Clone, Copy, PartialEq, Debug)]
-struct Reach {
-    room: LiveRoomInstance,
-    x: f32,
-    half: f32,
-}
-
-impl Reach {
-    fn holds(&self, left: f32, right: f32, behind: f32) -> bool {
-        let half = self.half * (1.0 + behind.max(0.0) / EYE);
-        left <= self.x + half && right >= self.x - half
-    }
-}
-
-/// What the views of each wide room reach. An ordinary room has no entry, and
-/// there is none while a portal can show any part of a room.
-#[derive(Resource, Default)]
-pub(crate) struct WideRoomReach(Vec<Reach>);
-
-impl WideRoomReach {
-    #[cfg(test)]
-    pub(crate) fn around(room: LiveRoomInstance, x: f32, half: f32) -> Self {
-        Self(vec![Reach { room, x, half }])
-    }
-
-    /// Whether a view can soon show what is at `x` (render axis) in `room`.
-    pub(crate) fn holds(&self, room: LiveRoomInstance, x: f32) -> bool {
-        let mut views = self.0.iter().filter(|reach| reach.room == room).peekable();
-        views.peek().is_none() || views.any(|reach| reach.holds(x, x, 0.0))
-    }
 }
 
 #[derive(Default)]
@@ -125,6 +86,9 @@ fn hide_art_no_view_reaches(
     #[cfg(not(feature = "portal_render"))]
     let sees_afar = false;
     let mut reaches: Vec<Reach> = Vec::new();
+    if reached.portal != sees_afar {
+        reached.portal = sees_afar;
+    }
     if !sees_afar {
         for (view, frame) in frames.iter() {
             if rooms.in_room(frame.room).is_none_or(|room| room.0.size.x <= WIDE_ROOM) {
@@ -139,17 +103,17 @@ fn hide_art_no_view_reaches(
             reaches.push(Reach { room: frame.room, x: frame.plane_center.x, half: width * 0.5 * frame.orthographic_scale + REACH });
         }
     }
-    if reaches.is_empty() && judged.hidden.is_empty() && reached.0.is_empty() {
+    if reaches.is_empty() && judged.hidden.is_empty() && reached.views.is_empty() {
         return;
     }
-    let steady = reaches.len() == reached.0.len()
-        && reaches.iter().zip(&reached.0).all(|(now, was)| {
+    let steady = reaches.len() == reached.views.len()
+        && reaches.iter().zip(&reached.views).all(|(now, was)| {
             now.room == was.room && (now.x - was.x).abs() < STEP && (now.half - was.half).abs() < STEP
         });
     if !steady {
-        reached.0 = reaches;
+        reached.views = reaches;
     }
-    let reaches = &reached.0;
+    let reaches = &reached.views;
     let Judged { hidden, asked } = &mut *judged;
     asked.clear();
     // Hidden art that is not judged any more, for example because it now has

@@ -332,13 +332,13 @@ pub fn report_image_census(
         //
         // File-backed only. Procedural inserts have no load to stamp and never
         // leave this bucket; listing them would push real findings past the cap.
-        let unrouted: Vec<String> = ledger
-            .unrouted_resident()
+        let unrouted = ledger.unrouted_resident();
+        let unrouted_total = unrouted.len();
+        let unrouted: Vec<String> = unrouted
             .into_iter()
             .take(UNROUTED_NAMED)
             .map(|(mp, path)| format!("{mp:.1}MP {path}"))
             .collect();
-        let unrouted_total = ledger.unrouted_resident().len();
         // Only where a draw is possible. Without a render world nothing is
         // extracted, so every resident image would read as "never drawn".
         let render_world_present =
@@ -352,7 +352,7 @@ pub fn report_image_census(
                         (n + c, mp + road_mp)
                     });
                 // By owner, because an eviction decision starts from an owner.
-                let rows = by_road
+                let mut rows: Vec<_> = by_road
                     .into_iter()
                     .map(|(road, (c, mp))| {
                         let road = match road {
@@ -363,6 +363,12 @@ pub fn report_image_census(
                         format!("{road} {c}×{mp:.1}MP")
                     })
                     .collect();
+                // Sort the full list only once, at exit.
+                if exiting {
+                    rows.extend(ledger.resident_never_drawn().into_iter()
+                        .take(UNROUTED_NAMED)
+                        .map(|(mp, owner, path)| format!("{owner} {mp:.1}MP {path}")));
+                }
                 (count, megapixels, rows)
             });
         (

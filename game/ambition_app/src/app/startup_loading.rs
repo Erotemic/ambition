@@ -536,6 +536,7 @@ const PRESENTATION_DEADLINE: std::time::Duration = std::time::Duration::from_sec
 /// gameplay opened, and nothing of the room is still coming in.
 #[cfg(feature = "render")]
 fn reveal_direct_startup_room(
+    resume: ambition_platformer2d::world_flow::OpeningResume,
     mut commands: Commands,
     mut state: ResMut<DirectStartupLoadingState>,
     settling: Option<Res<ambition_platformer2d::render::rendering::presentation_settling::PresentationSettling>>,
@@ -553,7 +554,7 @@ fn reveal_direct_startup_room(
     let ticked = tick.is_none_or(|tick| tick.get() > opened_tick);
     let settled = settling.as_deref().is_none_or(|settling| settling.is_empty());
     let update = state.update_serial;
-    let presented = state.presented.observe(update, ticked && settled);
+    let presented = state.presented.observe(update, ticked && settled && !resume.pending());
     let waited = time.elapsed().saturating_sub(opened_at);
     if !presented {
         if waited < PRESENTATION_DEADLINE {
@@ -588,10 +589,7 @@ fn build_startup_manifest(sprite_content: &ambition_platformer2d::sprite_sheet::
         .content_staging
         .try_requests_for(room)
         .map_err(|error| format!("content staging failed: {error}"))?;
-    let mut staged_names = staged
-        .iter()
-        .map(|request| request.name.clone())
-        .collect::<Vec<_>>();
+    let mut staged_names = ambition_platformer2d::world_flow::first_room_staged_names(room, staged);
     // Deferred character sheets for the FIRST room materialize here, behind
     // the startup cover — the same barrier semantics room transitions get.
     // Sheets beyond the per-frame ration go to the global demand, exactly as
@@ -611,11 +609,10 @@ fn build_startup_manifest(sprite_content: &ambition_platformer2d::sprite_sheet::
         room,
         inputs.encounter_waves.as_deref(),
     ));
-    staged_names.sort();
-    staged_names.dedup();
+    let demanded_characters = ambition_platformer2d::world_flow::room_character_tokens(room, &staged_names);
     ambition_platformer2d::world_flow::demand_room_character_sheets(&sprite_content,
         room,
-        &staged_names,
+        &demanded_characters,
         &mut inputs.game_assets,
         &inputs.asset_catalog,
         &inputs.asset_server,
@@ -652,7 +649,6 @@ fn build_startup_manifest(sprite_content: &ambition_platformer2d::sprite_sheet::
         }
     }
     let room_manifest = build_loaded_room_asset_manifest(room, &staged_names, &inputs.game_assets, inputs.boss_catalog.as_deref());
-    let demanded_characters = ambition_platformer2d::world_flow::room_character_tokens(room, &staged_names);
     let room_spec = Some(std::sync::Arc::new(room.clone()));
 
     let mut supporting = Vec::new();

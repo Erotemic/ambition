@@ -189,7 +189,11 @@ pub(crate) fn prepare_ambition_world(app: &mut App) {
     app.insert_resource(AmbitionWorldRequest {
         catalog: catalog.clone(),
         world_manifest: world_manifest.clone(),
-        start_room: resource_override,
+        explicit_room: resource_override.is_some(),
+        start_room: resource_override.or_else(|| {
+            app.world().get_resource::<crate::start_profile::AppliedStartProfile>()
+                .and_then(|applied| applied.profile.entry_room.clone())
+        }),
         strict_start_room,
         starting_character,
         builds_a_home_body,
@@ -264,6 +268,7 @@ pub(crate) struct AmbitionWorldRequest {
     catalog: ambition_platformer2d::asset_manager::platformer_assets::Platformer2dAssetCatalog,
     world_manifest: ambition_platformer2d::world::world_manifest::WorldManifest,
     start_room: Option<String>,
+    explicit_room: bool,
     strict_start_room: bool,
     starting_character: ambition_platformer2d_session::initial_body::StartingCharacter,
     builds_a_home_body: bool,
@@ -327,6 +332,7 @@ fn build_ambition_world(
         catalog,
         world_manifest,
         start_room: resource_override,
+        explicit_room,
         strict_start_room,
         starting_character,
         builds_a_home_body,
@@ -389,7 +395,9 @@ fn build_ambition_world(
         } else if start_room == authored::GROUND_FLOOR {
             start_room = floor_address(&crate::hotel::number::FloorIndex::ground());
         }
-        if room_set.set_start_by_id(&start_room) {
+        if explicit_room && room_set.override_opening(&start_room) {
+            eprintln!("[ambition] explicit start room: {start_room}");
+        } else if room_set.set_start_by_id(&start_room) {
             eprintln!("[ambition] start room: {start_room}");
         } else if room_set.set_activation_by_id(&start_room).is_some() {
             // A room a source resolves (a hotel address): the session

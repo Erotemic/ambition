@@ -1633,6 +1633,10 @@ fn every_gameplay_message_channel_is_rewound_on_rollback_or_named() {
             "bevy's asset lifecycle, delivered on the frame clock",
         ),
         (
+            "ambition_menu::MenuScrollDragged",
+            "Only the pause menu reads pointer motion. A simulation rewind must not move the scroll bar.",
+        ),
+        (
             "ambition_menu::MenuTabActivated",
             "a menu tab click: both readers are MENU systems (`grid_menu_tab_activated` \
              switches flat-menu tabs, `basic_shell_pointer` drives the launcher), and \

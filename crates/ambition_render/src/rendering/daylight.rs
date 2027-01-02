@@ -240,7 +240,7 @@ fn glow_mesh(lamps: &[(Vec4, Vec4, Vec4)]) -> Mesh {
             colors.push(light.extend(1.0).to_array());
         }
     }
-    Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::RENDER_WORLD)
+    Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::default())
         .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, positions)
         .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, ways)
         .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, colors)

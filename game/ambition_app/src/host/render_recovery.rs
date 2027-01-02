@@ -41,6 +41,7 @@ pub const MAX_DEVICE_LOST_RECOVERIES: u32 = 2;
 pub struct RenderRecoveryLedger {
     /// Device-loss recoveries attempted so far in this run.
     pub device_lost_recoveries: u32,
+    pub memory_recovery_attempted: bool,
     /// The category this host has already declared TERMINAL and said so about.
     ///
     /// ⛔⛔ WITHOUT THIS, A TERMINAL ERROR IS AN INFINITE LOG. Bevy's
@@ -104,7 +105,7 @@ pub enum RenderResponse {
 /// | category | response | why |
 /// |---|---|---|
 /// | `DeviceLost` | recover, up to [`MAX_DEVICE_LOST_RECOVERIES`], then stop | a driver reset or a wake from sleep is survivable; an endless one is a flashing loop |
-/// | `OutOfMemory` | stop rendering | ⛔ RECOVERING WOULD RE-ALLOCATE what just failed to fit. The frame that ran out is the frame recovery would run again |
+/// | `OutOfMemory` | release prefetched art and try once | a second failure stops rendering |
 /// | `Validation` | quit | wgpu says the engine used it wrongly. That is OUR defect, it will not fix itself, and a player watching it repeat learns nothing |
 /// | `Internal` | quit | the driver reported a fault it could not attribute. Fail loudly |
 ///
@@ -116,6 +117,7 @@ pub fn response_for(error: ErrorType, recoveries_so_far: u32) -> RenderResponse 
             RenderResponse::Recover
         }
         ErrorType::DeviceLost => RenderResponse::StopRendering,
+        ErrorType::OutOfMemory if recoveries_so_far == 0 => RenderResponse::Recover,
         ErrorType::OutOfMemory => RenderResponse::StopRendering,
         ErrorType::Validation | ErrorType::Internal => RenderResponse::Quit,
         // ⛔⛔ NO CATCH-ALL, DELIBERATELY. The first draft had `_ => Quit` with a
@@ -141,24 +143,61 @@ fn report_once(world: &mut World, error: ErrorType) -> bool {
 }
 
 /// Bridge the pure policy to Bevy's handler signature.
+/// A device reset loses the only copy of the pixels for a file that
+/// uploaded with RENDER_WORLD. Reload through the same handle and settings.
+/// Generated images and meshes keep their source data for extraction.
+fn restore_images(world: &mut World) {
+    use bevy::ecs::system::RunSystemOnce;
+    use ambition_platformer2d::asset_manager::image_stages::AppGpuPreparedImages;
+    if !world.contains_resource::<Assets<Image>>() || !world.contains_resource::<AssetServer>() {
+        return;
+    }
+    // Process the last handles that the trim released before we request files.
+    if let Err(error) = world.run_system_once(Assets::<Image>::track_assets) {
+        warn!("Could not retire the unused images before recovery: {error}");
+    }
+    let server = world.resource::<AssetServer>();
+    let prepared = world.get_resource::<AppGpuPreparedImages>();
+    for (id, image) in world.resource::<Assets<Image>>().iter() {
+        if image.asset_usage == bevy::asset::RenderAssetUsages::RENDER_WORLD && image.data.is_none() {
+            if let Some(path) = server.get_path(id) {
+                if let Some(prepared) = prepared {
+                    prepared.mark_awaiting(id.untyped());
+                }
+                server.reload(path);
+            }
+        }
+    }
+}
+
 fn decide(
     error: &RenderError,
     main_world: &mut World,
     _render_world: &mut World,
 ) -> RenderErrorPolicy {
-    let ledger = main_world.get_resource::<RenderRecoveryLedger>().copied();
-    let recoveries = ledger.map(|l| l.device_lost_recoveries).unwrap_or(0);
-
+    let memory = error.ty == ErrorType::OutOfMemory;
+    let ledger = *main_world.get_resource_or_init::<RenderRecoveryLedger>();
+    let recoveries = if memory {
+        u32::from(ledger.memory_recovery_attempted)
+    } else {
+        ledger.device_lost_recoveries
+    };
     match response_for(error.ty, recoveries) {
         RenderResponse::Recover => {
-            let attempt = recoveries + 1;
-            if let Some(mut ledger) = main_world.get_resource_mut::<RenderRecoveryLedger>() {
-                ledger.device_lost_recoveries = attempt;
+            if memory {
+                use bevy::ecs::system::RunSystemOnce;
+                main_world.resource_mut::<RenderRecoveryLedger>().memory_recovery_attempted = true;
+                if let Err(error) = main_world.run_system_once(ambition_platformer2d::world_flow::release_prefetched_art) {
+                    warn!("Could not release prefetched art: {error}");
+                }
+            } else {
+                main_world.resource_mut::<RenderRecoveryLedger>().device_lost_recoveries += 1;
             }
+            restore_images(main_world);
             error!(
                 target: "ambition_app::render_recovery",
-                "render device lost ({}); rebuilding the renderer, attempt {attempt} of {MAX_DEVICE_LOST_RECOVERIES}",
-                error.description,
+                "rebuild the renderer after {:?} ({}), attempt {}",
+                error.ty, error.description, recoveries + 1,
             );
             // ⭐ THE DEFAULT `RenderCreation` IS AMBITION'S, and that is checked
             // rather than assumed: the `VisibleRenderMode::Windowed` arm in
@@ -202,6 +241,20 @@ fn decide(
 mod tests {
     use super::*;
 
+    #[test]
+    fn memory_failure_has_one_retry_independent_of_device_loss() {
+        let mut main = World::new();
+        let mut render = World::new();
+        let mut poll = |ty| decide(
+            &RenderError { ty, description: "test".into(), source: None },
+            &mut main,
+            &mut render,
+        );
+        assert!(matches!(poll(ErrorType::DeviceLost), RenderErrorPolicy::Recover(_)));
+        assert!(matches!(poll(ErrorType::OutOfMemory), RenderErrorPolicy::Recover(_)));
+        assert!(matches!(poll(ErrorType::OutOfMemory), RenderErrorPolicy::StopRendering));
+    }
+
     /// Every category Bevy can report has a decided answer.
     ///
     /// ⭐ THIS IS THE TEST THE CAMPAIGN ASKED FOR, and it is a PURE one on
@@ -212,12 +265,15 @@ mod tests {
         assert_eq!(
             response_for(ErrorType::DeviceLost, 0),
             RenderResponse::Recover,
-            "a lost device is the one category a game can come back from"
+            "a lost device can recover"
         );
         assert_eq!(
             response_for(ErrorType::OutOfMemory, 0),
+            RenderResponse::Recover,
+        );
+        assert_eq!(
+            response_for(ErrorType::OutOfMemory, 1),
             RenderResponse::StopRendering,
-            "recovering from OOM would re-allocate exactly what did not fit"
         );
         assert_eq!(response_for(ErrorType::Validation, 0), RenderResponse::Quit);
         assert_eq!(response_for(ErrorType::Internal, 0), RenderResponse::Quit);
@@ -339,15 +395,11 @@ mod tests {
     }
 
     /// Exhausting the recovery budget is terminal, and terminal means quiet.
-    ///
-    /// The device-lost road reaches `StopRendering` by a different route than
-    /// `OutOfMemory` does — through the budget rather than straight off the
-    /// category — so it gets its own arm.
     #[test]
     fn an_exhausted_device_lost_budget_stops_reporting_too() {
         let mut ledger = RenderRecoveryLedger {
             device_lost_recoveries: MAX_DEVICE_LOST_RECOVERIES,
-            terminal_reported: None,
+            ..Default::default()
         };
         assert_eq!(
             response_for(ErrorType::DeviceLost, ledger.device_lost_recoveries),

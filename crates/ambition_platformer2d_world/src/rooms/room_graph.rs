@@ -633,6 +633,7 @@ pub struct RoomSet {
     /// field is read only when a session activates, and hot reload
     /// normalizes it to the room it reloads from (it is not `start`).
     pub(crate) activation: Activation,
+    pub(crate) explicit_opening: bool,
     /// Index of the catalog room the player starts in on a fresh sandbox,
     /// read through [`RoomSet::start`] and written through
     /// [`RoomSet::set_start_by_id`].

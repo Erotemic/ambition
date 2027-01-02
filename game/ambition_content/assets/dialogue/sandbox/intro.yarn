@@ -8,7 +8,7 @@ title: creator_intro
     Garrett: Dill. I got the jars. All of them.
 <<endif>>
 <<if verdict("world.flag_set", "intro_colour_seen") == "not_satisfied" and condition("story.now", "act0.day")>>
-    <<if (condition("costume.worn", "scoutbow") and not condition_pair("costume.dyed", "scoutbow", "rose")) or (condition("costume.worn", "scoutbowtie") and not condition_pair("costume.dyed", "scoutbowtie", "rose"))>>
+    <<if (condition("costume.worn", "scoutbow") and verdict_pair("costume.dyed", "scoutbow", "rose") == "not_satisfied") or (condition("costume.worn", "scoutbowtie") and verdict_pair("costume.dyed", "scoutbowtie", "rose") == "not_satisfied")>>
         Garrett: That's a good colour on you.
         <<command "world.set_flag" "intro_colour_seen" true>>
     <<endif>>
@@ -337,7 +337,7 @@ Garrett: The charger is on the left, past the sandbag. This ends the day. Anythi
 
 title: workshop_dye
 ---
-<<if condition("inventory.holds", "scoutbow") or condition("inventory.holds", "scoutbowtie")>>
+<<if verdict("inventory.holds", "scoutbow") == "satisfied" or verdict("inventory.holds", "scoutbowtie") == "satisfied">>
     Which one?
     -> Bow <<if condition("inventory.holds", "scoutbow")>>
         <<jump workshop_dye__scoutbow>>
@@ -345,7 +345,7 @@ title: workshop_dye
         <<jump workshop_dye__scoutbowtie>>
     -> Leave it as it is.
         <<stop>>
-<<else>>
+<<elseif verdict("inventory.holds", "scoutbow") == "not_satisfied" and verdict("inventory.holds", "scoutbowtie") == "not_satisfied">>
     The clip fits a bow or a bow tie.
 <<endif>>
 ===
@@ -1140,16 +1140,22 @@ title: hobford_caper
     Caper: I keep laying out five cups. Sorry. Give me a minute.
     <<stop>>
 <<endif>>
-<<if condition_pair("resident.distrusts", "npc_hobford_caper", "@initiator")>>
+<<if verdict_pair("resident.distrusts", "npc_hobford_caper", "@initiator") == "satisfied">>
     Caper: I saw you hurt one of my friends. I need some space.
     <<stop>>
-<<elseif condition("expedition.active", "salt_mine_check")>>
+<<elseif verdict_pair("resident.distrusts", "npc_hobford_caper", "@initiator") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.active", "salt_mine_check") == "satisfied">>
     <<jump salt_walk_caper>>
-<<elseif condition_pair("resident.witnessed_death", "npc_hobford_caper", "npc_hobford_duckworth")>>
+<<elseif verdict("expedition.active", "salt_mine_check") == "unanswerable">>
+    <<stop>>
+<<elseif verdict_pair("resident.witnessed_death", "npc_hobford_caper", "npc_hobford_duckworth") == "satisfied">>
     Caper: I saw Duckworth fall. I keep thinking there must have been something I could do.
-<<elseif condition_pair("resident.witnessed_harm", "npc_hobford_caper", "npc_hobford_duckworth")>>
+<<elseif verdict_pair("resident.witnessed_death", "npc_hobford_caper", "npc_hobford_duckworth") == "unanswerable">>
+    <<stop>>
+<<elseif verdict_pair("resident.witnessed_harm", "npc_hobford_caper", "npc_hobford_duckworth") == "satisfied">>
     Caper: I saw Duckworth take that hit. I'd like to check on him when I get a chance.
-<<else>>
+<<elseif verdict_pair("resident.witnessed_harm", "npc_hobford_caper", "npc_hobford_duckworth") == "not_satisfied">>
     Caper: Oh, hello. Can I help you?
 <<endif>>
 -> Could I come along to the salt mine? <<if verdict("expedition.active", "mine_escort") == "not_satisfied">>
@@ -1194,11 +1200,13 @@ title: hobford_duckworth
 <<if condition("expedition.active", "salt_mine_check")>>
     <<jump salt_walk_duckworth>>
 <<endif>>
-<<if condition("expedition.returned", "salt_mine_check")>>
+<<if verdict("expedition.returned", "salt_mine_check") == "satisfied">>
     Duckworth: Everyone back safe, one sample. I'm putting that down as a good day.
-<<elseif condition("expedition.turned_back", "salt_mine_check")>>
+<<elseif verdict("expedition.returned", "salt_mine_check") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.turned_back", "salt_mine_check") == "satisfied">>
     Duckworth: We called it off. A little salt isn't worth losing a friend.
-<<else>>
+<<elseif verdict("expedition.turned_back", "salt_mine_check") == "not_satisfied">>
     Duckworth: Sorry, just adding something up. There we are.
 <<endif>>
 -> Could I come along to the salt mine? <<if verdict("expedition.active", "mine_escort") == "not_satisfied">>
@@ -1273,11 +1281,13 @@ title: hobford_cricket
 <<if condition("expedition.active", "salt_mine_check")>>
     <<jump salt_walk_cricket>>
 <<endif>>
-<<if condition("expedition.returned", "salt_mine_check")>>
+<<if verdict("expedition.returned", "salt_mine_check") == "satisfied">>
     Cricket: Look, the pink goes all the way through! I thought it was just the surface.
-<<elseif condition("expedition.turned_back", "salt_mine_check")>>
+<<elseif verdict("expedition.returned", "salt_mine_check") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.turned_back", "salt_mine_check") == "satisfied">>
     Cricket: We'll have to go back for that sample another day.
-<<else>>
+<<elseif verdict("expedition.turned_back", "salt_mine_check") == "not_satisfied">>
     Cricket: Hello. Mind if I finish this thought? ... There.
 <<endif>>
 -> Could I come along to the salt mine? <<if verdict("expedition.active", "mine_escort") == "not_satisfied">>
@@ -1319,11 +1329,13 @@ title: hobford_jean_claude
 <<if condition("expedition.active", "salt_mine_check")>>
     <<jump salt_walk_jean_claude>>
 <<endif>>
-<<if condition("expedition.returned", "salt_mine_check")>>
+<<if verdict("expedition.returned", "salt_mine_check") == "satisfied">>
     Jean-Claude: All that way and my ankle's fine. Wait till I tell Caper.
-<<elseif condition("expedition.turned_back", "salt_mine_check")>>
+<<elseif verdict("expedition.returned", "salt_mine_check") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.turned_back", "salt_mine_check") == "satisfied">>
     Jean-Claude: Next time, then. I'll keep practising.
-<<else>>
+<<elseif verdict("expedition.turned_back", "salt_mine_check") == "not_satisfied">>
     Jean-Claude: Mrs. Tallow says I have to practise outside. Probably fair.
 <<endif>>
 -> Could I come along to the salt mine? <<if verdict("expedition.active", "mine_escort") == "not_satisfied">>
@@ -1542,11 +1554,13 @@ Mrs. Tallow: Busy! Agnes is helping me again this week. I don't know what I'd do
     <<command "world.set_region" "weather_hobford" "free">>
 -> Where are the adventurers? <<if condition("expedition.active", "salt_mine_check")>>
     Mrs. Tallow: The town pays them each time they make the mine safe. Most of it comes back here for supper.
-    <<if condition("expedition.preparing", "salt_mine_check")>>
+    <<if verdict("expedition.preparing", "salt_mine_check") == "satisfied">>
         Mrs. Tallow: Packing up for the salt mine. Caper's just had my last clean tea towel for bandages.
-    <<elseif condition("expedition.returning", "salt_mine_check")>>
+    <<elseif verdict("expedition.preparing", "salt_mine_check") == "unanswerable">>
+        <<stop>>
+    <<elseif verdict("expedition.returning", "salt_mine_check") == "satisfied">>
         Mrs. Tallow: They left for the mine this morning. They usually come back through the woods. I've kept their table.
-    <<else>>
+    <<elseif verdict("expedition.returning", "salt_mine_check") == "not_satisfied">>
         Mrs. Tallow: Down at the salt mine. Take the west road. Look for the lamps under the workshop.
     <<endif>>
 -> What's in that saucer? <<if condition("expedition.returned", "salt_mine_check")>>
@@ -1996,9 +2010,9 @@ Wren: Hello! I'm not working. I checked.
 title: mine_guard_request
 ---
 <<command "expedition.ask_guard" "mine_escort" "@initiator">>
-<<if condition("expedition.active", "mine_escort")>>
+<<if verdict("expedition.active", "mine_escort") == "satisfied">>
     <<jump mine_guard_name>>
-<<else>>
+<<elseif verdict("expedition.active", "mine_escort") == "not_satisfied">>
     I can't spare anyone just now. If you go alone, take the west road through the woods. Go left into the cliff below the workshop. Follow the lamps.
 <<endif>>
 ===
@@ -2010,24 +2024,30 @@ title: mine_guard_name
 <<else>>
     Sir Cumference has the watch. You'll hear his armour before you see him.
 <<endif>>
-<<if condition("expedition.finishing", "mine_escort")>>
+<<if verdict("expedition.finishing", "mine_escort") == "satisfied">>
     Give him a moment to finish up here.
-<<elseif condition("expedition.returning", "mine_escort")>>
+<<elseif verdict("expedition.finishing", "mine_escort") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.returning", "mine_escort") == "satisfied">>
     He should be on his way back to the Drover's Rest.
-<<else>>
+<<elseif verdict("expedition.returning", "mine_escort") == "not_satisfied">>
     West through the woods, as far as the mine entrance. You'll have to go on alone from there.
 <<endif>>
 ===
 
 title: mine_guard_walk
 ---
-<<if condition("expedition.finishing", "mine_escort")>>
+<<if verdict("expedition.finishing", "mine_escort") == "satisfied">>
     One moment. I've got something to finish before we go.
-<<elseif condition("expedition.returning", "mine_escort")>>
+<<elseif verdict("expedition.finishing", "mine_escort") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.returning", "mine_escort") == "satisfied">>
     I'm heading back to the Drover's Rest. Want to walk back together?
-<<elseif condition("expedition.at_site", "mine_escort")>>
+<<elseif verdict("expedition.returning", "mine_escort") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.at_site", "mine_escort") == "satisfied">>
     There's the mouth of the mine. I'll keep watch here a little while. Mind your footing in there.
-<<else>>
+<<elseif verdict("expedition.at_site", "mine_escort") == "not_satisfied">>
     West through the woods. I'll wait up if you fall behind.
 <<endif>>
 <<jump guard_road>>
@@ -2036,7 +2056,7 @@ title: mine_guard_walk
 title: salt_party_invitation
 ---
 <<command "expedition.start" "salt_mine_check">>
-<<if condition("expedition.active", "salt_mine_check")>>
+<<if verdict("expedition.active", "salt_mine_check") == "satisfied">>
     <<command "expedition.join" "salt_mine_check" "@initiator">>
     <<present_speaker "npc_hobford_jean_claude">>
     Jean-Claude: Yes! I call first kick at the slug!
@@ -2045,24 +2065,34 @@ title: salt_party_invitation
     <<present_speaker "npc_hobford_duckworth">>
     Duckworth: Down through the brine, out under the oak, then back here for supper. You've got the last stool!
     Duckworth: We'll wait if you fall behind. Just say if you want us to go on without you.
-<<else>>
+<<elseif verdict("expedition.active", "salt_mine_check") == "not_satisfied">>
     I'd like to. We're short of hands just now. Ask at the Drover's Rest before we set out.
 <<endif>>
 ===
 
 title: salt_walk_caper
 ---
-<<if condition("expedition.preparing", "salt_mine_check")>>
+<<if verdict("expedition.preparing", "salt_mine_check") == "satisfied">>
     Caper: Hold this end while I roll it up. There. Four bandages, and a clean cloth for the sample.
-<<elseif condition("expedition.approaching", "salt_mine_check")>>
+<<elseif verdict("expedition.preparing", "salt_mine_check") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.approaching", "salt_mine_check") == "satisfied">>
     Caper: I'll meet you by the mine sign. Do you think the spiders will be awake?
-<<elseif condition("expedition.gathering", "salt_mine_check")>>
+<<elseif verdict("expedition.approaching", "salt_mine_check") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.gathering", "salt_mine_check") == "satisfied">>
     Caper: Give me a moment. I'm counting heads. And trying not to count spider legs.
-<<elseif condition("expedition.outbound", "salt_mine_check")>>
+<<elseif verdict("expedition.gathering", "salt_mine_check") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.outbound", "salt_mine_check") == "satisfied">>
     Caper: If you see a spider, could you tell Duckworth first?
-<<elseif condition("expedition.at_site", "salt_mine_check")>>
+<<elseif verdict("expedition.outbound", "salt_mine_check") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.at_site", "salt_mine_check") == "satisfied">>
     Caper: Lay it on the cloth, Cricket. I'll tie the corners up. No sense getting brine all over the bandages.
-<<elseif condition("expedition.returning", "salt_mine_check")>>
+<<elseif verdict("expedition.at_site", "salt_mine_check") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.returning", "salt_mine_check") == "satisfied">>
     Caper: I'll check everyone's feet back at the Drover's Rest. Even yours, if you like.
 <<endif>>
 <<jump salt_road>>
@@ -2070,15 +2100,23 @@ title: salt_walk_caper
 
 title: salt_walk_duckworth
 ---
-<<if condition("expedition.preparing", "salt_mine_check")>>
+<<if verdict("expedition.preparing", "salt_mine_check") == "satisfied">>
     Duckworth: Oil, string, a little change for supper. Right. Let's go.
-<<elseif condition("expedition.approaching", "salt_mine_check")>>
+<<elseif verdict("expedition.preparing", "salt_mine_check") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.approaching", "salt_mine_check") == "satisfied">>
     Duckworth: West through the woods. Meet us by the lamps at the foot of the cliff.
-<<elseif condition("expedition.gathering", "salt_mine_check")>>
+<<elseif verdict("expedition.approaching", "salt_mine_check") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.gathering", "salt_mine_check") == "satisfied">>
     Duckworth: Nobody goes in alone. When the last one's here, we'll take a breath and go together.
-<<elseif condition("expedition.outbound", "salt_mine_check")>>
+<<elseif verdict("expedition.gathering", "salt_mine_check") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.outbound", "salt_mine_check") == "satisfied">>
     Duckworth: Keep the brine on your right till you see the steps. I'll cover Caper.
-<<elseif condition("expedition.at_site", "salt_mine_check")>>
+<<elseif verdict("expedition.outbound", "salt_mine_check") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.at_site", "salt_mine_check") == "satisfied">>
     <<if condition_pair("expedition.accompanying", "salt_mine_check", "@initiator") and boss_cleared_verdict("intro_salt_run_great_slug") == "satisfied" and verdict("world.flag_set", "until_rest.salt_mine_wage") == "not_satisfied">>
         Duckworth: Five coins. Your share for making the mine safe. Mind the salt on them.
         <<command "wallet.pay" "@initiator" 5>>
@@ -2086,7 +2124,9 @@ title: salt_walk_duckworth
     <<else>>
         Duckworth: I'll watch the steps. Cricket needs both hands free.
     <<endif>>
-<<elseif condition("expedition.returning", "salt_mine_check")>>
+<<elseif verdict("expedition.at_site", "salt_mine_check") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.returning", "salt_mine_check") == "satisfied">>
     Duckworth: Back to the Drover's Rest. Take the hatch under the oak if you're still down in the mine.
 <<endif>>
 <<jump salt_road>>
@@ -2094,17 +2134,27 @@ title: salt_walk_duckworth
 
 title: salt_walk_cricket
 ---
-<<if condition("expedition.preparing", "salt_mine_check")>>
+<<if verdict("expedition.preparing", "salt_mine_check") == "satisfied">>
     Cricket: One last twist of the wick. You can share my light down there.
-<<elseif condition("expedition.approaching", "salt_mine_check")>>
+<<elseif verdict("expedition.preparing", "salt_mine_check") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.approaching", "salt_mine_check") == "satisfied">>
     Cricket: I'm taking the light to the mine below the workshop. See you there!
-<<elseif condition("expedition.gathering", "salt_mine_check")>>
+<<elseif verdict("expedition.approaching", "salt_mine_check") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.gathering", "salt_mine_check") == "satisfied">>
     Cricket: Let's wait for everyone. I hate going down those steps in the dark myself.
-<<elseif condition("expedition.outbound", "salt_mine_check")>>
+<<elseif verdict("expedition.gathering", "salt_mine_check") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.outbound", "salt_mine_check") == "satisfied">>
     Cricket: Stay in my light. The seam we want is up past the big slug.
-<<elseif condition("expedition.at_site", "salt_mine_check")>>
+<<elseif verdict("expedition.outbound", "salt_mine_check") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.at_site", "salt_mine_check") == "satisfied">>
     Cricket: Look at the pink stripe in this salt! Hold the light there while I take a sample.
-<<elseif condition("expedition.returning", "salt_mine_check")>>
+<<elseif verdict("expedition.at_site", "salt_mine_check") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.returning", "salt_mine_check") == "satisfied">>
     Cricket: Mind your head on the way out. I caught mine on a root last time.
 <<endif>>
 <<jump salt_road>>
@@ -2112,17 +2162,27 @@ title: salt_walk_cricket
 
 title: salt_walk_jean_claude
 ---
-<<if condition("expedition.preparing", "salt_mine_check")>>
+<<if verdict("expedition.preparing", "salt_mine_check") == "satisfied">>
     Jean-Claude: I can get my boots on in ten seconds. Count!
-<<elseif condition("expedition.approaching", "salt_mine_check")>>
+<<elseif verdict("expedition.preparing", "salt_mine_check") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.approaching", "salt_mine_check") == "satisfied">>
     Jean-Claude: Race you to the cave mouth under the workshop!
-<<elseif condition("expedition.gathering", "salt_mine_check")>>
+<<elseif verdict("expedition.approaching", "salt_mine_check") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.gathering", "salt_mine_check") == "satisfied">>
     Jean-Claude: Five little hops while we wait. Keeps my ankles warm. One, two...
-<<elseif condition("expedition.outbound", "salt_mine_check")>>
+<<elseif verdict("expedition.gathering", "salt_mine_check") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.outbound", "salt_mine_check") == "satisfied">>
     Jean-Claude: See those crystals? I bet I could bounce right up to the shelf.
-<<elseif condition("expedition.at_site", "salt_mine_check")>>
+<<elseif verdict("expedition.outbound", "salt_mine_check") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.at_site", "salt_mine_check") == "satisfied">>
     Jean-Claude: I've got the rope round the rock. One tug for more slack, two and I'll haul it up.
-<<elseif condition("expedition.returning", "salt_mine_check")>>
+<<elseif verdict("expedition.at_site", "salt_mine_check") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("expedition.returning", "salt_mine_check") == "satisfied">>
     Jean-Claude: Last one back to the Drover's Rest gets the wobbly stool!
 <<endif>>
 <<jump salt_road>>
@@ -2243,18 +2303,26 @@ title: salt_road
 <<if condition_pair("expedition.accompanying", "salt_mine_check", "@initiator")>>
 -> Still with you. Lead on.
 -> What's up ahead?
-    <<if condition("expedition.returning", "salt_mine_check")>>
+    <<if verdict("expedition.returning", "salt_mine_check") == "satisfied">>
         Up the steps, out by the oak, and home to supper.
-    <<elseif condition("expedition.at_site", "salt_mine_check")>>
+    <<elseif verdict("expedition.returning", "salt_mine_check") == "unanswerable">>
+        <<stop>>
+    <<elseif verdict("expedition.at_site", "salt_mine_check") == "satisfied">>
         Nothing worse than a sharp rock. Give me a moment with this stripe.
-    <<elseif condition("expedition.outbound", "salt_mine_check")>>
+    <<elseif verdict("expedition.at_site", "salt_mine_check") == "unanswerable">>
+        <<stop>>
+    <<elseif verdict("expedition.outbound", "salt_mine_check") == "satisfied">>
         <<if $listener_id == "npc_hobford_caper">>
             There's one on the ceiling. I'm not going to say one what.
         <<else>>
             Rats, then a plank over the brine. Then something that snores.
         <<endif>>
-    <<elseif condition("expedition.gathering", "salt_mine_check")>>
+    <<elseif verdict("expedition.outbound", "salt_mine_check") == "unanswerable">>
+        <<stop>>
+    <<elseif verdict("expedition.gathering", "salt_mine_check") == "satisfied">>
         A drop, then the adit. It's dark past the first bend, so stay in my light.
+    <<elseif verdict("expedition.gathering", "salt_mine_check") == "unanswerable">>
+        <<stop>>
     <<elseif $listener_id == "npc_hobford_jean_claude">>
         A cliff! Then a hole! Then a bigger hole!
     <<else>>

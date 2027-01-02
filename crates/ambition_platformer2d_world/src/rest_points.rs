@@ -28,7 +28,7 @@ impl Stations<'_, '_> {
 }
 
 /// A station can offer a second use while a condition holds.
-#[derive(Component, Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[derive(Component, Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize, Hash)]
 pub struct AlternatePrompt {
     pub when: crate::placements::PresenceCondition,
     pub text: String,

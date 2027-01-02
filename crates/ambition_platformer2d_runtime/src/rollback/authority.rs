@@ -137,6 +137,9 @@ impl RollbackTimelineStatus {
 /// What a live timeline promised about the world it rewinds.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RollbackTimelineContract {
+    /// The opening is part of the session agreement. Saves can select
+    /// different rooms from the same content.
+    pub opening_room: Option<std::sync::Arc<str>>,
     pub content: Option<PreparedContentIdentity>,
     pub schema: SnapshotSchemaFingerprint,
 }
@@ -380,6 +383,7 @@ mod tests {
 
     fn contract() -> RollbackTimelineContract {
         RollbackTimelineContract {
+            opening_room: None,
             content: None,
             schema: SnapshotSchemaFingerprint::from_bytes([7u8; 32]),
         }

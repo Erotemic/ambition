@@ -530,7 +530,7 @@ fn white_art(width: usize, height: usize, data: Vec<u8>) -> Image {
         TextureDimension::D2,
         data,
         TextureFormat::Rgba8UnormSrgb,
-        bevy::asset::RenderAssetUsages::RENDER_WORLD,
+        bevy::asset::RenderAssetUsages::default(),
     );
     // Smooth at any size, whatever the project's default for pixel art.
     image.sampler = bevy::image::ImageSampler::linear();

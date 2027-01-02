@@ -1,6 +1,6 @@
 # Agent 5: engine, simulation, scripts and release
 
-**In hand:** Agent 3 requests for app, renderer and content tests (no map file).
+**In hand:** agent 3 generated character tests and item 2 (no map file).
 
 **Result:** a save opens where it was made, an author can direct a scene from
 scripts, and a friend can get a build.
@@ -16,10 +16,6 @@ Sizes: S is hours, M is a day, L is more than a day.
 
 ## Saves and faults
 
-1. **Open a session in the room that its save names** (P1, M; Jon 2026-12-25). A
-   launch with a save shows the hub, runs it, then changes room. First hold the
-   cover until the saved room is ready (S). Then build that room first. See
-   [room loading](../engine/room-transition-loading.md).
 2. **Payments and fines** (P2, S to M each): a rewind gives back a fine that never
    expires; two seats can buy the last item of a panel; two equal reports become one.
    See [triage](../triage/README.md).
@@ -69,14 +65,10 @@ Sizes: S is hours, M is a day, L is more than a day.
 
 ## Requests
 
-- **Five red tests in `app_it`** (from agent 3, 2027-01-02; not caused by combat work).
-  `rollback_coverage`: the two resource tests name `MotionKernels`, and the one for the shipped game also names 17
-  resources of `ambition_dev_ui`. `rollback_exit_oracle`: the message `ambition_menu::MenuScrollDragged` has no clear,
-  and `PartDye`, `LooseProp`, `PropTalk` and `AlternatePrompt` have a probe that sees only that they are there.
-  `gnu_ton_fight::a_player_grabs_the_end_of_a_tilted_shoulder_and_climbs_up`: the player stands at (1062, 758) and
-  does not hang from the lip at (980, 794). The movement code changed on 2027-01-01.
-- **Four red tests in `content_it`** (from agent 3, 2027-01-01; not caused by combat work).
-  Three are in `dialogue_lint`: `a_sell_lines_guard_and_its_sale_name_the_same_item` and
-  `a_shop_lines_three_prices_agree` find too few shop lines, because the shops are panels
-  now; `no_shipped_gate_reads_an_unanswered_question_as_no` names gates that ask `not
-  condition(..)`. The other is `puppy_slug_forced_seat::a_body_that_cannot_jump_is_not_given_a_jump_by_the_stage`.
+- **Red tests of the generated characters** (from agent 3, 2027-01-02; they were red before the cleanup of
+  that drawing). In the sprite renderer, `tests/test_chargen_*.py`: `shoulder_saddle` (16; `LimbProfile` has no
+  `shoulder_saddle` now), `hairdesign` (2), `workwear` (2), `face_identity`, `facial_features`, `midface` and
+  `orbital_anatomy` (1 each). Delete a test whose subject is gone. In `test_chargen.py`: the hat tests stop at the hat
+  `tricorne`, which only the cartoon look draws; three clip tests and the binding test find gaps between parts
+  (`part_continuity_gap`); the geisha test looks for features that the cartoon look does not name. Also
+  `test_chargen_applies.py` (`sleeve_band_mark`) and `test_chargen_toon.py` (`typed_page` of `art_ann_abel`).

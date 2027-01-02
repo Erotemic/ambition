@@ -1220,6 +1220,7 @@ fn live_authority() -> ActiveRollbackAuthority {
         None,
         Some(SessionScopeId(1)),
         RollbackTimelineContract {
+            opening_room: None,
             content: None,
             schema: SnapshotSchemaFingerprint::from_bytes([7u8; 32]),
         },

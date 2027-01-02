@@ -1,5 +1,6 @@
 //! Prepare room assets and report readiness for startup and transitions.
 
+use ambition_platformer2d_core::AabbExt;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::time::Duration;
@@ -30,7 +31,8 @@ use crate::sprite_sheet::character::CharacterSpriteAsset;
 use crate::sprite_sheet::game_assets::{
     ensure_parallax_layers_for_room, EntitySprite, GameAssets, ParallaxLayerAsset, ParallaxTheme, RoomDressingPart,
 };
-use crate::world::rooms::{InteractionKindSpec, RoomSet, RoomSpec};
+use crate::world::rooms::{InteractionKindSpec, LiveRoomDefinition, RoomSet, RoomSpec};
+use ambition_platformer2d_shared_tangle::camera_layers::near_entry;
 
 use crate::runtime::room_transition::{
     set_room_transition_work_state, PrefetchIdentity, PrefetchedByRoom,
@@ -210,6 +212,7 @@ pub(crate) struct RoomTransitionAssetContext<'w, 's> {
     /// character's sheet can be named, and the only one reachable from outside
     /// this workspace.
     /// The boss catalog, for the boss sheets a boss room demands on preparation.
+    pub(crate) live_bosses: Option<Res<'w, ambition_sim_view::BossRenderIndex>>,
     pub(crate) boss_catalog: Option<Res<'w, crate::boss_encounter::BossCatalog>>,
     pub(crate) encounter_waves: Option<Res<'w, EncounterWaveBook>>,
     /// What the PLAYER population and driven bodies wear: the characters a
@@ -229,6 +232,7 @@ pub(crate) struct RoomTransitionAssetContext<'w, 's> {
     /// actor wears the character whose sprite it shows. Both are residency
     /// owners a room commit must keep (`RoomResidencyOwners`).
     pub(crate) roster: Option<Res<'w, crate::actor::MatchParticipantRoster>>,
+    pub(crate) skins: bevy::prelude::Query<'w, 's, &'static crate::characters::actor::WornSkin>,
     pub(crate) actor_worn: bevy::prelude::Query<
         'w,
         's,
@@ -350,6 +354,35 @@ impl RoomManifestDraft {
 /// Get the placed characters and the additional characters that the caller
 /// supplies. Use this list to load character art and check its readiness.
 pub fn room_character_tokens(room: &RoomSpec, additional_characters: &[String]) -> Vec<String> {
+    characters_at(room, additional_characters, &[])
+}
+
+pub fn first_room_staged_names(
+    room: &RoomSpec,
+    requests: Vec<ambition_platformer2d_actor_spawn::SpawnActorRequest>,
+) -> Vec<String> {
+    requests.into_iter()
+        .filter(|request| near_entry(room.world.size.x, room.world.spawn.x, request.pos.x))
+        .map(|request| request.name)
+        .collect()
+}
+
+fn near_any_entry(room: &RoomSpec, entries: &[f32], x: f32) -> bool {
+    if entries.is_empty() {
+        near_entry(room.world.size.x, room.world.spawn.x, x)
+    } else {
+        entries.iter().any(|&entry| near_entry(room.world.size.x, entry, x))
+    }
+}
+
+fn entrances_from(source: &LiveRoomDefinition, target: &LiveRoomDefinition) -> Vec<f32> {
+    source.exits().iter()
+        .filter(|exit| exit.to_room == target.id())
+        .filter_map(|exit| target.arrival_at(&exit.to_zone).map(|at| at.x))
+        .collect()
+}
+
+fn characters_at(room: &RoomSpec, additional_characters: &[String], entries: &[f32]) -> Vec<String> {
     let mut names = additional_characters.to_vec();
     for placement in &room.placements {
         if let PlacementSchema::Interactable(spec) = &placement.schema {
@@ -358,7 +391,9 @@ pub fn room_character_tokens(room: &RoomSpec, additional_characters: &[String]) 
                 ..
             } = &spec.kind
             {
-                names.push(character_id.clone());
+                if near_any_entry(room, entries, placement.aabb.center().x) {
+                    names.push(character_id.clone());
+                }
             }
         }
     }
@@ -366,7 +401,9 @@ pub fn room_character_tokens(room: &RoomSpec, additional_characters: &[String]) 
     // to the manifest's lookup, so the enemy must be demanded here, by the
     // character it instantiates (not by its placement name).
     for enemy in &room.enemy_spawns {
-        names.push(enemy.payload.character_id.to_string());
+        if near_any_entry(room, entries, enemy.aabb.center().x) {
+            names.push(enemy.payload.character_id.to_string());
+        }
     }
     names.sort();
     names.dedup();
@@ -433,16 +470,11 @@ pub fn inspect_demanded_characters(
     }
 }
 
-/// Name every character this room stages and hand the list to the ENGINE to
-/// decode, before the manifest is built — so the reveal barrier waits on those
-/// sheets exactly like it waits on parallax themes.
-///
-/// All that is left here is naming what this room stages, which is content knowledge the host
-/// legitimately has.
+/// Demand the same list of sheets that the reveal barrier checks.
 #[allow(clippy::too_many_arguments)]
 pub fn demand_room_character_sheets(sprite_content: &crate::sprite_sheet::SpriteContent,
     room: &RoomSpec,
-    staged_actor_names: &[String],
+    names: &[String],
     assets: &mut GameAssets,
     catalog: &Platformer2dAssetCatalog,
     asset_server: &AssetServer,
@@ -464,12 +496,11 @@ pub fn demand_room_character_sheets(sprite_content: &crate::sprite_sheet::Sprite
     // sheets there would draw placeholders live.
     retire_all_but: Option<&RoomResidencyOwners>,
 ) {
-    let names = room_character_tokens(room, staged_actor_names);
     // Every character is realized at the user's tier; the room has no say
     // (Jon, 2026-09-02: no lower tier for gallery previews). What a commit
     // decides is OWNERSHIP: who stays resident.
     let retired = match retire_all_but {
-        Some(owners) => assets.characters.retire_realizations_except(&owners.0),
+        Some(owners) => owners.retire_unused(assets, sprite_content, registry),
         None => Default::default(),
     };
     if !retired.is_empty() {
@@ -532,9 +563,39 @@ pub fn demand_room_character_sheets(sprite_content: &crate::sprite_sheet::Sprite
 /// — they are neither placed nor staged nor worn until they spawn — and their
 /// sheets decoded again in the open after activation, re-binding the drawn
 /// quads mid-match (`zero_duration_pump` caught the anchor shift).
-pub struct RoomResidencyOwners(pub(crate) std::collections::BTreeSet<String>);
+pub struct RoomResidencyOwners {
+    characters: BTreeSet<String>,
+    bosses: BTreeSet<String>,
+}
 
 impl RoomResidencyOwners {
+    fn retire_unused(
+        &self,
+        assets: &mut GameAssets,
+        sprite_content: &crate::sprite_sheet::SpriteContent,
+        registry: &crate::characters::prepared::PreparedCharacterRegistry,
+    ) -> BTreeSet<String> {
+        assets.boss_sprites.retain(|key, _| self.bosses.contains(key));
+        let retired = assets.characters.retire_realizations_except(&self.characters);
+        if !retired.is_empty() {
+            // Two characters can use the same effect. Keep the union.
+            let mut keep: BTreeSet<_> = crate::sprite_sheet::fx::core_fx_targets(sprite_content).collect();
+            for (token, _) in assets.characters.resident_sheets() {
+                let id = assets.characters.declared_id(token).unwrap_or(token);
+                keep.extend(ambition_platformer2d_assets::character_sprites::character_fx_targets(
+                    sprite_content, registry, id,
+                ));
+            }
+            for target in assets.fx.targets() {
+                if !keep.contains(target) {
+                    assets.fx.remove(target);
+                }
+            }
+        }
+        retired
+    }
+
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn for_room<'a>(
         room_set: &RoomSet,
         room: &crate::world::rooms::LiveRoomDefinition,
@@ -542,19 +603,56 @@ impl RoomResidencyOwners {
         worn: &[String],
         claimed: impl IntoIterator<Item = &'a str>,
         encounter_waves: Option<&EncounterWaveBook>,
+        catalog: Option<&crate::boss_encounter::BossCatalog>,
+        live: Option<&ambition_sim_view::BossRenderIndex>,
     ) -> Self {
-        let mut tokens: Vec<String> = room_character_tokens(room.spec(), staged_actor_names);
+        let mut bosses = live_boss_keys(live);
+        let mut include_bosses = |spec: &RoomSpec| {
+            if let Some(catalog) = catalog {
+                bosses.extend(crate::game_assets::boss_sheet_keys_for_room(spec, catalog));
+            }
+        };
+        include_bosses(room.spec());
+        let mut tokens = staged_actor_names.to_vec();
         tokens.extend(worn.iter().cloned());
         tokens.extend(claimed.into_iter().map(str::to_string));
         for address in room_set.neighbors_of(room) {
             let Ok(neighbor) = room_set.resolve(&address) else {
                 continue;
             };
-            tokens.extend(room_character_tokens(neighbor.spec(), &[]));
+            include_bosses(neighbor.spec());
+            tokens.extend(characters_at(neighbor.spec(), &[], &entrances_from(room, &neighbor)));
             tokens.extend(room_encounter_characters(neighbor.spec(), encounter_waves));
         }
-        Self(tokens.into_iter().collect())
+        Self { characters: tokens.into_iter().collect(), bosses }
     }
+}
+
+/// When the device runs out of memory, give up the prefetched sheets.
+/// A live body or a seat still owns its form and its skin.
+pub fn release_prefetched_art(
+    assets: Option<ResMut<GameAssets>>,
+    content: Option<Res<crate::sprite_sheet::SpriteContent>>,
+    cast: crate::characters::prepared::SessionCast,
+    roster: Option<Res<crate::actor::MatchParticipantRoster>>,
+    forms: bevy::prelude::Query<&crate::characters::actor::CharacterForm>,
+    skins: bevy::prelude::Query<&crate::characters::actor::WornSkin>,
+    live: Option<Res<ambition_sim_view::BossRenderIndex>>,
+) {
+    let (Some(mut assets), Some(content), Some(registry)) = (assets, content, cast.get()) else { return };
+    let mut claims = residency_claims(roster.as_deref(), forms.iter());
+    claims.extend(skins.iter().map(|skin| skin.id().to_owned()));
+    let owners = RoomResidencyOwners {
+        characters: claims.into_iter().collect(),
+        bosses: live_boss_keys(live.as_deref()),
+    };
+    owners.retire_unused(&mut assets, &content, registry);
+}
+
+fn live_boss_keys(live: Option<&ambition_sim_view::BossRenderIndex>) -> BTreeSet<String> {
+    live.into_iter().flat_map(|index| index.iter())
+        .map(|(_, boss)| boss.behavior_id.to_ascii_lowercase().replace('-', "_"))
+        .collect()
 }
 
 /// The residency claims that are neither a room's placements nor a worn
@@ -568,7 +666,8 @@ pub(crate) fn residency_claims<'a>(
     let mut claims: Vec<String> = roster
         .into_iter()
         .flat_map(|roster| roster.participants.iter())
-        .map(|participant| participant.character.as_str().to_string())
+        .flat_map(|participant| std::iter::once(&participant.character).chain(participant.skin.iter()))
+        .map(|id| id.as_str().to_string())
         .collect();
     claims.extend(actor_worn.into_iter().map(|worn| worn.id().to_string()));
     claims
@@ -703,10 +802,9 @@ pub(crate) fn build_room_asset_manifest(sprite_content: &crate::sprite_sheet::Sp
             }
         }
     }
-    let staged_actor_names = characters.as_slice();
-    demand_room_character_sheets(&sprite_content,
+    demand_room_character_sheets(sprite_content,
         room,
-        staged_actor_names,
+        &characters,
         assets,
         catalog,
         asset_server,
@@ -718,7 +816,6 @@ pub(crate) fn build_room_asset_manifest(sprite_content: &crate::sprite_sheet::Sp
         worn,
         retire_all_but,
     );
-    let characters = room_character_tokens(room, staged_actor_names);
     (describe_room_assets(room, &characters, assets, boss_catalog), characters)
 }
 
@@ -1149,11 +1246,20 @@ pub(crate) fn contribute_room_transition_assets_system(sprite_content: bevy::pre
     // them one per frame from then on.
     // `bevy::platform::time::Instant` is sub-frame on wasm and native alike.
     let manifest_started = bevy::platform::time::Instant::now();
-    let claimed: Vec<String> =
+    let mut claimed: Vec<String> =
         residency_claims(context.roster.as_deref(), context.actor_worn.iter());
     let waves = context.encounter_waves.as_deref();
-    let mut additional_characters = active.staged_actor_names.clone();
+    let entries: Vec<_> = active.intent.transfers().map(|transfer| {
+        let arrival = &transfer.arrival;
+        arrival.point().or_else(|| target.arrival_at(arrival.through_zone()?))
+            .unwrap_or(target_spec.world.spawn).x
+    }).collect();
+    let staged = active.construction_plan.as_ref().map(|plan| {
+        plan.content_staged_names(|x| near_any_entry(target_spec, &entries, x))
+    }).unwrap_or_default();
+    let mut additional_characters = characters_at(target_spec, &staged, &entries);
     additional_characters.extend(room_encounter_characters(target_spec, waves));
+    claimed.extend(context.skins.iter().map(|skin| skin.id().to_owned()));
     let owners = RoomResidencyOwners::for_room(
         &room_set,
         target,
@@ -1161,6 +1267,8 @@ pub(crate) fn contribute_room_transition_assets_system(sprite_content: bevy::pre
         &worn,
         claimed.iter().map(String::as_str),
         waves,
+        context.boss_catalog.as_deref(),
+        context.live_bosses.as_deref(),
     );
     let (manifest, demanded) = build_room_asset_manifest(&sprite_content,
         target_spec,
@@ -1805,13 +1913,13 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
                     continue;
                 }
             };
-        let mut staged_names = construction_plan.content_staged_names();
+        let entries: Vec<_> = live_rooms.iter()
+            .filter(|source| sources.iter().any(|id| id == source.id()))
+            .flat_map(|source| entrances_from(source, &definition))
+            .collect();
+        let staged = construction_plan.content_staged_names(|x| near_any_entry(room, &entries, x));
+        let mut staged_names = characters_at(room, &staged, &entries);
         staged_names.extend(room_encounter_characters(room, encounter_waves.as_deref()));
-        // ⭐ The prefetch loads a neighbour's WHOLE cast, in the open, so the
-        // door finds it ready and shows no loading screen. Visible frames are
-        // protected where the hitch happens: the per-frame upload budget
-        // (`host::render_asset_budget`). Until 2026-10-04 it realized one
-        // character (the start ration's worth) and left the rest for the door.
         let (mut manifest, _) = build_room_asset_manifest(&sprite_content,
             room,
             &props,
@@ -1914,11 +2022,16 @@ mod tests {
                 Aabb::new(Vec2::splat(64.0), Vec2::splat(8.0)),
             ));
         }
+        room.world.size.x = 20_000.0;
+        room.placements[1].aabb = Aabb::new(Vec2::new(19_000.0, 64.0), Vec2::splat(8.0));
+        assert_eq!(room_character_tokens(&room, &[]), ["placed_a"]);
+        assert_eq!(characters_at(&room, &[], &[19_500.0]), ["placed_b"]);
+        let names = characters_at(&room, &["staged".to_owned()], &[100.0, 19_500.0]);
         let mut props = SystemState::<crate::game_assets::RoomPropSheets>::new(app.world_mut());
         let props = props.get(app.world()).unwrap();
         let mut states = crate::assets::materialization::CharacterLoadStates::default();
         let (_, demanded) = build_room_asset_manifest(
-            &sprite_content, &room, &props, &["staged".to_owned()], &mut GameAssets::default(),
+            &sprite_content, &room, &props, &names, &mut GameAssets::default(),
             &catalog, app.world().resource::<AssetServer>(), &mut Assets::default(),
             &ResolvedVisualQuality::default(), &mut states, &Default::default(), &Default::default(),
             None, &[], None,
@@ -1955,22 +2068,23 @@ mod tests {
             ));
         let claims = residency_claims(Some(&roster), []);
         assert_eq!(claims, vec!["npc_pirate_admiral".to_string()]);
+        claimed.extend(context.skins.iter().map(|skin| skin.id().to_owned()));
         let owners = RoomResidencyOwners::for_room(
             &room_set,
             &room_set.definition(0).unwrap(),
             &[],
             &["worn_one".to_string()],
             claims.iter().map(String::as_str),
-            None,
+            None, None, None,
         );
         for id in ["npc_pirate_admiral", "worn_one"] {
             assert!(
-                owners.0.contains(id),
+                owners.characters.contains(id),
                 "{id} must survive the commit: {:?}",
-                owners.0
+                owners.characters
             );
         }
-        assert!(!owners.0.contains("somebody_else"));
+        assert!(!owners.characters.contains("somebody_else"));
     }
 
     /// A character the room DEMANDED but the ration has not yet realized holds

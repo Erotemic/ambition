@@ -85,11 +85,11 @@ dialogue in the map. People that a scene brings in are not counted.
 | [Art](art-country.md#open) | 38, with the museum 48 | 22 | pigments, two fights, tours | No people in the new towns |
 | [Business](business-dimension.md#next) | 21 | 35 | two fights, 19 chests | No tall place. One track |
 | [Automaton](automaton-dimension.md#open) | 9 | 10 | the PCA, Overflow | No settlement |
-| [Magical](#the-woods-of-magical) | 17 | 25 | 24 enemies, arches | No goal and no woods |
+| [Magical](#the-woods-of-magical) | 17 | 25 | 24 enemies, arches, one quest | |
 | [Noodle](noodle-dimension.md) | 16 | 10 | the temple, the cook contest | |
 | Pirates and Ninjas | 27, with the voyage 30 | 45 | the voyage, raids, three quests | No country inland |
 | [Dinosaur](#the-primeval-trail-the-fifth) | 16 | 7 | 69 enemies, the T-Rex, arches | No town |
-| [Evil](#the-capital-of-evil) | 30 | 27 | Castle Godwin, Springtime | No capital |
+| [Evil](#the-capital-of-evil) | 30 | 27 | Castle Godwin, Springtime | One way into the capital |
 | [Unfinished](unfinished-dimension.md#open) | 6 | 16 | one quest | Its idea is not in play |
 | [Boss](final-boss.md) | 3 | 4 | the final boss | None |
 
@@ -138,14 +138,8 @@ The Development worlds are not in this table. They have low priority
 
 ### The capital of Evil
 
-Not built. The castle and a hamlet stand for the whole regime now. The stories have the
-capital apart from the castle.
-
-- First slice: a gate road or a station, one avenue, and the front and hall of a great
-  gallery.
-- Join it to the surface row by a side exit, and give it a second way in under the
-  ground.
-- Put ordinary residents there, with homes and hours. Satirize the institutions.
+[Springtime](springtime.md), west of Lower Godwin: an avenue, gardens, a gallery, an academy and a
+ministry. Its second way in, under the ground, is not built: the catacombs could reach the Flower Works.
 
 ## The Pirate Port (the third)
 

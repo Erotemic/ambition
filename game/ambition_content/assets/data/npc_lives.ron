@@ -1067,6 +1067,8 @@
         "noodle_mac_aroni_home": (arrival: "@noodle_mac_aroni_evening", beds: ["noodle_mac_aroni_cot"]),
         "noodle_lin_guini_home": (arrival: "@noodle_lin_guini_evening", beds: ["noodle_lin_guini_cot"]),
         "noodle_colin_dur_home": (arrival: "@noodle_colin_dur_evening", beds: ["noodle_colin_dur_cot"]),
+        "sedgemoot_marsha_fenn_home": (arrival: "@sedgemoot_marsha_fenn_table", beds: ["marsha_fenn_bed"]),
+        "sedgemoot_pete_bogge_home": (arrival: "@sedgemoot_pete_bogge_table", beds: ["pete_bogge_bed"]),
         "goodhart_ma_scutes_home": (arrival: "@goodhart_ma_scutes_evening", beds: ["goodhart_ma_scutes_cot"]),
         "goodhart_norma_gauge_home": (arrival: "@goodhart_norma_gauge_evening", beds: ["goodhart_norma_gauge_cot"]),
         "goodhart_mrs_tureen_home": (arrival: "@goodhart_mrs_tureen_evening", beds: ["goodhart_mrs_tureen_cot"]),
@@ -2500,6 +2502,26 @@
         "npc_art_playdough": (
             domain: "keeper_day",
             places: {"post": "@art_playdough_post", "round": "@art_playdough_round"},
+        ),
+        "npc_sedgemoot_marsha_fenn": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@sedgemoot_marsha_fenn_post", "round": "@sedgemoot_marsha_fenn_round", "evening": "@sedgemoot_marsha_fenn_table", "home": "sedgemoot_marsha_fenn_home"},
+        ),
+        "npc_sedgemoot_pete_bogge": (
+            domain: "early_post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@sedgemoot_pete_bogge_post", "round": "@sedgemoot_pete_bogge_round", "evening": "@sedgemoot_pete_bogge_table", "home": "sedgemoot_pete_bogge_home"},
+        ),
+        "npc_sedgemoot_sedge": (
+            domain: "quarry_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@sedgemoot_sedge_post", "round": "@sedgemoot_sedge_round", "table": "@sedgemoot_sedge_table", "nest": "@sedgemoot_sedge_nest"},
+        ),
+        "npc_sedgemoot_skerry": (
+            domain: "stall_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@sedgemoot_skerry_post", "round": "@sedgemoot_skerry_round", "table": "@sedgemoot_skerry_table", "nest": "@sedgemoot_skerry_nest"},
         ),
         "npc_slatewater_chert": (
             domain: "quarry_day",

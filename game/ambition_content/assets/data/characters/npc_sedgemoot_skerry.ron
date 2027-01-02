@@ -1,0 +1,19 @@
+(
+    characters: {
+        // She carries the post, and has the eel stall at Reed Ferry by day.
+        "npc_sedgemoot_skerry": (
+            display_name: "Skerry",
+            manifest: "sprites/full/kobold_winged_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(42.0),
+            locomotion_preset: Some("hall_walk"),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["fantasy", "kobold", "draconic", "humanoid", "townsfolk", "peaceful"],
+            cast: (importance: Background),
+            max_health: Some(4),
+            barks: (idle: ["Post! And eels.", "Back by supper. By the road, not over it."]),
+        ),
+    },
+)

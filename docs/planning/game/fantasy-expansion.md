@@ -1,6 +1,6 @@
 # Fantasy dimension expansion
 
-**State:** the slate country and Reedwater are in the game. The road ends at the undercroft of the Reed Chapel.
+**State:** the slate country and Reedwater are in the game. The road ends at Sedgemoot, past the ferry.
 
 Build connected districts that Scout can leave and return to. Each district needs a place to rest, an outdoor
 route with a local hazard, and a reason to explore away from that route. The opening in Hobford keeps its
@@ -56,9 +56,22 @@ The looks are `kobold`, `kobold_spearman`, `kobold_miner`, `kobold_merchant`, `k
 `kobold_inventor` and `kobold_winged`. The miner, the merchant and the inventor live at Slatewater: Chert, Mica and Gneiss.
 They work there by day, and sleep in the bunkhouse (`slatewater_bunkhouse`).
 
+## Sedgemoot and the weir
+
+```text
+Slatepine --rope-- High Heath — Roost --rope-- Reed Ferry — Sedgemoot
+                                                  |             | steps
+                                        Reed Undercroft —grate— Weir Hold — Drowned Weir
+```
+
+The generator is `generators/intro/far_west.py`. The high road goes over the quarry, past a
+wyvern and a drake, and comes down beside the ferry. Sedgemoot is a village of reed cutters on
+the water: Marsha Fenn, Pete Bogge, Sedge and Skerry. All four eat in the longhouse. Skerry has
+a stall at Reed Ferry by day, and goes home by the road.
+
+Under the village is the weir. Its hold shuts while the drake fights (encounter
+`fantasy_weir_drake`), and then a lever opens the grate to the Reed Undercroft: the short way home.
+
 ## Open
 
-- **An upland route** from Slatepine to an exposed roost, back to Reedwater from the west. The Wyvern needs
-  room to turn inside the view. A grounded Drake can hold a lower passage.
-- **Past the ferry:** a region and a settlement whose people travel back through Reedwater, and a deeper
-  dungeon with a climax, its own arena and a reward that matters on the way home.
+- West of Sedgemoot: no road goes on.

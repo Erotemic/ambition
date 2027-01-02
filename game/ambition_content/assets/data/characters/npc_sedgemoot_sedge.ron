@@ -1,0 +1,19 @@
+(
+    characters: {
+        // She reads the water, and delivers the babies.
+        "npc_sedgemoot_sedge": (
+            display_name: "Sedge",
+            manifest: "sprites/full/kobold_shaman_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(44.0),
+            locomotion_preset: Some("hall_walk"),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["fantasy", "kobold", "draconic", "humanoid", "townsfolk", "peaceful"],
+            cast: (importance: Background),
+            max_health: Some(4),
+            barks: (idle: ["The water's in a mood.", "Breathe out first."]),
+        ),
+    },
+)

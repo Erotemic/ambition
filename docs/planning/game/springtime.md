@@ -49,6 +49,7 @@ leads out to the Ministry's roof.
 | `npc_springtime_cartouche` | Ambrose Cartouche | the State Gallery. The art dealer who looks at where a painter stood (the lead to the gate in Art). |
 | `npc_springtime_frith` | Dudley Frith | the Unacceptable Art, ninth visit |
 | `npc_springtime_smudge` | Percival Smudge | beside the space on its wall |
+| `npc_springtime_trott`, `npc_springtime_brow` | Will Trott, Dewey Brow | the check, until the scene `springtime_the_check`. One ran for bread, and one is wetter. |
 | `npc_springtime_thorne` | Nettie Thorne | behind the last hedge, with the weed |
 
 The look is a cartoon (Jon, 2026-12-25: the first art was "pretty plain and flat"). All of it, the paving and the skyline too,
@@ -81,6 +82,5 @@ Jon (2026-12-26): "Springtime's waltz is perfect. It was made for springtime." D
 ## Next
 
 - Apprentice 7 can be taken out through the Flower Works before Thursday.
-- A street with ordinary people in it, and a check that goes badly for one of them beside Scout.
 - The Leader's residence, seen and not entered; a boss for the city.
 - The city goes to war: the flag is ready, and the story is not.

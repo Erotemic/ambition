@@ -1,0 +1,18 @@
+(
+    characters: {
+        // The boats are his. So is the mud.
+        "npc_sedgemoot_pete_bogge": (
+            display_name: "Pete Bogge",
+            manifest: "sprites/full/sedgemoot_pete_bogge_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(181.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "fantasy", "peaceful"],
+            cast: (importance: Background),
+            max_health: Some(4),
+            barks: (idle: ["That one leaks. That one leaks less.", "Low water. Or I'm taller."]),
+        ),
+    },
+)

@@ -1,0 +1,18 @@
+(
+    characters: {
+        // She cuts reeds and weaves them.
+        "npc_sedgemoot_marsha_fenn": (
+            display_name: "Marsha Fenn",
+            manifest: "sprites/full/sedgemoot_marsha_fenn_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(166.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "fantasy", "peaceful"],
+            cast: (importance: Background),
+            max_health: Some(4),
+            barks: (idle: ["Mind the wet end.", "Reeds don't cut themselves. I've waited."]),
+        ),
+    },
+)

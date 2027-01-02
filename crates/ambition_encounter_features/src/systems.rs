@@ -522,7 +522,8 @@ pub fn drive_wave_encounters(
             // The persisted toggle is the whole effect, and the drain made it.
             ambition_platformer2d_interaction::switches::SwitchAction::ToggleFlag => {}
             // Native interaction retains activation evidence on the occurrence.
-            ambition_platformer2d_interaction::switches::SwitchAction::Activate => {}
+            ambition_platformer2d_interaction::switches::SwitchAction::Activate
+            | ambition_platformer2d_interaction::switches::SwitchAction::ShowFlag => {}
             // The boss domain carries it out (`apply_boss_life_switches`).
             ambition_platformer2d_interaction::switches::SwitchAction::BossLife => {}
             // The gate network opens the terminal (`run_gate_network`).

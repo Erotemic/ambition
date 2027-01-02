@@ -1,8 +1,7 @@
 //! The weather: rain and storms over the places of a game.
 //!
-//! Weather is computed from the day clock and is not stored, as the trains
-//! are. So a save, a rewind and each live room agree on it, and there is no
-//! new state. A strike of lightning is a function of the clock too: each view
+//! The day clock sets the weather. A story can hold a sky and give it a
+//! start time. A strike of lightning is a function of the clock too. Each view
 //! and each machine with that clock sees the same one.
 //!
 //! It is what is in the air, and changes nothing that a body does.
@@ -34,9 +33,9 @@ impl Sky {
     pub fn named(name: &str) -> Option<Self> {
         Some(match name {
             "clear" => Self::default(),
-            "drizzle" => Self::DRIZZLE,
+            "drizzle" | "drizzle_in" => Self::DRIZZLE,
             "rain" => Self::RAIN,
-            "storm" => Self::STORM,
+            "storm" | "storm_in" | "storm_intro" => Self::STORM,
             "after" => Self::AFTER,
             _ => return None,
         })
@@ -173,19 +172,119 @@ impl Climates {
     }
 }
 
-/// The names of the weather that a story can hold ([`Sky::named`]).
-pub const HELD: [&str; 5] = ["clear", "drizzle", "rain", "storm", "after"];
+/// One start per climate. A save keeps the destination. A rewind also
+/// takes the start time and the sky at that time back with the clock.
+#[derive(Resource, Clone, Debug, Default)]
+pub struct WeatherChanges(BTreeMap<String, Change>);
+
+#[derive(Clone, Debug)]
+struct Change {
+    state: String,
+    start: f64,
+    from: Sky,
+}
+
+impl WeatherChanges {
+    pub fn select(&mut self, name: &str, state: &str, start: f64, from: Sky) {
+        if matches!(state, "drizzle_in" | "storm_in" | "storm_intro") {
+            self.0.insert(name.into(), Change { state: state.into(), start, from });
+        } else {
+            self.0.remove(name);
+        }
+    }
+}
+
+impl Change {
+    fn sample(&self, seconds: f64, target: Sky) -> (Sky, Option<Strike>) {
+        let t = (seconds - self.start) as f32;
+        let intro = self.state == "storm_intro";
+        // A staged storm starts in dry air. Other changes keep
+        // the rain that is in the air when the next change starts.
+        let from = if intro { Sky::default() } else { self.from };
+        let ease = |delay: f32, span: f32| {
+            let x = ((t - delay) / span).clamp(0.0, 1.0);
+            x * x * (3.0 - 2.0 * x)
+        };
+        let blend = |a: f32, b: f32, x: f32| a * (1.0 - x) + b * x;
+        let rain = ease(if intro { 2.4 } else { 1.0 }, 4.0);
+        let sky = Sky {
+            cloud: blend(from.cloud, target.cloud, ease(0.0, if intro { 0.5 } else { 2.5 })),
+            rain: blend(from.rain, target.rain, rain),
+            wet: blend(from.wet, target.wet, rain),
+            storm: blend(from.storm, target.storm, rain),
+        };
+        // Keep the first strike until its thunder has arrived. Do not
+        // replay a strike from the clock slot before the storm began.
+        let lightning = if intro && t < SLOT as f32 {
+            (t >= 0.5).then_some(Strike {
+                slot: self.start.to_bits() | (1 << 63),
+                at: self.start + 0.5,
+                far: 0.32,
+                side: 0.35,
+            })
+        } else {
+            let earliest = self.start + if intro { SLOT } else { 1.0 };
+            strike(seconds, sky.storm).filter(|s| s.at >= earliest)
+        };
+        (sky, lightning)
+    }
+}
+
+impl ambition_snapshot::snapshot::SnapshotState for WeatherChanges {
+    fn encode(&self, out: &mut Vec<u8>) {
+        use ambition_snapshot::snapshot::{put_f32, put_str, put_u32, put_u64};
+        put_u32(out, self.0.len() as u32);
+        for (name, change) in &self.0 {
+            put_str(out, name);
+            put_str(out, &change.state);
+            put_u64(out, change.start.to_bits());
+            let Sky { rain, storm, cloud, wet } = change.from;
+            for value in [rain, storm, cloud, wet] {
+                put_f32(out, value);
+            }
+        }
+    }
+
+    fn decode(r: &mut ambition_snapshot::snapshot::Reader<'_>) -> Option<Self> {
+        let mut changes = Self::default();
+        for _ in 0..r.u32()? {
+            let name = r.str()?;
+            let state = r.str()?;
+            let start = f64::from_bits(r.u64()?);
+            let from = Sky { rain: r.f32()?, storm: r.f32()?, cloud: r.f32()?, wet: r.f32()? };
+            changes.select(name, state, start, from);
+        }
+        Some(changes)
+    }
+}
 
 impl Climates {
-    /// The weather of climate `name` now: what a story holds it at, or that of
-    /// the clock. A story holds it with `world.set_region weather_<climate>
-    /// <sky>` ([`HELD`]) and lets it go with any other state; `flag` says if a
-    /// world flag is set.
-    pub fn now(&self, name: &str, clock: &crate::DayClock, cycle: &crate::DayCycle, flag: impl Fn(&str) -> bool) -> Sky {
-        HELD.into_iter()
-            .find(|sky| flag(&format!("region.weather_{name}.{sky}")))
-            .and_then(Sky::named)
-            .unwrap_or_else(|| self.sky(name, clock.seconds_in_all(cycle), cycle))
+    /// The weather of a climate at the given time. A region has at most
+    /// one active state. Read it once for both the sky and the lightning.
+    pub fn sample<'a>(
+        &self,
+        name: &str,
+        clock: &crate::DayClock,
+        cycle: &crate::DayCycle,
+        changes: Option<&WeatherChanges>,
+        flags: impl IntoIterator<Item = &'a str>,
+    ) -> (Sky, Option<Strike>) {
+        let seconds = clock.seconds_in_all(cycle);
+        let held = flags.into_iter().find_map(|flag| {
+            flag.strip_prefix("region.weather_")?.strip_prefix(name)?.strip_prefix('.')
+        });
+        let sky = match held.and_then(Sky::named) {
+            Some(target) => {
+                if let Some(change) = changes.and_then(|all| all.0.get(name)) {
+                    if seconds >= change.start && held == Some(change.state.as_str()) {
+                        return change.sample(seconds, target);
+                    }
+                }
+                target
+            }
+            None => self.sky(name, seconds, cycle),
+        };
+        (sky, strike(seconds, sky.storm))
     }
 }
 
@@ -207,12 +306,13 @@ const SLOT: f64 = 9.0;
 
 /// The last strike at or before `seconds`, if this storm has one in this slot.
 pub fn strike(seconds: f64, storm: f32) -> Option<Strike> {
+    if storm <= 0.0 { return None; }
     let slot = (seconds / SLOT).max(0.0) as u64;
     let roll = |salt| dice(slot.wrapping_mul(0x2545_f491_4f6c_dd1d), salt);
     // A storm that is still on its way is far off.
     let far = if storm < 0.5 { 0.9 } else { roll(3) };
     let strike = Strike { slot, at: slot as f64 * SLOT + 1.0 + 3.0 * f64::from(roll(2)), far, side: roll(4) };
-    (storm > 0.0 && roll(1) < 0.3 + 0.35 * storm && strike.at <= seconds).then_some(strike)
+    (roll(1) < 0.3 + 0.35 * storm && strike.at <= seconds).then_some(strike)
 }
 
 #[cfg(test)]
@@ -275,6 +375,27 @@ mod tests {
         assert_eq!(strike(500.0, 0.0), None);
     }
 
+    #[test]
+    fn a_new_front_starts_from_the_current_rain_and_clear_cancels_it() {
+        let climates = Climates::default();
+        let mut changes = WeatherChanges::default();
+        let at = |changes: &WeatherChanges, seconds, state| {
+            let clock = crate::DayClock { day: 1, seconds };
+            climates.sample("coast", &clock, &cycle(), Some(changes), [state])
+        };
+        changes.select("coast", "storm_in", 0.0, Sky::default());
+        let (part, _) = at(&changes, 3.0, "region.weather_coast.storm_in");
+        assert!(part.rain > 0.0 && part.rain < Sky::STORM.rain);
+        changes.select("coast", "drizzle_in", 3.0, part);
+        assert_eq!(at(&changes, 3.0, "region.weather_coast.drizzle_in").0, part);
+        changes.select("coast", "storm_intro", 4.0, part);
+        assert!(at(&changes, 5.0, "region.weather_coast.storm_intro").1.is_some());
+        changes.select("coast", "clear", 5.0, Sky::default());
+        for seconds in [5.0, 7.0, 20.0] {
+            assert_eq!(at(&changes, seconds, "region.weather_coast.clear"), (Sky::default(), None));
+        }
+    }
+
     /// The same clock gives the same sky, and a place with no climate is clear.
     #[test]
     fn the_sky_is_that_of_the_clock() {
@@ -283,10 +404,10 @@ mod tests {
         assert!(wet > 5_000 && wet < 15_000, "{wet}");
         assert_eq!(climates.sky("moor", 5000.0, &cycle()), climates.sky("moor", 5000.0, &cycle()));
         assert!(climates.sky("desert", 5000.0, &cycle()).is_clear());
-        let held = |flag: &str| flag == "region.weather_moor.storm";
+        let held = ["region.weather_moorland.rain", "region.weather_moor.storm"];
         let clock = crate::DayClock::at_hour(&cycle(), 8.0);
-        assert_eq!(climates.now("moor", &clock, &cycle(), held), Sky::STORM, "a story holds it");
-        assert!(climates.now("moor", &clock, &cycle(), |_| false).is_clear(), "the first day is dry");
+        assert_eq!(climates.sample("moor", &clock, &cycle(), None, held).0, Sky::STORM, "a story holds it");
+        assert!(climates.sample("moor", &clock, &cycle(), None, []).0.is_clear(), "the first day is dry");
         assert_eq!(climates.over("moor").map(|(name, _)| name), Some("moor"));
         assert_eq!(climates.on_the_roof_of("inn").map(|(name, _)| name), Some("moor"));
     }

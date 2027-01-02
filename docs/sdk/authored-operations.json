@@ -4546,18 +4546,18 @@
         }
       ],
       "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
-      "summary": "true while the climate has the named weather; `world.set_region weather_<climate> <clear|drizzle|rain|storm|after>` holds it, and any other state lets it go"
+      "summary": "true while the climate has the named weather. Use `world.set_region weather_<climate> <clear|drizzle|rain|storm|after|drizzle_in|storm_in|storm_intro>` to hold it. Use `free` to release it"
     }
   ],
   "regenerate": "cargo run -p ambition_app_tools --features game --bin operation_reference -- docs/sdk",
   "sources": {
     "crates/ambition_abilities/src/body_conditions.rs": "2be70a1063279f34",
     "crates/ambition_boss_encounter/src/conditions.rs": "68b916e96e1b9b5a",
-    "crates/ambition_breakables/src/lib.rs": "a79a6027b62ac772",
+    "crates/ambition_breakables/src/lib.rs": "589c01e3ca60e36e",
     "crates/ambition_conversation/src/plugin.rs": "bad7cdf01b1c8068",
     "crates/ambition_encounter/src/authored_commands.rs": "76c441b136b01893",
     "crates/ambition_encounter_features/src/conditions.rs": "7edaf000ce6904cc",
-    "crates/ambition_held_items/src/lib.rs": "8d425d821b7cc367",
+    "crates/ambition_held_items/src/lib.rs": "33d371b5257f5b4c",
     "crates/ambition_npc_lives/src/expedition.rs": "63e5bdd7db046eca",
     "crates/ambition_npc_lives/src/gathering.rs": "78e52eff39d1d908",
     "crates/ambition_npc_lives/src/knowledge.rs": "eecf282c24aa14fc",
@@ -4580,9 +4580,9 @@
     "crates/ambition_platformer2d_runtime/src/activities.rs": "2d377ee4b2843b8e",
     "crates/ambition_platformer2d_runtime/src/chest_commands.rs": "cece4fad9289f4fb",
     "crates/ambition_platformer2d_runtime/src/milestones.rs": "1902254601c516a8",
-    "crates/ambition_platformer2d_runtime/src/panels.rs": "66b0f990754ea468",
+    "crates/ambition_platformer2d_runtime/src/panels.rs": "15a300819013dfb4",
     "crates/ambition_platformer2d_runtime/src/room_fires.rs": "6e73f0ff054a1b23",
-    "crates/ambition_platformer2d_runtime/src/world_facts.rs": "a08ebf1e992e0a92",
+    "crates/ambition_platformer2d_runtime/src/world_facts.rs": "4367f0d22afc1dbd",
     "crates/ambition_platformer2d_runtime/src/world_values.rs": "cc5b2f87a55acfd8",
     "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "bdb4c6fbca8a5a8c",
     "game/ambition_content/src/quests/conditions.rs": "9a3f19ae7a1fcefd",

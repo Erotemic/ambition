@@ -44,7 +44,8 @@ impl ambition_snapshot::snapshot::DomainDeclaration for TimeDomain {
             .reset_with_each_session::<ClockState>()
             .reset_with_each_session::<WorldTime>()
             .reset_with_each_session::<SimTick>()
-            .reset_with_each_session::<DayClock>();
+            .reset_with_each_session::<DayClock>()
+            .reset_with_each_session::<weather::WeatherChanges>();
     }
 }
 mod snapshot_impls;

@@ -10,9 +10,8 @@ and it does no damage. Residents can go indoors when it rains.
 
 ## When it rains
 
-`ambition_time::weather` computes the weather from the day clock and stores nothing.
-A save, a rewind, each live room and each peer agree without new state. A strike of
-lightning is a function of the same clock. A guest gets the hour of the host.
+`ambition_time::weather` computes the sky and lightning from the day clock.
+A guest gets the hour of the host. The rooms of a climate share the same sky.
 
 - A **climate** is a row of `weather` in the rules of a game
   (`game/ambition_content/assets/data/ambition_rules.ron`). `themes` are the rooms under
@@ -21,10 +20,18 @@ lightning is a function of the same clock. A guest gets the hour of the host.
   first days with no rain.
 - Each day has four parts of six hours. The dice of a part give its rain.
 - A theme is outdoors when `daylight.under_the_sky` of `game_look.ron` lists it.
-- **A story holds the weather** with `world.set_region weather_<climate> <state>`. The
-  states are `clear`, `drizzle`, `rain`, `storm` and `after`. Any other state, such as
-  `free`, lets go. A hold affects each room of the climate, and it starts and ends at once.
-  Release it when the scene ends and when it is interrupted.
+- A story holds the weather with `world.set_region weather_<climate> <state>`.
+  Use `clear`, `drizzle`, `rain`, `storm` or `after` for an immediate change.
+  Use `free` to release the hold when the scene ends or stops early.
+- Use `drizzle_in` or `storm_in` to change the cloud cover first. Rain changes
+  from its current strength to the selected strength. A normal storm has no set
+  time for the first strike.
+- Use `storm_intro` to start dry. Lightning comes first. Thunder follows before
+  the rain starts. The flash setting still controls the light. A new selection
+  cancels the rest of the sequence.
+- The region flag keeps the selected state. A rewind also restores the start time
+  and initial sky. A new session with a saved state starts at the selected weather
+  and skips the introduction. Try each change in the [Rain Lab](../planning/engine/weather-on-pictures.md#sandbox-prototype).
 - `world.weather <climate> <dry|rain|storm>` is the condition. A drizzle is rain.
 - `in_rain` on a life in `npc_lives.ron` sends a resident to a place while it rains.
 - `capture_scene --weather drizzle|rain|storm` changes only the picture.

@@ -275,7 +275,8 @@ fn raining(
         return false;
     }
     let clock = ambition_time::DayClock { day, ..ambition_time::DayClock::at_hour(cycle, at.rem_euclid(24) as f32 + 0.5) };
-    climates.now(climate, &clock, cycle, |flag| save.is_some_and(|save| save.data().flag(flag))).rain > 0.0
+    let flags = save.into_iter().flat_map(|save| save.data().active_flags());
+    climates.sample(climate, &clock, cycle, None, flags).0.rain > 0.0
 }
 
 /// Each character's life as its body last lived it: what it knows, and the

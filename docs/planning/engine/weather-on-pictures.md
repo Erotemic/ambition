@@ -5,10 +5,23 @@
 
 ## Sandbox prototype
 
-Take the Rain Lab door in the Sandbox basement, or start in `rain_lab`. The middle switch
-gives drizzle, the right one a storm, and the left one clears the sky and draws the pictures
-again. The sketch on the left loses its colour in streaks. The portrait on the right stays
-under glass.
+Go to `rain_lab` or take the Rain Lab door in the Sandbox basement
+between Breakables and Switch Lab. The sketch on the left loses its
+colour in streaks. Glass protects the portrait on the right.
+
+Press the active weather switch again to clear the sky and draw again.
+You can also select another switch during a change. The red lever
+shows the selected state. Each `ShowFlag` switch reads the world flag
+that has the same id as the switch.
+
+| Switch, from left to right | State of `weather_rain_lab` | Result |
+| --- | --- | --- |
+| Clear and redraw | `clear` | Stop the rain and restore the sketch. |
+| Drizzle now | `drizzle` | Start light rain at once. |
+| Storm now | `storm` | Start heavy rain at once. |
+| Build drizzle | `drizzle_in` | Bring in clouds and change to light rain. |
+| Build storm | `storm_in` | Change to heavy rain without a set lightning cue. |
+| Lightning first | `storm_intro` | Start dry. Show lightning, play thunder, then start the rain. |
 
 - [Prop sheets](../../../game/ambition_content/assets/data/prop_sheets/README.md#chalk-pictures)
   tells how to add a picture. `various.ron` has the two drawings.
@@ -17,7 +30,7 @@ under glass.
 - It uses the presentation clock and the open sky of the room. A roof has no effect on it. The
   pigment has no save or rewind state: a new room starts the picture again.
 
-- The camera shows both pictures and the three controls at walking distance. The test
+- The camera shows both pictures and the six controls at walking distance. The test
   `only_the_exposed_lines_wash_off` checks the two finishes and the new start.
 
 ## Open: second use

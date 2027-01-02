@@ -99,5 +99,137 @@
                 ],
             ))),
         ),
+        (
+            id: "mechanical_bull",
+            contracts: (moveset: Some((
+                verbs: {"attack": "bull_charge", "special": "bull_buck"},
+                moves: [(
+                    id: "bull_charge",
+                    display_name: Some("Bull Charge"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.5,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.6, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.6, end_s: 0.87, tag: Active, volumes: [(
+                            shape: Rect(offset: (72.0, 4.0), half_extents: (46.0, 24.0)),
+                            damage: 2, knockback: 230.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.45)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.87, end_s: 1.5, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.1, kind: Sfx(cue: "player.attack.charge")),
+                        (at_s: 0.6, kind: Impulse(local: (430.0, 0.0), mode: Set)),
+                        (at_s: 0.6, kind: HoldVelocity(seconds: 0.27)),
+                        (at_s: 0.6, kind: Sfx(cue: "swing.heavy")),
+                        (at_s: 0.87, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                ), (
+                    id: "bull_buck",
+                    display_name: Some("Bull Buck"),
+                    clip: (clip: "buck", fallbacks: ["idle"]),
+                    duration_s: 1.2,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.42, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.42, end_s: 0.7, tag: Active, volumes: [(
+                            shape: Rect(offset: (14.0, 2.0), half_extents: (80.0, 40.0)),
+                            damage: 1, knockback: 210.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((0.5, -1.0)), depicted_by_owner: true,
+                        )], motion_scale: 0.0),
+                        (start_s: 0.7, end_s: 1.2, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.42, kind: Sfx(cue: "swing.heavy")),
+                    ],
+                    gates: (stance: Grounded, roots_steering: true),
+                )],
+            ))),
+        ),
+        (
+            id: "mechanical_bull_minotaur",
+            contracts: (moveset: Some((
+                verbs: {"attack": "minotaur_punch"},
+                moves: [(
+                    id: "minotaur_punch",
+                    display_name: Some("Minotaur Punch"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.15,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.44, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.44, end_s: 0.72, tag: Active, volumes: [(
+                            shape: Rect(offset: (40.0, 30.0), half_extents: (28.0, 22.0)),
+                            damage: 2, knockback: 220.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.25)), depicted_by_owner: true,
+                        )], motion_scale: 0.0),
+                        (start_s: 0.72, end_s: 1.15, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.44, kind: Sfx(cue: "swing.heavy")),
+                    ],
+                    gates: (stance: Grounded, roots_steering: true),
+                )],
+            ))),
+        ),
+        (
+            id: "train_robber",
+            contracts: (moveset: Some((
+                verbs: {"attack": "train_rush"},
+                moves: [(
+                    id: "train_rush",
+                    display_name: Some("Train Rush"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 2.0,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.55, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.55, end_s: 1.25, tag: Active, volumes: [(
+                            shape: Rect(offset: (104.0, 26.0), half_extents: (50.0, 26.0)),
+                            damage: 2, knockback: 260.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.4)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 1.25, end_s: 2.0, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.1, kind: Sfx(cue: "player.attack.charge")),
+                        (at_s: 0.55, kind: Impulse(local: (420.0, 0.0), mode: Set)),
+                        (at_s: 0.55, kind: HoldVelocity(seconds: 0.70)),
+                        (at_s: 0.55, kind: Sfx(cue: "swing.heavy")),
+                        (at_s: 1.25, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "train_robber_robot",
+            contracts: (moveset: Some((
+                verbs: {"attack": "robot_hammer"},
+                moves: [(
+                    id: "robot_hammer",
+                    display_name: Some("Robot Hammer"),
+                    clip: (clip: "hammer", fallbacks: ["idle"]),
+                    duration_s: 1.5,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.74, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.74, end_s: 1.04, tag: Active, volumes: [(
+                            shape: Rect(offset: (84.0, 64.0), half_extents: (34.0, 26.0)),
+                            damage: 2, knockback: 240.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.5)), depicted_by_owner: true,
+                        )], motion_scale: 0.0),
+                        (start_s: 1.04, end_s: 1.5, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.3, kind: Sfx(cue: "player.attack.charge")),
+                        (at_s: 0.74, kind: Sfx(cue: "player.land.heavy")),
+                    ],
+                    gates: (stance: Grounded, roots_steering: true),
+                )],
+            ))),
+        ),
     ],
 )

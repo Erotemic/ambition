@@ -8,6 +8,8 @@
             standing_height: Some(209.0),
             default_brain: "stand_still",
             default_action_set: "peaceful",
+            abilities: Some([Walk, Attack]),
+            provoked_profile: Some("train_robber_robot_defender"),
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["western"],

@@ -223,11 +223,6 @@ A character that flees or stays passive by design is complete without an attack.
 
 ## Open
 
-- **The Mechanical Bull and the Train Robber have no moves (P1).** They stand in
-  `frontier_livery` and `frontier_sprocket_row`. Both forms of each have
-  `default_action_set: "peaceful"` and no moveset, so a hit gets no answer. Give the bull a
-  charge with its head down and a buck, and the minotaur form a punch. Give the train form a
-  rush, and the robot form a heavy strike.
 - **Attacks with no pose (P2).** These strike while they stand still: the Curator, Lucy,
   Genghis Can and Can't, the Pulse Voyager captain, the General, Straw Man, Steel Man, the
   Architect, the Vault Keeper, the Merchant Prototype and the President's portrait. Draw one

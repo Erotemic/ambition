@@ -1,6 +1,6 @@
 # Agent 3: cast and combat
 
-**In hand:** item 1, the Mechanical Bull and the Train Robber (no map file).
+**In hand:** item 2, the front of Sybil & Associates and the desk bell (no map file).
 
 **Result:** each character on a route can fight, sit, walk and sound like
 itself, and a player can read each blow.
@@ -16,10 +16,6 @@ each art change: about 1 minute for a target, 3 at most.
 
 ## Characters on the routes
 
-1. **The Mechanical Bull and the Train Robber cannot fight** (P1, M). Both stand on
-   Western routes, both are `peaceful`, and a player who hits them gets no
-   answer. Give each form a kit: a head-down charge, a punch, a rush, a heavy strike.
-   Tell agent 1 if you must move them.
 2. **The front of Sybil & Associates, and one desk bell** (P1, M; Jon 2026-12-27).
    The front is flat colour with equal windows. The full specification is in
    [Business](../game/business-dimension.md). Put the bell in `_furniture.py` and use

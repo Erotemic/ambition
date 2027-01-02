@@ -38,25 +38,10 @@ scene.
 Three waits of the workshop scene have no authored failure: the brute holds the case, the case is
 shipped, and the brute is gone. The story needs all three, so a fallback there is a story decision.
 
-## Open
+## Playback identity
 
-### Own each admitted playback before binding its roles
-
-`CutsceneAsk { id, room, ticket, began }` answers a script's request from the script ID and the room,
-not from the run that it asked for. Let request A play when request B arrives for the same repeatable
-scene in the same room. B is told "started" too early, and A's reply waits through B's run. Three
-scripts use `play_cutscene`. No defect was seen in play.
-
-- The cutscene owner gives an occurrence to each admitted run. Waiting and playing runs keep it, and
-  role bindings and wait answers use it.
-- Admission returns created, joined or refused. Keep the merge of equal waiting triggers. A new request
-  does not join a run that already plays.
-- Answer a ticket from the real start and end of its run, through the existing action mailbox. Then
-  delete `began` and the scan of names on each tick. A skipped queue entry answers not-played.
-- The occurrence, the waiting queue and the replies must rewind with their room. A counter for the
-  process is not sufficient. Do not change the order of other rooms in the queue.
-- The seen flag is story policy. It is not an identity and not a reservation.
-
-**Accept:** in `scripted_cutscene_outcomes`, overlap A and B: B does not start early, and A does not wait
-through B. Include an empty scene, one scene in two rooms, and a rewind of one room while the other goes
-on.
+In `73eeb9a0db`, each room numbers the runs it admits. Only equal requests
+that still wait can join. The run owns its roles and waits. Playback answers
+each ticket at the start and end, or reports a skipped entry. The room log
+restores the queue positions and serial on a rewind. See
+`scripted_cutscene_outcomes` for overlap, an empty scene and two live rooms.

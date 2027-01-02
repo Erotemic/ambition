@@ -1,6 +1,6 @@
 # Agent 5: engine, simulation, scripts and release
 
-**In hand:** items 8 to 11. No map file.
+**In hand:** items 8, 12 and 13. No map submodule file.
 
 **Result:** a save opens where it was made, an author can direct a scene from
 scripts, and a friend can get a build.
@@ -18,18 +18,9 @@ Sizes: S is hours, M is a day, L is more than a day.
 
 8. **Events of the whole game** (P2, L): a room is entered, a body is defeated, all
    players are down. Agent 4 measures the cost of a script call first.
-9. **Each run of a scene has its own identity** (P2, M), so that a second request for
-   a playing scene gets a correct answer. See
-   [story sequences](../engine/story-sequences.md).
-10. **A resident asks for help on a journey** (P2, M). See
-    [radiant planning](../engine/radiant-npc-planning.md).
 
 ## Release
 
-11. **Start a release in the story, without Development** (P2, L). The game starts in the
-    sandbox hub. Give a release build the `story` start, close the six doors into
-    Development, then make its five worlds optional. The steps are in
-    [map of dimensions](../game/map-of-dimensions.md).
 12. **A game with no Rust code** (P2, L; Jon 2026-12-27): the player, the package command
     and the starter, in that order. Steps 9 to 11 of
     [public entry point](../engine/public-entry-point.md).

@@ -112,8 +112,11 @@ valid point of the leg or the activity.
 - `expedition.ask_guard` asks a pool of volunteers (`GuardRequest`). A volunteer needs a fighting move, a
   response to danger, health, a route out and back, and time before the next trip.
 
-## Open
+## Help on the road
 
-- **A resident asks for help on a journey.** Let a resident see the need during a trip, and ask a
-  suitable volunteer with the same request. Let Scout accept through dialogue. Keep a safe alternative
-  if the volunteer declines or the requester leaves. `ask_guard` has one customer now, in dialogue.
+In `61f18954dc`, a blocked resident at the rendezvous can ask for a guard
+on a route in `helps_blocked_to`. The guard uses the same conditions as a
+request from dialogue. A refusal stops the traveler with `no_escort`.
+If the traveler leaves, the guard cancels the departure or returns home.
+Cricket can invite Scout to join. See
+`a_blocked_resident_asks_for_help_and_can_leave_the_escort`.

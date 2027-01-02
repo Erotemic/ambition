@@ -24,14 +24,14 @@ One card on the map and one row in the gate terminal, Development, hold them:
 `history`. Do not put story content in these worlds, and do not add a door to
 them from the other worlds.
 
-To remove them from a release:
+In `dc220640f0`, release builds use the `story` selection. The first world
+is Fantasy. The story profile supplies the kit, map and gate knowledge.
+The build omits the Development group and its children before it reads
+the world files. It closes six doors back to the hub. The gate directory
+keeps only destinations that still exist.
 
-1. Change `entry_room` in `worlds.ron`, and make another world the first and
-   the `required` one. The game starts in `central_hub_complex` now.
-2. Close the doors that come from other worlds to `central_hub_complex`:
-   `pirate_cove`, `ninja_dojo`, `noodly_narthex`, `gnu_ton_orchard`,
-   `gnu_ton_shoulders` and `primeval_trailhead`.
-3. Take away the five rows of `worlds.ron`, and the `development` facilities and
-   their rings in `gate_network.ron`, `gate_directory.ron` and
-   `gate_portals.ron`. The capital's terminal posts `TESTING`, the hub's address.
-4. Move the tests that start in the sandbox, or keep the worlds in test builds.
+Debug builds keep Development. Set `AMBITION_SLICE=development` for an
+optimized sandbox, or `AMBITION_SLICE=story` to check the release selection
+in a debug build. Run the ignored app test
+`dev_checks::small_demos::story_starts_without_development_routes` with
+the story selection. Check the generated hotel exits when the selection changes.

@@ -94,7 +94,9 @@ pub struct CollectedCommitted {
 /// (the world's economy, a match ruleset, a fall out of the world).
 #[derive(bevy::prelude::Message, Clone, Debug, PartialEq, Eq)]
 pub struct DefeatCommitted {
-    pub object: ambition_extension_sdk::ObjectRef,
+    pub object: Option<ambition_extension_sdk::ObjectRef>,
+    pub seat: Option<u8>,
+    pub how: &'static str,
     pub by: Option<ambition_extension_sdk::ObjectRef>,
     pub room: LiveRoomInstance,
 }

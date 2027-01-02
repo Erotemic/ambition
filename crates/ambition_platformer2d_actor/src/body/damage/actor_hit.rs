@@ -440,8 +440,8 @@ pub(crate) fn apply_actor_hit(
             // The defeat as a fact, before any owner takes its consequences.
             let object = writers.objects.reference(actor_entity);
             let by = event.attacker.and_then(|attacker| writers.objects.reference(attacker));
-            if let (Some(object), Some(room), Some(defeats)) = (object, room, writers.defeats.as_mut()) {
-                defeats.write(ambition_platformer2d_shared_tangle::lifecycle::DefeatCommitted {object, by, room});
+            if let (Some(room), Some(defeats)) = (room, writers.defeats.as_mut()) {
+                defeats.write(ambition_platformer2d_shared_tangle::lifecycle::DefeatCommitted {object, by, room, how:event.source.tag(),seat:writers.seats.get(actor_entity).ok().map(|p|p.0.0)});
             }
         }
         if event.mode == ambition_combat::HitMode::Capture && !killed {

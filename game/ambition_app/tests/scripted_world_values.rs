@@ -485,3 +485,213 @@ fn a_room_replaying_before_a_world_write_applied_reads_what_it_read_live() {
     assert_eq!(faults.total, 0, "{:?}", faults.recent);
     let _ = std::fs::remove_dir_all(dir);
 }
+
+fn rules_path() -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/three_lives.rhai")
+}
+
+#[test]
+fn three_losses_reach_game_over() {
+    use ambition_platformer2d::extension::sdk::script::ScriptValue;
+    use ambition_platformer2d::runtime::world_values::value_as_read;
+    let mut sim = Platformer2dSimHarness::new_with_options(
+        crate::common::fixed_60hz_room_options("switch_lab")
+            .with_extension_module_files(vec![rules_path()]),
+    )
+    .unwrap();
+    sim.step_n(AgentAction::default(), 30);
+    for lives in (0..=3).rev() {
+        if lives < 3 {
+            crate::death_restores_the_checkpoint::die(&mut sim);
+        }
+        let faults = sim.world().resource::<ExtensionFaults>();
+        assert_eq!(faults.total, 0, "{:?}", faults.recent);
+        assert_eq!(
+            value_as_read(sim.world(), "lives").map(|(v, _)| v),
+            Some(ScriptValue::Int(lives))
+        );
+    }
+    assert_eq!(
+        value_as_read(sim.world(), "game_over").map(|(v, _)| v),
+        Some(ScriptValue::Bool(true))
+    );
+    let save = sim.world().resource::<ambition_platformer2d::session::AmbitionGameSave>().data().clone();
+    drop(sim);
+    let mut resumed = boot("switch_lab", &rules_path(), save);
+    resumed.step_n(AgentAction::default(), 12);
+    assert_eq!(value_as_read(resumed.world(), "lives").map(|(v, _)| v), Some(ScriptValue::Int(0)));
+    assert_eq!(value_as_read(resumed.world(), "resumed").map(|(v, _)| v), Some(ScriptValue::Bool(true)));
+    resumed.rollback_health().unwrap();
+}
+
+#[test]
+fn a_late_stop_takes_back_only_the_speculative_loss() {
+    use crate::hosted_world::{alice_leaves, alice_on_the_hub_door};
+    use crate::two_players_two_live_rooms::{bob_beside_alice, where_they_are, ROOM};
+    use ambition_hosted_world::bevy_replicon::prelude::{ClientId, FromClient};
+    use ambition_hosted_world::{GuestInput, GuestSeat, RewindsGuestRooms, RoomRollbackStats};
+    use ambition_platformer2d::characters::control::PlayerSlot;
+    use ambition_platformer2d::engine_core::ControlFrame;
+    use ambition_platformer2d::extension::sdk::script::ScriptValue;
+    use ambition_platformer2d::runtime::world_values::{value_as_read, HeldWorldWrites};
+    use ambition_platformer2d::time::SimTick;
+
+    let mut host = crate::a_world_post_crosses_rooms_once::boot(rules_path());
+    bob_beside_alice(&mut host, ROOM, Some(PlayerSlot(1)));
+    for frame in 0..80 {
+        if frame == 20 {
+            alice_on_the_hub_door(&mut host);
+        }
+        host.drive_seat(0, if frame > 20 { alice_leaves(frame - 20) } else { ControlFrame::default() });
+        host.drive_seat(1, ControlFrame::default());
+        host.app_mut().update();
+    }
+    let (hub, lab) = where_they_are(&mut host);
+    assert!(hub.is_some() && lab.flatten().is_some() && hub != lab.flatten());
+    let key = SchemaKey::new("three_lives", "session", 1);
+    let world = host.world_mut();
+    let state = world
+        .query::<&ambition_platformer2d::extension::SessionRecords>()
+        .iter(world)
+        .find_map(|records| records.get(&key))
+        .unwrap();
+    assert_eq!(state.get(FieldRef(0)).unwrap(), &Value::U32(3));
+    assert!(matches!(state.get(FieldRef(1)).unwrap(), Value::U32(n) if *n>0));
+    world
+        .resource_mut::<ambition_platformer2d::session::AmbitionGameSave>()
+        .data_mut()
+        .set_flag("arm_trap", true);
+    world.insert_resource(RewindsGuestRooms);
+    let clients = [0, 1].map(|seat| host.world_mut().spawn(GuestSeat(PlayerSlot(seat))).id());
+    let send = |host: &mut Platformer2dSimHarness, seat: usize, tick: u64, frame: ControlFrame| {
+        host.world_mut().write_message(FromClient {
+            client_id: ClientId::Client(clients[seat]),
+            message: GuestInput {
+                sequence: tick,
+                tick,
+                frame,
+            },
+        });
+    };
+    let next = |host: &Platformer2dSimHarness| host.world().resource::<SimTick>().0 + 1;
+    let held = |host: &Platformer2dSimHarness| host.world().resource::<HeldWorldWrites>().len();
+    let right = || ControlFrame {
+        axis_x: 1.0,
+        ..Default::default()
+    };
+    let drive = |host: &mut Platformer2dSimHarness, frame: ControlFrame| {
+        let tick = next(host);
+        send(host, 0, tick, ControlFrame::default());
+        send(host, 1, tick, frame);
+        host.app_mut().update();
+    };
+    for _ in 0..6 {
+        drive(&mut host, ControlFrame::default());
+    }
+    let stepped = next(&host);
+    send(&mut host, 1, stepped, right());
+    for _ in 0..40 {
+        host.app_mut().update();
+        if held(&host) > 0 {
+            break;
+        }
+    }
+    assert_eq!(held(&host), 1, "Bob crossed the line on predicted input");
+    let rewinds = host.world().resource::<RoomRollbackStats>().rewinds;
+    send(&mut host, 1, stepped + 1, ControlFrame::default());
+    host.app_mut().update();
+    assert!(host.world().resource::<RoomRollbackStats>().rewinds > rewinds);
+    for _ in 0..8 {
+        drive(&mut host, ControlFrame::default());
+    }
+    assert_eq!(held(&host), 0);
+    assert_eq!(
+        value_as_read(host.world(), "lives"),
+        Some((ScriptValue::Int(3), 1))
+    );
+    for _ in 0..64 {
+        drive(&mut host, right());
+    }
+    let faults = host.world().resource::<ExtensionFaults>();
+    assert_eq!(faults.total, 0, "{:?}", faults.recent);
+    assert_eq!(
+        value_as_read(host.world(), "lives"),
+        Some((ScriptValue::Int(2), 2))
+    );
+}
+
+#[test]
+fn a_hit_from_below_opens_one_named_block_and_mints_one_item() {
+    use ambition_platformer2d::engine_core as ae;
+    use ambition_platformer2d::held_items::GroundItem;
+    use ambition_platformer2d::platformer::markers::PrimaryPlayerOnly;
+    use ambition_platformer2d::world::FeatureEcsWorldOverlay;
+    let file = std::env::temp_dir().join(format!("hit_block_{}.rhai", std::process::id()));
+    std::fs::write(&file,r#"
+        fn declare(){
+            #{provider:"box_game",key:"reward",entries:[
+                #{key:"open",phase:"actor_think",trigger:#{port:"block_struck",selector:"block_struck"},
+                  requests:["set_block","create_item"]}
+            ]}
+        }
+        fn open(){
+            if this.trigger.block!="prize_box" || this.trigger.side!="bottom" {return;}
+            this.requests.push(request("set_block",#{block:this.trigger.block,gone:true}));
+            this.requests.push(request("create_item",#{item:"grapple",at:[750.0,1880.0]}));
+        }
+    "#).unwrap();
+    let mut sim = Platformer2dSimHarness::new_with_options(
+        crate::common::sandbox_options()
+            .with_timestep(ambition_app::TimestepMode::fixed_60hz())
+            .with_extension_module_files(vec![file.clone()])
+            .with_sync_test_rollback_settings(4, 10),
+    )
+    .unwrap();
+    let world = sim.world_mut();
+    let player = world
+        .query_filtered::<Entity, PrimaryPlayerOnly>()
+        .single(world)
+        .unwrap();
+    world.get_mut::<ae::BodyKinematics>(player).unwrap().pos = ae::Vec2::new(200.0, 1920.0);
+    let mut block = ae::Block::solid(
+        "prize_box",
+        ae::Vec2::new(150.0, 1820.0),
+        ae::Vec2::new(100.0, 20.0),
+    );
+    block.id = ae::GeoId::tile_layer("prizes", 0);
+    sim.add_block(block);
+    let items = |world: &mut World| {
+        world
+            .query::<&GroundItem>()
+            .iter(world)
+            .filter(|item| item.spec.id == "grapple")
+            .count()
+    };
+    sim.step_n(AgentAction::default(), 30);
+    let before = items(sim.world_mut());
+    sim.step(AgentAction {
+        jump: true,
+        jump_held: true,
+        ..Default::default()
+    });
+    sim.step_n(
+        AgentAction {
+            jump_held: true,
+            ..Default::default()
+        },
+        30,
+    );
+    let world = sim.world_mut();
+    let faults = world.resource::<ExtensionFaults>();
+    assert_eq!(faults.total, 0, "{:?}", faults.recent);
+    assert_eq!(items(world), before + 1);
+    assert!(world
+        .query::<&FeatureEcsWorldOverlay>()
+        .iter(world)
+        .any(|overlay| overlay
+            .removed_block_names
+            .iter()
+            .any(|name| name == "prize_box")));
+    sim.rollback_health().unwrap();
+    let _ = std::fs::remove_file(file);
+}

@@ -3,8 +3,16 @@ fn script(provider, key, schemas, entries) {
     #{provider: provider, key: key, schemas: schemas, entries: entries}
 }
 fn on(event, handler) {
+    if type_of(event) == "string" {
+        if event.starts_with("every ") {
+            event = #{port: "every", selector: event.sub_string(6)};
+        } else {
+            event = #{port: event, selector: event};
+        }
+    }
     let port = event.port;
     let phase = switch port {
+        "game_began" | "game_loaded" | "room_entered" | "body_defeated" | "player_returned" | "all_players_down" | "every" | "block_struck" => "actor_think",
         "story_tick" | "action_result" | "object_activated" | "object_method" | "group_think" => "actor_think",
         "boss_conduct" => "boss_conduct",
         "technique_use" => "technique_execution",

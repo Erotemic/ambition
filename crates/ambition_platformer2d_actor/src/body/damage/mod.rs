@@ -50,6 +50,7 @@ pub struct FeatureHitWriters<'w, 's> {
     pub knockouts: MessageWriter<'w, ambition_combat::stocks::BodyKnockedOut>,
     /// Every defeat, with its occurrence provenance, for scripts subscribed to
     /// it. `Option`: a composition without the behavior runtime publishes none.
+    pub seats: Query<'w, 's, &'static ambition_characters::control::DrivingParticipant>,
     pub defeats: Option<MessageWriter<'w, ambition_platformer2d_shared_tangle::lifecycle::DefeatCommitted>>,
     /// The addressed identity of the defeated body and its attacker.
     pub objects: ambition_platformer2d_shared_tangle::lifecycle::LiveObjects<'w, 's>,

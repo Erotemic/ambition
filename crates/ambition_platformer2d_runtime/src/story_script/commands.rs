@@ -228,10 +228,11 @@ fn caller(In(body): In<LiveBodyId>, bodies: LiveBodies) -> Option<Entity> {
 fn ready(
     roots: Query<(Entity, Option<&LiveRoomInstance>), With<PendingCommands>>,
     freeze: RoomFreeze,
+    replay: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>>,
 ) -> Vec<(Entity, Option<LiveRoomInstance>)> {
     let mut ready: Vec<_> = roots
         .iter()
-        .filter(|(root, _)| freeze.scale_of(*root) > 0.0)
+        .filter(|(root, room)| replay.as_ref().is_none_or(|r| r.allows(room.copied())) && freeze.scale_of(*root) > 0.0)
         .map(|(root, room)| (root, room.copied()))
         .collect();
     ready.sort_by_key(|(_, room)| *room);

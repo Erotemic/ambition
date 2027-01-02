@@ -113,6 +113,7 @@ where
     // armed was quietly disarmed by a rollback. The insert is a simulation
     // decision now (`arm_requested_challenges`), so it belongs in the snapshot
     // like every other simulation decision.
+    registrar.rollback_component_canonical::<crate::body::direction::RequestedDefeat>(OWNER,"actor.requested_defeat");
     registrar.rollback_component_clone_entity_set::<crate::body::PendingChallenge>(
         OWNER,
         "actor.pending_challenge",

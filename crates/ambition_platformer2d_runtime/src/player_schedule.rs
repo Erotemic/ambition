@@ -459,6 +459,8 @@ impl Plugin for PlayerSchedulePlugin {
                 // movement has flagged the reset. This remains ungated so suspended dialogue
                 // cannot swallow a pit/drown/tile-hazard death.
                 ambition_platformer2d_actor::avatar::publish_kernel_reset_death,
+                ambition_platformer2d_actor::body::direction::apply_requested_defeats
+                    .run_if(bevy::prelude::any_with_component::<ambition_platformer2d_actor::body::direction::RequestedDefeat>),
                 // Open the out-of-play window in the death frame so later simulation stops acting
                 // on the body. Tick it in the same chain; a zero-length interlude closes immediately.
                 ambition_platformer2d_session::death::open_death_interlude

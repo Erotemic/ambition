@@ -75,10 +75,6 @@ Sizes: S is hours, M is a day, L is more than a day.
   and `PartDye`, `LooseProp`, `PropTalk` and `AlternatePrompt` have a probe that sees only that they are there.
   `gnu_ton_fight::a_player_grabs_the_end_of_a_tilted_shoulder_and_climbs_up`: the player stands at (1062, 758) and
   does not hang from the lip at (980, 794). The movement code changed on 2027-01-01.
-- **Two red tests in the sprite renderer** (from agent 3, 2027-01-02; not caused by combat work).
-  `test_patent_clerk_vfx_redesign.py::test_publish_preserves_every_pixel_and_centered_anchor`, and
-  `test_person_rig_cast.py::test_side_frames_render_without_the_round_dependencies`:
-  `authoring/recolour.py` imports `numpy` at its top, so a side frame needs it.
 - **Four red tests in `content_it`** (from agent 3, 2027-01-01; not caused by combat work).
   Three are in `dialogue_lint`: `a_sell_lines_guard_and_its_sale_name_the_same_item` and
   `a_shop_lines_three_prices_agree` find too few shop lines, because the shops are panels

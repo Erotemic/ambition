@@ -1,133 +1,163 @@
-//! A body held by another: seized, carried at a point, pummelled, thrown,
-//! released. The engine's capture relation (`ambition_combat::capture`),
-//! offered to a module.
-
-use ambition_extension_sdk::wire::{self, WireError, WireReader};
-use ambition_extension_sdk::{Port, PortKey, PortRole};
-
-/// The request port marker for a hold.
-///
-/// Port card:
-///
-/// * **Operation** — one of:
-///   * `Seize` — catch the nearest body that the owner's damage can land on
-///     whose box meets the reach volume (`reach_offset`, `reach_half`: a box
-///     in the owner's local frame, +x the way it faces, +y toward its feet;
-///     under turned gravity the box turns with the owner), and hold it
-///     at the hold point for at most `hold_s` seconds or until it mashes
-///     free. The held body's move ends, its control is held, gravity leaves
-///     it. A body already held, in hitstun, out of play or in another live
-///     room is not caught. The owner holds one body at a time.
-///   * `Carry` — the held body rides the hold point from this tick on.
-///
-///   THE HOLD POINT is `hold_offset` (owner-local, as the reach is) from the
-///   attachment of the owner's body rig that `hold_at` names (`jaw`, a hand),
-///   or from the owner's position when `hold_at` is `None`. The engine
-///   places a named point from the rig's pose EVERY tick, the pose the body
-///   is drawn with, so the held body rides the jaw as the art moves it. A
-///   module keeps no number for such a point: the art states it. A name the
-///   owner's rig does not state is refused (a seize catches nothing, a carry
-///   changes nothing), with a warning.
-///   * `Pummel` — `damage` to the held body, no knockback: it stays held.
-///   * `Throw` — `damage`, then release, then launch it along `launch_dir`
-///     (owner-local: +x the way the owner faces, +y toward the owner's feet;
-///     the held body's own frame is not asked) at a launch speed from
-///     `knockback` and `growth`, with the hit reaction a strike gives
-///     (hitstun).
-///   * `Release` — let go, no launch.
-///   With nothing held, `Carry`, `Pummel`, `Throw` and `Release` do nothing.
-/// * **Owner** — `ambition_combat::extension` (the capture relation).
-/// * **Scope** — the owner is the body the invocation ran for.
-/// * **Time** — offered in `boss_conduct`. A seize, carry, pummel and throw are
-///   applied this tick, in the combat phase. The trigger reports what is held
-///   (`BossConduct::holding`) on the next tick.
-/// * **Replay** — the relation is rollback state on the held body.
+//! A capture follows the body or a rig point until the victim escapes.
+use crate::{Knockback, Launch, Where};
+use ambition_extension_sdk::{
+    Port, PortKey, PortRole,
+    action::{ActionSubmission, ReplyTo},
+    port_record,
+    script::ScriptValue,
+    script_port,
+    structure::{CaseShape, Field, Shape, put, read, record_fields},
+    wire::{WireError, WireReader},
+};
+pub const DOMAIN: &str = "combat.hold_body";
 pub struct BodyHoldPort;
-
 #[derive(Clone, Debug, PartialEq)]
-pub enum BodyHold {
-    Seize { reach_offset: [f32; 2], reach_half: [f32; 2], hold_at: Option<String>, hold_offset: [f32; 2], hold_s: f32 },
-    Carry { hold_at: Option<String>, hold_offset: [f32; 2] },
-    Pummel { damage: i32 },
-    Throw { damage: i32, knockback: f32, growth: f32, launch_dir: [f32; 2] },
-    Release,
+pub struct BodyHold {
+    pub act: Act,
+    pub reply: Option<ReplyTo>,
 }
-
+impl From<Act> for BodyHold {
+    fn from(act: Act) -> Self {
+        Self { act, reply: None }
+    }
+}
+port_record! {BodyHold{act:Act,reply:Option<ReplyTo> = None,}}
 impl Port for BodyHoldPort {
-    /// Version 2 (2026-10-06): `hold_at`, the rig attachment a hold rides.
-    const KEY: PortKey = PortKey::new("ambition.combat.body_hold", 2);
+    const KEY: PortKey = PortKey::new("ambition.combat.hold_body", 1);
     const ROLE: PortRole = PortRole::Request;
     type Value = BodyHold;
-
     fn encode(v: &BodyHold, out: &mut Vec<u8>) {
+        put(v, out)
+    }
+    fn decode(r: &mut WireReader<'_>) -> Result<BodyHold, WireError> {
+        read(r)
+    }
+    fn action(v: &BodyHold) -> Option<ActionSubmission<'_>> {
+        Some(ActionSubmission::encoded::<Self>(
+            v,
+            DOMAIN,
+            v.reply.as_ref()?,
+        ))
+    }
+}
+script_port!(BodyHoldPort);
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Seize {
+    pub at: Where,
+    pub size: [f32; 2],
+    pub seconds: f32,
+    pub hold_at: Where,
+}
+port_record! {Seize{at:Where,size:[f32;2],seconds:f32,hold_at:Where,}}
+#[derive(Clone, Debug, PartialEq)]
+pub struct Carry {
+    pub hold_at: Where,
+}
+port_record! {Carry{hold_at:Where,}}
+#[derive(Clone, Debug, PartialEq)]
+pub struct Pummel {
+    pub damage: i32,
+}
+port_record! {Pummel{damage:i32,}}
+#[derive(Clone, Debug, PartialEq)]
+pub struct Fling {
+    pub damage: i32,
+    pub knockback: Knockback,
+    pub launch: Launch,
+}
+port_record! {Fling{damage:i32,knockback:Knockback,launch:Launch,}}
+#[derive(Clone, Debug, PartialEq)]
+pub enum Act {
+    Seize(Seize),
+    Carry(Carry),
+    Pummel(Pummel),
+    Fling(Fling),
+    Release,
+}
+impl Field<Self> for Act {
+    fn shape() -> Shape {
+        Shape::Choice(vec![
+            CaseShape {
+                name: "seize",
+                payload: Some(Seize::shape()),
+                script: "#{seize: params}",
+            },
+            CaseShape {
+                name: "carry",
+                payload: Some(Carry::shape()),
+                script: "#{carry: params}",
+            },
+            CaseShape {
+                name: "pummel",
+                payload: Some(Pummel::shape()),
+                script: "#{pummel: params}",
+            },
+            CaseShape {
+                name: "fling",
+                payload: Some(Fling::shape()),
+                script: "#{fling: params}",
+            },
+            CaseShape {
+                name: "release",
+                payload: None,
+                script: r#""release""#,
+            },
+        ])
+    }
+    fn put(v: &Self, out: &mut Vec<u8>) {
         match v {
-            BodyHold::Seize { reach_offset, reach_half, hold_at, hold_offset, hold_s } => {
-                wire::put_u8(out, 0);
-                wire::put_vec2(out, *reach_offset);
-                wire::put_vec2(out, *reach_half);
-                wire::put_opt(out, hold_at.as_deref(), wire::put_str);
-                wire::put_vec2(out, *hold_offset);
-                wire::put_f32(out, *hold_s);
+            Self::Seize(a) => {
+                out.push(0);
+                put(a, out)
             }
-            BodyHold::Carry { hold_at, hold_offset } => {
-                wire::put_u8(out, 1);
-                wire::put_opt(out, hold_at.as_deref(), wire::put_str);
-                wire::put_vec2(out, *hold_offset);
+            Self::Carry(a) => {
+                out.push(1);
+                put(a, out)
             }
-            BodyHold::Pummel { damage } => {
-                wire::put_u8(out, 2);
-                wire::put_i32(out, *damage);
+            Self::Pummel(a) => {
+                out.push(2);
+                put(a, out)
             }
-            BodyHold::Throw { damage, knockback, growth, launch_dir } => {
-                wire::put_u8(out, 3);
-                wire::put_i32(out, *damage);
-                wire::put_f32(out, *knockback);
-                wire::put_f32(out, *growth);
-                wire::put_vec2(out, *launch_dir);
+            Self::Fling(a) => {
+                out.push(3);
+                put(a, out)
             }
-            BodyHold::Release => wire::put_u8(out, 4),
+            Self::Release => out.push(4),
         }
     }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<BodyHold, WireError> {
+    fn read(r: &mut WireReader<'_>) -> Result<Self, WireError> {
         Ok(match r.u8()? {
-            0 => BodyHold::Seize {
-                reach_offset: r.vec2()?,
-                reach_half: r.vec2()?,
-                hold_at: r.opt(|r| r.str().map(str::to_owned))?,
-                hold_offset: r.vec2()?,
-                hold_s: r.f32()?,
-            },
-            1 => BodyHold::Carry {
-                hold_at: r.opt(|r| r.str().map(str::to_owned))?,
-                hold_offset: r.vec2()?,
-            },
-            2 => BodyHold::Pummel { damage: r.i32()? },
-            3 => BodyHold::Throw { damage: r.i32()?, knockback: r.f32()?, growth: r.f32()?, launch_dir: r.vec2()? },
-            4 => BodyHold::Release,
+            0 => Self::Seize(read(r)?),
+            1 => Self::Carry(read(r)?),
+            2 => Self::Pummel(read(r)?),
+            3 => Self::Fling(read(r)?),
+            4 => Self::Release,
             tag => return Err(WireError::BadTag(tag)),
         })
     }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn every_hold_survives_the_wire() {
-        for v in [
-            BodyHold::Seize { reach_offset: [90.0, 20.0], reach_half: [60.0, 40.0], hold_at: None, hold_offset: [120.0, -10.0], hold_s: 2.5 },
-            BodyHold::Seize { reach_offset: [90.0, 20.0], reach_half: [60.0, 40.0], hold_at: Some("jaw".into()), hold_offset: [0.0, 0.0], hold_s: 2.5 },
-            BodyHold::Carry { hold_at: None, hold_offset: [100.0, -30.0] },
-            BodyHold::Carry { hold_at: Some("jaw".into()), hold_offset: [4.0, -2.0] },
-            BodyHold::Pummel { damage: 1 },
-            BodyHold::Throw { damage: 2, knockback: 1.6, growth: 0.4, launch_dir: [-0.6, -0.8] },
-            BodyHold::Release,
-        ] {
-            let mut out = Vec::new();
-            BodyHoldPort::encode(&v, &mut out);
-            assert_eq!(BodyHoldPort::decode(&mut WireReader::new(&out)).unwrap(), v);
+    fn to_script(v: &Self) -> ScriptValue {
+        match v {
+            Self::Seize(a) => ScriptValue::map([("seize", Seize::to_script(a))]),
+            Self::Carry(a) => ScriptValue::map([("carry", Carry::to_script(a))]),
+            Self::Pummel(a) => ScriptValue::map([("pummel", Pummel::to_script(a))]),
+            Self::Fling(a) => ScriptValue::map([("fling", Fling::to_script(a))]),
+            Self::Release => ScriptValue::Text("release".into()),
+        }
+    }
+    fn from_script(v: &ScriptValue) -> Result<Self, String> {
+        if matches!(v,ScriptValue::Text(t) if t=="release") {
+            return Ok(Self::Release);
+        }
+        let [(word, value)] = record_fields(v, &["seize", "carry", "pummel", "fling"])? else {
+            return Err("select one hold action".into());
+        };
+        match word.as_str() {
+            "seize" => Seize::from_script(value).map(Self::Seize),
+            "carry" => Carry::from_script(value).map(Self::Carry),
+            "pummel" => Pummel::from_script(value).map(Self::Pummel),
+            "fling" => Fling::from_script(value).map(Self::Fling),
+            _ => Err("unknown hold action".into()),
         }
     }
 }

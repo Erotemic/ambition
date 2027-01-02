@@ -28,10 +28,11 @@
 //! [`PX`] about the frame's centre, which is his position (the boss placement
 //! law, `BossSheetSpec::drawn_anchor`).
 
+use ambition_combat_port::hold::{Act, Seize, Carry, Fling, Pummel};
 use ambition_combat_port::StrikePort;
 use ambition_boss_special_port::{BossConduct, BossConductPort, ConductedPose, ConductedPosePort, DrawnRow, DrawnRowPort, Pose};
 use ambition_combat_port::{
-    BodyHold, BodyHoldPort, BodySoundPort, BurstPort, CuePort, CameraShakePort, Afflict, afflict::{On, Area, Effect, Side}, Shape, Where,
+    BodyHoldPort, BodySoundPort, BurstPort, CuePort, CameraShakePort, Afflict, afflict::{On, Area, Effect, Side}, Shape, Where,
     AfflictPort,
 };
 use crate::conduct_kit::{LivePart, ease, play, burst, shake, riding};
@@ -692,13 +693,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     if let Some(Part { mv: Move::Hug, striking: true, t, .. }) = part {
         if c.squeezing.is_none() && !bear.holding && (HUG_FROM_S..=HUG_TO_S).contains(&t) {
             let (centre, half) = hug_reach();
-            inv.submit::<BodyHoldPort>(BodyHold::Seize {
-                reach_offset: centre.into(),
-                reach_half: half.into(),
-                hold_at: None,
-                hold_offset: hug_hold().into(),
-                hold_s: HOLD_S,
-            })?;
+            inv.submit::<BodyHoldPort>(Act::Seize(Seize { at:Where::Ahead(centre.into()),size:(half * 2.0).into(),hold_at:Where::Ahead(hug_hold().into()),seconds:HOLD_S }).into())?;
         }
     }
     if bear.holding && c.squeezing.is_none() && c.throwing.is_none() {
@@ -715,21 +710,16 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             *squeeze += dt;
             let t = *squeeze;
             if t >= SQUEEZE_S {
-                inv.submit::<BodyHoldPort>(BodyHold::Throw {
-                    damage: THROW_DAMAGE,
-                    knockback: THROW_SPEED,
-                    growth: 0.0,
-                    launch_dir: THROW_DIR,
-                })?;
+                inv.submit::<BodyHoldPort>(Act::Fling(Fling { damage: THROW_DAMAGE, knockback: ambition_combat_port::Knockback::Speed { speed: THROW_SPEED, growth: Some(0.0) }, launch: ambition_combat_port::Launch::Ahead(THROW_DIR) }).into())?;
                 c.squeezing = None;
                 c.throwing = Some(0.0);
                 play(inv, SFX_THROW, pos)?;
                 shake(inv, SHAKE_THROW)?;
             } else {
-                inv.submit::<BodyHoldPort>(BodyHold::Carry { hold_at: None, hold_offset: hug_hold().into() })?;
+                inv.submit::<BodyHoldPort>(Act::Carry(Carry { hold_at:Where::Ahead(hug_hold().into()) }).into())?;
                 if t - c.squeezed_at >= SQUEEZE_EVERY_S {
                     c.squeezed_at = t;
-                    inv.submit::<BodyHoldPort>(BodyHold::Pummel { damage: SQUEEZE_DAMAGE })?;
+                    inv.submit::<BodyHoldPort>(Act::Pummel(Pummel { damage: SQUEEZE_DAMAGE }).into())?;
                     let at = pos + Vec2::new(side * hug_hold().x, hug_hold().y);
                     play(inv, SFX_CLAMP, at)?;
                     shake(inv, SHAKE_SQUEEZE)?;

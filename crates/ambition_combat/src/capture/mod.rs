@@ -298,19 +298,16 @@ pub struct CapturePummelRequested {
     pub move_instance: Option<u32>,
 }
 
+pub use ambition_combat_port::{Knockback,Launch};
+
 /// A throw's authored release frame, which damages, launches, and ends capture.
 #[derive(Message, Clone, Copy, Debug, PartialEq)]
 pub struct CaptureThrowRequested {
     pub captor: Entity,
     pub damage: i32,
-    /// Base knockback before the victim's damage and weight apply.
-    pub knockback: f32,
-    /// Growth per point of the victim's accumulated damage.
-    pub knockback_growth: f32,
-    /// Launch direction, captor-body-local: `+x` = facing, `+y` = gravity-down.
-    /// The same contract an authored `HitVolume` states, so a throw feeds the
-    /// ordinary scaled-knockback road instead of a second launch engine.
-    pub launch_dir: ae::Vec2,
+    pub knockback: Knockback,
+    /// A local direction uses the axes of the captor.
+    pub launch: Launch,
     /// The use of the captor's move that asked for this throw, from
     /// `ActorActionMessage::move_instance`. The throw stales that move, and
     /// only when the captor's playback is still that use. `None` (a throw that

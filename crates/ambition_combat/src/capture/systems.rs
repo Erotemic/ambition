@@ -2828,9 +2828,8 @@ mod tests {
         crate::capture::CaptureThrowRequested {
             captor,
             damage: 9,
-            knockback: 100.0,
-            knockback_growth: growth,
-            launch_dir: ae::Vec2::new(1.0, -1.0),
+            knockback: ambition_combat_port::Knockback::Speed { speed: 100.0, growth: Some(growth) },
+            launch: ambition_combat_port::Launch::Ahead([1.0, -1.0]),
             move_instance: None,
         }
     }
@@ -2886,7 +2885,7 @@ mod tests {
 
     /// A THROW IS ON THE AXES OF THE CAPTOR, NOT OF THE CAPTIVE.
     ///
-    /// `CaptureThrowRequested::launch_dir` is captor-local: +x the way the
+    /// `Launch::Ahead` is captor-local: +x the way the
     /// captor faces, +y toward the captor's feet. The throw lowers it with
     /// the captor's facing and frame, and the captive's own frame is not
     /// asked. Each pair of the four gravity directions is an arm, with each
@@ -2915,7 +2914,7 @@ mod tests {
                     app.world_mut().entity_mut(victim).insert(framed(captive_down));
                     app.world_mut().get_mut::<ae::BodyKinematics>(captor).unwrap().facing = facing;
                     app.world_mut().write_message(crate::capture::CaptureThrowRequested {
-                        launch_dir: authored,
+                        launch: ambition_combat_port::Launch::Ahead(authored.into()),
                         ..throw(captor, 0.0)
                     });
                     app.update();
@@ -3984,35 +3983,13 @@ pub fn apply_capture_throws(
 
         // 3. An ordinary launch on a body that is now ordinary.
         let weight = tuning.map(|t| t.weight).unwrap_or(1.0);
-        // ⭐⭐ A THROW RAGES LIKE A SWING — RULED 2026-09-19, and it is the same
-        // mirror argument the hitbox road's rage comment makes: the victim's
-        // percent already scaled this launch, so without rage the fighter
-        // behind on stocks is punished twice by its own damage. ⛔ EXCEPT A SET
-        // THROW, which declines rage for the reason any set launch does — the
-        // law below short-circuits on the authored growth and hands back the
-        // base untouched.
-        //
-        // ⛔⛤ **AND THE GROWTH-BASE CURVE IS `IDENTITY` HERE, WHICH IS A
-        // DIVERGENCE FROM THE SWING ROAD AND IS STATED RATHER THAN HIDDEN.**
-        // This road never applied it: before the shared law it simply did not
-        // multiply, and the omission looked like an absence of code rather than
-        // a decision. A declared `GrowthBaseCurve` steepens a big-`base`
-        // VOLUME's percent term and leaves a big-`base` THROW's alone.
-        //
-        // ⚠ THE DIVERGENCE IS LATENT, NOT LIVE: no shipped ruleset declares a
-        // curve today (the smash stage ran `48 / 0.25 / 1.40` and retired it),
-        // so every world resolves this argument to identity anyway and passing
-        // the constant keeps today's numbers to the byte. What it costs is a
-        // trap for whoever declares the next one — which is why the question
-        // is in the signature rather than in an absence of code.
-        let magnitude = ambition_entity_catalog::launch::launch_speed(
-            request.knockback,
-            // ⭐ ALWAYS `Some`, BECAUSE A THROW'S GROWTH IS NOT OPTIONAL.
-            // `CaptureThrowParams::knockback_growth` is a bare `f32` — every
-            // throw in the game states its own — so the ruleset's fallback
-            // road does not exist here and `0.0` means FIXED, exactly as it
-            // does for a volume that authors `Some(0.0)`.
-            Some(request.knockback_growth),
+        use ambition_combat_port::{Knockback, Launch};
+        use ae::hit_response::{HitKnockbackMagnitude, WorldLaunchDir};
+        // A throw uses the same growth and rage law as a strike. Its base curve is identity.
+        let magnitude = match request.knockback {
+            Knockback::Feel(scale) => HitKnockbackMagnitude::FeelScale(scale.max(0.0) * rules.knockback_stale_scale(stale)),
+            Knockback::Speed { speed, growth } => HitKnockbackMagnitude::LaunchSpeed(
+                ambition_entity_catalog::launch::launch_speed(speed, growth,
             ambition_entity_catalog::launch::LaunchConditions {
                 victim_damage,
                 victim_weight: weight,
@@ -4020,35 +3997,26 @@ pub fn apply_capture_throws(
                 // term, as a stale landing does on the hitbox road.
                 growth_scale: percent_scale * rules.knockback_stale_scale(stale),
                 growth_base: ambition_entity_catalog::launch::GrowthBaseCurve::IDENTITY,
-                // Unreachable for the same reason: the fallback only applies
-                // to an authoring that declines to state a growth.
-                ruleset_growth: 0.0,
+                ruleset_growth: rules.knockback_growth,
                 rage: rules.rage_scale(captor_damage_taken),
                 // A throw is a hit, and is thrown as hard as one.
                 base_scale: rules.base_knockback_scale,
-            },
-        );
+            })),
+        };
+        let down = gravity.get(request.captor).map(|frame| frame.down()).unwrap_or(ae::DEFAULT_GRAVITY_DIR);
+        let facing = captor_kin.facing;
+        let launch_dir = match request.launch {
+            Launch::World(dir) => Some(WorldLaunchDir::from_world(dir.into())),
+            Launch::Ahead(dir) => Some(WorldLaunchDir::from_source_local(dir.into(), facing, down)),
+            Launch::AwayFrom(dir) => Some(WorldLaunchDir::away_from_source(dir.into(), captor_kin.pos, kin.pos, down, facing)),
+            Launch::Side(_) | Launch::Away => None,
+        };
         let knockback = ae::hit_response::HitKnockback {
-            // A throw is a hit: it stuns.
             reaction: ae::hit_response::HitReaction::Strike,
-            // The captor's facing decides which way "forward" points, exactly as
-            // it does for the hold anchor — a throw follows the hands.
-            dir: captor_kin.facing,
-            magnitude: ae::hit_response::HitKnockbackMagnitude::LaunchSpeed(magnitude),
+            dir: if let Launch::Side(dir) = request.launch { dir } else { facing },
+            magnitude,
             source_pos: captor_kin.pos,
-            // The throw is written on the CAPTOR's axes, and it is lowered
-            // here, where the captor is: its facing and its own frame. The
-            // captive's frame is not asked. A captor and a captive in two
-            // gravity frames did not agree about "up" when the captive's
-            // reaction read this vector on the captive's axes.
-            launch_dir: Some(ae::hit_response::WorldLaunchDir::from_source_local(
-                request.launch_dir,
-                captor_kin.facing,
-                gravity
-                    .get(request.captor)
-                    .map(|frame| frame.down())
-                    .unwrap_or(ae::DEFAULT_GRAVITY_DIR),
-            )),
+            launch_dir,
             follow: None,
             guard: Default::default(),
         };
@@ -4179,9 +4147,10 @@ pub fn translate_authored_capture_effects(
                     throws.write(super::CaptureThrowRequested {
                         captor: message.actor,
                         damage: p.damage,
-                        knockback: p.knockback,
-                        knockback_growth: p.knockback_growth,
-                        launch_dir: ambition_platformer2d_core::Vec2::new(p.launch_dir.0, p.launch_dir.1),
+                        knockback: ambition_combat_port::Knockback::Speed {
+                            speed: p.knockback, growth: Some(p.knockback_growth),
+                        },
+                        launch: ambition_combat_port::Launch::Ahead([p.launch_dir.0, p.launch_dir.1]),
                         move_instance: message.move_instance,
                     });
                 }

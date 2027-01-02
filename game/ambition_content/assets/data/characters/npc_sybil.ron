@@ -24,6 +24,9 @@
             ),
             hall_dialogue_id: Some("hall_npc_sybil"),
         ),
+        // The sheets are her own drawing in a disguise (`sybil_associates.py` of the
+        // sprite renderer), with all her moves, so Smash offers them as skins. Red
+        // is the same look as her palette `crimson`, which Smash has.
         // Her associates. Each one is her, so each is a look of hers and not a
         // second character. Their names are their jobs: nobody in the building
         // says who they are.
@@ -54,7 +57,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
-            tags: ["developed", "hub", "peaceful"],
+            tags: ["developed", "hub", "peaceful", "smash_skin"],
             barks: (
                 on_hit: ["Noted.", "That one will be on the invoice."],
                 idle: ["Sybil & Associates. Please hold.", "She's in a meeting. She's in all of them."],
@@ -70,7 +73,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
-            tags: ["developed", "hub", "peaceful"],
+            tags: ["developed", "hub", "peaceful", "smash_skin"],
             barks: (
                 on_hit: ["Noted.", "That one will be on the invoice."],
                 idle: ["Very satisfied. Very.", "Is it half past five yet?"],
@@ -86,7 +89,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
-            tags: ["developed", "hub", "peaceful"],
+            tags: ["developed", "hub", "peaceful", "smash_skin"],
             barks: (
                 on_hit: ["Noted.", "That one will be on the invoice."],
                 idle: ["Mind the step. It moves.", "Everybody signs in."],
@@ -102,7 +105,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
-            tags: ["developed", "hub", "peaceful"],
+            tags: ["developed", "hub", "peaceful", "smash_skin"],
             barks: (
                 on_hit: ["Noted.", "That one will be on the invoice."],
                 idle: ["From the cough, please.", "Bigger. But as if you don't know you're doing it."],
@@ -118,7 +121,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
-            tags: ["developed", "hub", "peaceful"],
+            tags: ["developed", "hub", "peaceful", "smash_skin"],
             barks: (
                 on_hit: ["Noted.", "That one will be on the invoice."],
                 idle: ["Is that gravy catching?", "He never rings. He books."],
@@ -134,7 +137,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
-            tags: ["developed", "hub", "peaceful"],
+            tags: ["developed", "hub", "peaceful", "smash_skin"],
             barks: (
                 on_hit: ["Noted.", "That one will be on the invoice."],
                 idle: ["Does this look straight?", "I'm the disappointing one."],
@@ -150,7 +153,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
-            tags: ["developed", "hub", "peaceful"],
+            tags: ["developed", "hub", "peaceful", "smash_skin"],
             barks: (
                 on_hit: ["Noted.", "That one will be on the invoice."],
                 idle: ["Bravo. Bravo.", "I haven't moved. Nobody has moved."],
@@ -159,7 +162,7 @@
         ),
         "npc_sybil_red": (
             display_name: "The Laugh",
-            manifest: "sprites/full/sybil_red_spritesheet.ron",
+            manifest: "sprites/full/sybil_v2_crimson_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             height_cm: Some(170.0),
@@ -182,7 +185,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
-            tags: ["developed", "hub", "peaceful"],
+            tags: ["developed", "hub", "peaceful", "smash_skin"],
             barks: (
                 on_hit: ["Noted.", "That one will be on the invoice."],
                 idle: ["I do the cough. It's all in the timing.", "This place is taken."],
@@ -191,14 +194,14 @@
         ),
         "npc_sybil_rose": (
             display_name: "The Gasp",
-            manifest: "sprites/full/sybil_rose_spritesheet.ron",
+            manifest: "sprites/full/sybil_v2_rose_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             height_cm: Some(170.0),
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
-            tags: ["developed", "hub", "peaceful"],
+            tags: ["developed", "hub", "peaceful", "smash_skin"],
             barks: (
                 on_hit: ["Noted.", "That one will be on the invoice."],
                 idle: ["I do the gasp.", "I'm next. I'm always next."],

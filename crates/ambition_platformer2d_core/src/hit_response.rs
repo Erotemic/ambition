@@ -136,8 +136,6 @@ pub struct HitKnockback {
     pub magnitude: HitKnockbackMagnitude,
     /// World-space attacker position — used for VFX direction.
     pub source_pos: Vec2,
-    /// World-space impact position — used for VFX position.
-    pub impact_pos: Vec2,
     /// The authored launch DIRECTION, already in WORLD space (CM1). The
     /// producer of the hit lowers the authored vector while it has the source
     /// body ([`WorldLaunchDir`]); the reaction of the victim applies the
@@ -866,7 +864,6 @@ mod hitlag_tests {
             dir: 1.0,
             magnitude: HitKnockbackMagnitude::LaunchSpeed(speed),
             source_pos: Vec2::ZERO,
-            impact_pos: Vec2::ZERO,
             launch_dir: None,
             follow: None,
             guard: Default::default(),
@@ -1095,7 +1092,6 @@ mod launch_direction_tests {
             magnitude: HitKnockbackMagnitude::LaunchSpeed(speed),
             // Struck from the local left, so the away-from-source side is +x.
             source_pos: victim - frame.side * 40.0,
-            impact_pos: victim,
             launch_dir,
             follow: None,
             guard: Default::default(),
@@ -1232,7 +1228,6 @@ mod launch_direction_tests {
                 dir: 0.0,
                 magnitude: HitKnockbackMagnitude::LaunchSpeed(400.0),
                 source_pos: victim - Vec2::new(40.0, 0.0),
-                impact_pos: victim,
                 launch_dir: Some(WorldLaunchDir::from_source_local(Vec2::new(0.0, -1.0), 1.0, Vec2::new(0.0, 1.0))),
                 follow: None,
                 guard: Default::default(),
@@ -1424,7 +1419,6 @@ mod autolink_tests {
             dir: 1.0,
             magnitude: HitKnockbackMagnitude::LaunchSpeed(200.0),
             source_pos: Vec2::ZERO,
-            impact_pos: Vec2::new(20.0, 0.0),
             launch_dir: Some(WorldLaunchDir::from_source_local(Vec2::new(0.0, -1.0), 1.0, Vec2::new(0.0, 1.0))),
             follow: None,
             guard: Default::default(),

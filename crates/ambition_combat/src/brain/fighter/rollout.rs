@@ -368,7 +368,7 @@ pub fn shadow_step(
     // 3 — hit resolution, my known move first (deterministic order; a
     // same-tick trade resolves both, exactly because the order is fixed).
     if let Some(damage) = my_move_lands(&s.me, &s.foe, frame.side, down) {
-        let kb = my_knockback(&s.me, &s.foe);
+        let kb = my_knockback(&s.me);
         strike(&mut s.foe, damage, kb.as_ref(), s.gravity_down, tuning);
         mark_landed(&mut s.me.phase);
         events.push(ShadowEvent::Hit {
@@ -384,7 +384,6 @@ pub fn shadow_step(
             dir: s.foe.facing,
             magnitude: HitKnockbackMagnitude::FeelScale(1.0),
             source_pos: s.foe.pos,
-            impact_pos: s.me.pos,
             launch_dir: None,
             follow: None,
             guard: Default::default(),
@@ -735,7 +734,7 @@ fn my_move_lands(
     Some(frames.max_damage)
 }
 
-fn my_knockback(me: &ShadowFighter, foe: &ShadowFighter) -> Option<HitKnockback> {
+fn my_knockback(me: &ShadowFighter) -> Option<HitKnockback> {
     let ShadowPhase::Move { ref frames, .. } = me.phase else {
         return None;
     };
@@ -745,7 +744,6 @@ fn my_knockback(me: &ShadowFighter, foe: &ShadowFighter) -> Option<HitKnockback>
         dir: me.facing,
         magnitude: HitKnockbackMagnitude::LaunchSpeed(frames.max_knockback),
         source_pos: me.pos,
-        impact_pos: foe.pos,
         launch_dir: None,
         follow: None,
         guard: Default::default(),

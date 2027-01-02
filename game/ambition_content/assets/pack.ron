@@ -1017,6 +1017,7 @@
         (path: "data/characters/npc_supreme_leader.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_sybil.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_sybil_other.ron", schema: "character_catalog", version: 2),
+        (path: "data/characters/npc_sybil_palettes.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_synthetic_friend.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_tech_bro_disruptor.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_toad_theo.ron", schema: "character_catalog", version: 2),

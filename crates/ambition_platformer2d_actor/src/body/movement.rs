@@ -371,7 +371,6 @@ impl ContactAttack {
         if !touching_at_entry && !self.volume.strict_intersects(target_body) {
             return None;
         }
-        let impact = midpoint(target_body.center(), self.volume.center());
         let dir =
             ((target_body.center() - self.source_pos).dot(self.frame_side)).signum_or(self.facing);
         Some(HitEvent { status: None,
@@ -393,7 +392,6 @@ impl ContactAttack {
                 dir,
                 magnitude: HitKnockbackMagnitude::FeelScale(self.strength),
                 source_pos: self.source_pos,
-                impact_pos: impact,
                 launch_dir: None,
                 follow: None,
                 guard: Default::default(),

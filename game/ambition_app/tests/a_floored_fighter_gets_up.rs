@@ -47,7 +47,6 @@ fn a_hard_launch_floors_a_guard_and_an_outlaw() {
                 dir: 1.0,
                 magnitude: HitKnockbackMagnitude::FeelScale(3.0),
                 source_pos: at - Vec2::new(40.0, 0.0),
-                impact_pos: at,
                 launch_dir: None,
                 follow: None,
                 guard: Default::default(),

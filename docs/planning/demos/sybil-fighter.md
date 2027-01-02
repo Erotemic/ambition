@@ -16,6 +16,9 @@ One woman in many bodies. Her name is the Sybil attack: one actor who shows many
 
 Not like the others: Geppetto pulls strings on puppets, Eve leaves **one** image to trick you. Sybil fights **as a group**, in the open.
 
+Her skins (Jon, 2027-01-01): her palettes (`_cast/swaps.py`), and each associate as a disguise. The pictures of her blows use the
+same drawings (`sybil_associates_fx.py`).
+
 ## The rule of the copies
 
 | | |

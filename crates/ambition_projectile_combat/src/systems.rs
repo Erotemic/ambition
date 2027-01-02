@@ -1489,7 +1489,6 @@ pub fn step_projectiles(
                         // a fast bolt is past the body it hit, and a knockback
                         // sourced there pushes the victim back toward the muzzle.
                         source_pos: source_in_victim,
-                        impact_pos,
                         launch_dir: None,
                         follow: None,
                         guard: game.guard,

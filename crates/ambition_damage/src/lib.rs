@@ -663,11 +663,7 @@ pub(crate) fn handle_player_damage_events(
     let Some(damage) = damage_events.first().cloned() else {
         return false;
     };
-    let impact_pos = damage
-        .knockback
-        .as_ref()
-        .map(|k| k.impact_pos)
-        .unwrap_or_else(|| damage.volume.center());
+    let impact_pos = damage.contact_point(player_entity, clusters.kinematics.aabb());
     let resolution = strike::receive_strike(
         &damage,
         strike::ReceivingBody {
@@ -863,6 +859,7 @@ pub(crate) fn handle_player_damage_events(
                         gravity_dir,
                         feel,
                         &damage,
+                        impact_pos,
                         di_input_local,
                         attacker_source,
                         victim_source,
@@ -1048,6 +1045,8 @@ pub(crate) fn apply_player_knockback(
     gravity_dir: ae::Vec2,
     feel: FeelTuning,
     damage: &FeatureHitEvent,
+    // Where the hit touched the body (`HitEvent::contact_point`).
+    impact_pos: ae::Vec2,
     // The controlled body's held locomotion (local frame) for DI (CM2).
     di_input_local: ae::Vec2,
     // A13: the two banks this hit's sound could belong to. The attacker's if the
@@ -1065,9 +1064,6 @@ pub(crate) fn apply_player_knockback(
 ) -> HitReactionResult {
     let boss_hit = heavy_attacker;
     let knockback = damage.knockback.as_ref();
-    let impact_pos = knockback
-        .map(|k| k.impact_pos)
-        .unwrap_or_else(|| damage.volume.center());
     let pos = clusters.kinematics.pos;
     let facing = clusters.kinematics.facing;
     let reaction = apply_body_hit_reaction(

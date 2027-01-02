@@ -548,7 +548,7 @@ mod tests {
             damage: 1, source: HitSource::Melee, attacker: None, room: None,
             target: HitTarget::Feature(recipient), mode: HitMode::Knockback, knockback: Some(HitKnockback {
                 dir: 1.0, magnitude: HitKnockbackMagnitude::LaunchSpeed(200.0),
-                source_pos: -Vec2::X, impact_pos: Vec2::ZERO, launch_dir: None,
+                source_pos: -Vec2::X, launch_dir: None,
                 follow: None, reaction: HitReaction::Strike, guard: Default::default(),
             }),
             ignored_targets: Vec::new(), strike_sfx: None, attacker_move_instance: None,

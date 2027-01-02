@@ -4036,7 +4036,6 @@ pub fn apply_capture_throws(
             dir: captor_kin.facing,
             magnitude: ae::hit_response::HitKnockbackMagnitude::LaunchSpeed(magnitude),
             source_pos: captor_kin.pos,
-            impact_pos: kin.pos,
             // The throw is written on the CAPTOR's axes, and it is lowered
             // here, where the captor is: its facing and its own frame. The
             // captive's frame is not asked. A captor and a captive in two

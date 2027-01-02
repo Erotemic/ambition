@@ -233,7 +233,6 @@ fn the_hit_response_is_the_authoritative_kernel_not_an_imitation() {
         dir: me_before.facing,
         magnitude: HitKnockbackMagnitude::LaunchSpeed(500.0),
         source_pos: me_before.pos,
-        impact_pos: foe_before.pos,
         launch_dir: None,
         follow: None,
         guard: Default::default(),

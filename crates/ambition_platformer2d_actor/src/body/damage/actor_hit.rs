@@ -201,6 +201,8 @@ pub(crate) fn apply_actor_hit(
     let session_scope = writers.spawn_scope_from(actor_entity);
     // The struck body's live room: every effect of the hit is drawn there.
     let room = session_scope.room();
+    // Taken before the blow moves the body.
+    let impact = event.contact_point(actor_entity, em.kin.aabb());
     // What the body's owner holds about how it takes a hit.
     let (held_floor, turns) = writers.reception_facts(actor_entity);
     // A body that turns blows gives an honest strike and takes no harm.
@@ -210,7 +212,6 @@ pub(crate) fn apply_actor_hit(
             combat.hit_flash = combat.hit_flash.max(0.18);
         }
         combat.note_struck();
-        let impact = event.contact_on_box(em.kin.aabb());
         let victim_source = writers.source_of(Some(actor_entity));
         emit_guard_contact(writers, room, victim_source.as_ref(), impact);
         return true;
@@ -251,7 +252,6 @@ pub(crate) fn apply_actor_hit(
         combat.hit_flash = combat.hit_flash.max(0.18);
         combat.note_struck();
         combat.damage_invuln_timer = ambition_platformer2d_actor_spawn::body_seed::clusters::ACTOR_DAMAGE_IFRAME_S;
-        let impact = event.contact_on_box(em.kin.aabb());
         // A13: the authored strike sound is the ATTACKER's cue; the hurt fallback is
         // the VICTIM's, so both are resolved before the emitter borrows the writers.
         let attacker_source = writers.source_of(event.attacker);
@@ -386,7 +386,7 @@ pub(crate) fn apply_actor_hit(
                 damage,
                 multiplier: 1.0,
                 mortality,
-                impact: event.volume.center(),
+                impact,
                 heavy_attacker,
                 window: if blows == ambition_combat::components::BlowResponse::Stands {
                     ambition_damage::strike::RepeatWindow::None
@@ -472,7 +472,6 @@ pub(crate) fn apply_actor_hit(
             // The guard costs nothing but consumes the hit: no damage, no
             // knockback, just a clang. A blocked hit still counts as "took the
             // hit" (returns true) so the caller plays the shared hitstop.
-            let impact = event.contact_on_box(em.kin.aabb());
             // The guard is the VICTIM's, so the clang is the victim's cue: a
             // shielded Sanic clangs out of Sanic's bank.
             emit_guard_contact(writers, room, victim_source.as_ref(), impact);
@@ -612,7 +611,6 @@ pub(crate) fn apply_actor_hit(
         // An ordinary actor's profile is `ENEMY` (plain tick, no red burst), so
         // this body never borrows the player's "you got hurt" cue. A killed body
         // still gets its death drama below, layered on this landing reaction.
-        let impact = event.contact_on_box(em.kin.aabb());
         // A13: the authored strike sound is the ATTACKER's cue; the hurt fallback is
         // the VICTIM's. Both were resolved at the top of this branch, before the
         // emitters borrow the writers.

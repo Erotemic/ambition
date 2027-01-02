@@ -1,4 +1,5 @@
 ggrs-rollback-schema-v628
+ability.body_path	component-clone	BodyPath	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.bomb_fuse	component-clone	BombFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.cooldown	component-clone	AbilityCooldown	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.gravity_grenade_fuse	component-clone	GravityGrenadeFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum

@@ -627,7 +627,7 @@ fn came() { if this.trigger.code == "arrived" { this.state.trip.stage = 2; } }
     assert!((sim.observation().player_pos.1 - start.1 + 48.0).abs() < 2.0);
     sim.step_n(crate::common::base(), 24);
     let trip = sim.world().get::<BodyRecords>(root).unwrap().get(&SchemaKey::new("path_probe", "trip", 1)).unwrap();
-    assert_eq!(trip.get(FieldRef(1)).ok(), Some(&Value::U32(2)));
+    assert_eq!(trip.get(FieldRef(0)).ok(), Some(&Value::U32(2)));
     assert!((sim.observation().player_pos.0 - start.0 - 24.0).abs() < 2.0);
     ambition_platformer2d::rollback::session_health(sim.world()).unwrap();
     std::fs::remove_dir_all(dir).unwrap();

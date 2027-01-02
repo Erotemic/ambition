@@ -15,13 +15,12 @@ crate-type = ["rlib"]
 ambition_audio = { path = "../ambition_audio", features = ["kira"] }
 # The path of a music track that the game's asset catalog knows.
 ambition_asset_manager = { path = "../ambition_asset_manager" }
-# The music intent reads these states: room, encounter, boss and conversation.
+# The music intent reads these states: room, encounter, boss and narrative.
 ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_tangle" }
 ambition_platformer2d_world = { path = "../ambition_platformer2d_world" }
 ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }
 ambition_encounter = { path = "../ambition_encounter" }
 ambition_boss_encounter = { path = "../ambition_boss_encounter" }
-ambition_conversation = { path = "../ambition_conversation" }
 ambition_characters = { path = "../ambition_characters" }
 ambition_input = { path = "../ambition_input" }
 ambition_sim_view = { path = "../ambition_sim_view", default-features = false }

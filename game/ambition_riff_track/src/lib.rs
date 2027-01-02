@@ -120,7 +120,7 @@ fn picture() -> Image {
         TextureDimension::D2,
         &[0; 4],
         TextureFormat::Rgba8UnormSrgb,
-        RenderAssetUsages::RENDER_WORLD,
+        RenderAssetUsages::default(),
     );
     image.texture_descriptor.usage = TextureUsages::TEXTURE_BINDING | TextureUsages::RENDER_ATTACHMENT | TextureUsages::COPY_DST;
     image.sampler = bevy::image::ImageSampler::linear();

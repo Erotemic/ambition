@@ -105,9 +105,20 @@ drawn. Three parts, each of use alone:
    the renderer again one time, or tell the player and save. First check that a new renderer
    gets back the pictures that are only on the card.
 
-List the owners: boot, session, room, roster, short effects, optional providers. State what
-each keeps across a change. Do not write a general LRU before that. There is no hard memory
-budget in pre-alpha (Q94).
+| Owner | What stays in memory |
+|---|---|
+| Boot | Shared tiles, fallback art and core effects stay with the game assets. |
+| Session | A new session checks the first room, its neighbours and the roster before it keeps old sheets. |
+| Room | In a wide room, each entrance needs the cast near that entrance. Each active camera can request more sheets. A portal can show the full room. |
+| Roster and live bodies | A seat owns its form and skin before the body exists. Live bodies keep their forms and skins across a room change. |
+| Short effects | An effect keeps its own image while it plays. A character sheet keeps the effects of that character. The last owner can release a shared effect. |
+| Optional providers | A boss sheet stays for its room, a neighbour or a live boss. A provider that keeps a separate handle must release it when the provider stops. |
+
+There is no hard memory budget in pre-alpha (Q94). At a memory failure,
+release the prefetched sheets before the single retry. File images can reload
+through the asset server. A generated texture or mesh has no file. Keep the
+source for a second upload. Measure the CPU memory cost separately from the
+memory on the graphics card.
 
 ### A5 — eliminate accidental re-preparation/reload
 

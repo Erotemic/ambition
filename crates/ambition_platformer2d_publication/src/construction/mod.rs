@@ -1269,8 +1269,18 @@ impl RoomFeatureConstructionPlan {
     }
 
     /// Character art demanded by the resolved body rows, including generated limbs.
-    pub fn content_staged_names(&self) -> Vec<String> {
+    pub fn content_staged_names(&self, near: impl Fn(f32) -> bool) -> Vec<String> {
+        use ambition_platformer2d_construction::ActorConstructionParams as Row;
+        use ambition_platformer2d_core::AabbExt;
         let mut names: Vec<_> = self.construction.entities().iter()
+            .filter(|entity| match entity.parameters() {
+                Row::StagedActor(request) => near(request.pos.x),
+                Row::Placement { record, .. } => near(record.aabb.center().x),
+                Row::CharacterBody { authored, .. }
+                | Row::GiantHost { authored, .. }
+                | Row::GiantHand { authored, .. } => near(authored.aabb.center().x),
+                _ => true,
+            })
             .filter_map(|entity| entity.parameters().character_id().map(str::to_owned))
             .collect();
         names.sort();

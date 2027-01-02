@@ -68,7 +68,7 @@ pub fn build_limb_trail_image() -> Image {
         TextureDimension::D2,
         data,
         TextureFormat::Rgba8UnormSrgb,
-        RenderAssetUsages::RENDER_WORLD,
+        RenderAssetUsages::default(),
     )
 }
 

@@ -2,6 +2,7 @@
 
 mod first_room_art;
 mod first_room_cover;
+pub use first_room_cover::OpeningResume;
 mod parallax_residency;
 #[cfg(feature = "audio")]
 mod music_preparation;
@@ -15,8 +16,8 @@ mod transition_surfaces;
 
 pub use room_transition_assets::{
     build_loaded_room_asset_manifest, demand_room_character_sheets, inspect_demanded_characters,
-    inspect_room_asset_manifest, room_character_tokens,
-    room_encounter_characters, RoomAssetManifest,
+    inspect_room_asset_manifest, room_character_tokens, first_room_staged_names,
+    room_encounter_characters, release_prefetched_art, RoomAssetManifest,
     RoomAssetReadiness, RoomResidencyOwners,
 };
 pub use room_transition_presentation::{RoomArtReadinessSet, RoomTransitionCoverSet};

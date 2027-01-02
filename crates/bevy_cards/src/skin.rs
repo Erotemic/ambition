@@ -242,7 +242,7 @@ pub mod raster {
                 bevy::render::render_resource::TextureDimension::D2,
                 data,
                 bevy::render::render_resource::TextureFormat::Rgba8UnormSrgb,
-                bevy::asset::RenderAssetUsages::RENDER_WORLD,
+                bevy::asset::RenderAssetUsages::default(),
             )
         }
     }

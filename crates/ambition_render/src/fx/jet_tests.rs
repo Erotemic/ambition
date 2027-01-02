@@ -91,10 +91,14 @@ fn particles_that_no_view_can_come_to_are_not_made() {
         app.update();
         app.world_mut().query::<&ParticleVisual>().iter(app.world()).count()
     };
-    use crate::rendering::far_art::WideRoomReach;
+    use ambition_platformer2d_shared_tangle::camera_layers::{Reach, WideRoomReach};
+    let around = |room, x, half| WideRoomReach {
+        views: vec![Reach { room, x, half }],
+        portal: false,
+    };
     assert_eq!(made(&mut app, None), 4, "control: a game with no reach draws all");
     // The room is 800 wide, so the burst is at -100 on the render axis.
-    assert_eq!(made(&mut app, Some(WideRoomReach::around(room, 5000.0, 1000.0))), 4, "no more were made");
-    assert_eq!(made(&mut app, Some(WideRoomReach::around(room, 0.0, 1000.0))), 8);
-    assert_eq!(made(&mut app, Some(WideRoomReach::around(room.next(), 5000.0, 10.0))), 12, "another room's reach");
+    assert_eq!(made(&mut app, Some(around(room, 5000.0, 1000.0))), 4, "no more were made");
+    assert_eq!(made(&mut app, Some(around(room, 0.0, 1000.0))), 8);
+    assert_eq!(made(&mut app, Some(around(room.next(), 5000.0, 10.0))), 12, "another room's reach");
 }

@@ -1018,7 +1018,7 @@ fn mesh_for_quads(quads: impl IntoIterator<Item = (TextureQuad, Vec2)>) -> Mesh 
         indices.extend([0, 1, 2, 0, 2, 3].map(|i| first + i));
     }
     let normals = vec![[0.0, 0.0, 1.0]; positions.len()];
-    Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::RENDER_WORLD)
+    Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::default())
         .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, positions)
         .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, normals)
         .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, uvs)

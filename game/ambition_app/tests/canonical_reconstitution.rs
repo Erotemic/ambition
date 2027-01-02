@@ -1074,29 +1074,8 @@ fn a_relocated_occurrence_is_never_authored_by_a_load_or_a_re_entry() {
 /// object, which the case's premise asserts before anything else.
 const RESUME_ROOM: &str = "blink_run";
 
-/// Case 5: a save carrying BOTH a cross-room checkpoint and an occurrence row
-/// lands BOTH.
-///
-/// ⛔⛔ TWO CHECKPOINT ROADS WANT THE SAME ONE-SLOT LIFECYCLE COMMIT, and the
-/// collision is real: `restore_checkpoint_on_session_start` records a transition
-/// to the checkpoint's room on the first tick a body exists;
-/// `resume_at_checkpoint_on_reset` records one too, from the `ResetToCheckpoint`
-/// the durable chain writes when the file carries rows. The slot is
-/// EARLIEST-STICKY, so the second gets `AlreadyPending`, writes no
-/// `RoomReplayAdmitted`, and the reset message is drained either way.
-///
-/// ⭐ BENIGN FOR THIS SHAPE. Both roads ask for the SAME destination and
-/// arrival, so whichever wins takes the session to the same place; the only
-/// thing the loser drops is the replay announcement, whose consumer is the
-/// attempt-residue sweep, and a session start has no previous attempt to sweep.
-/// Poisoning EITHER road alone leaves this green: they are redundant, not
-/// cooperating. Poisoning both reddens it on the active-room assertion, so it
-/// pins the end-to-end contract that two roads happen to implement.
-///
-/// ⛔ THE ROW MUST BE ABOUT THE ROOM WE RESUME INTO, not the one we open in. A
-/// row naming an object the destination never authors is suppressed by
-/// arithmetic rather than by the ledger, and stays green with both legs
-/// poisoned.
+/// The saved room must be the first live room. Its occurrence ledger must
+/// suppress an object that the room would otherwise create.
 #[test]
 fn a_save_with_a_checkpoint_and_an_occurrence_lands_both() {
     use ambition_platformer2d::persistence::save_data::{
@@ -1131,9 +1110,6 @@ fn a_save_with_a_checkpoint_and_an_occurrence_lands_both() {
         })
     };
 
-    // The checkpoint names a room other than the one the session opens in,
-    // which is the only shape that makes `restore_checkpoint_on_session_start`
-    // take the slot at all.
     let mut file = AmbitionGameSaveData::default();
     file.set_checkpoint(PersistedCheckpoint::new(RESUME_ROOM.to_string(), 200, 200));
     file.set_durable_horizon(vec![PersistedOccurrence::new(
@@ -1147,9 +1123,10 @@ fn a_save_with_a_checkpoint_and_an_occurrence_lands_both() {
     );
 
     let mut sim = Platformer2dSimHarness::new_with_options(
-        fixed_60hz_room_options(DURABLE_ROOM).with_save(file),
+        ambition_app::Platformer2dSimHarnessOptions::default().with_save(file),
     )
     .expect("the harness boots with a save file");
+    assert_eq!(active_room(&mut sim), RESUME_ROOM, "the first live room");
     for _ in 0..AFTER_LOAD {
         sim.step(base());
     }
@@ -1158,21 +1135,27 @@ fn a_save_with_a_checkpoint_and_an_occurrence_lands_both() {
         sim.world().resource::<SaveRestored>().0,
         "the load never landed"
     );
-    assert_eq!(
-        active_room(&mut sim),
-        RESUME_ROOM,
-        "the checkpoint names '{RESUME_ROOM}', so that is where the session must \
-         resume — whichever road won the one lifecycle slot"
-    );
-    // ⭐ AND THE LEDGER ROW SURVIVED THE COLLISION. `resumed_object` is one of
-    // the RESUME room's own authored objects, and the file says it is lying back
-    // in the room the session opened in, so the room we resumed into must not
-    // author it.
+    assert_eq!(active_room(&mut sim), RESUME_ROOM);
     assert!(
         !live_ids(&mut sim).contains(&resumed_object),
         "resuming into '{RESUME_ROOM}' authored `{resumed_object}`, which the \
          file says is lying in '{DURABLE_ROOM}'"
     );
+}
+
+#[test]
+fn an_explicit_start_wins_over_a_saved_room() {
+    use ambition_platformer2d::persistence::save_data::{AmbitionGameSaveData, PersistedCheckpoint};
+    let mut save = AmbitionGameSaveData::default();
+    save.set_checkpoint(PersistedCheckpoint::new(RESUME_ROOM.to_owned(), 200, 200));
+    let mut sim = Platformer2dSimHarness::new_with_options(
+        fixed_60hz_room_options(DURABLE_ROOM).with_save(save),
+    ).unwrap();
+    assert_eq!(active_room(&mut sim), DURABLE_ROOM);
+    for _ in 0..AFTER_LOAD {
+        sim.step(base());
+    }
+    assert_eq!(active_room(&mut sim), DURABLE_ROOM);
 }
 
 /// The id of the room the session is standing in.

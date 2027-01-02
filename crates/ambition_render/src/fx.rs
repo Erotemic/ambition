@@ -1570,7 +1570,7 @@ fn heart_sprite_image(style: HeartStyle) -> Image {
         TextureDimension::D2,
         data,
         TextureFormat::Rgba8UnormSrgb,
-        bevy::asset::RenderAssetUsages::RENDER_WORLD,
+        bevy::asset::RenderAssetUsages::default(),
     )
 }
 

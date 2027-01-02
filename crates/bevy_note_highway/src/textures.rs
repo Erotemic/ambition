@@ -18,7 +18,7 @@ fn image(width: u32, height: u32, repeats: bool, texel: impl Fn(f32, f32) -> [f3
         TextureDimension::D2,
         data,
         TextureFormat::Rgba8UnormSrgb,
-        RenderAssetUsages::RENDER_WORLD,
+        RenderAssetUsages::default(),
     );
     add_smaller_copies(&mut image);
     let address = if repeats { ImageAddressMode::Repeat } else { ImageAddressMode::ClampToEdge };

@@ -3,7 +3,7 @@
 //! The host names a profile (`--start-profile story`) or none (the file's
 //! `default`). [`apply`] reads the selected pack before the App's plugins
 //! build and turns the profile into the inputs that already exist: the start
-//! room ([`StartRoomOverride`]), the starting bag (`PreparedStartingBag`)
+//! room ([`AppliedStartProfile`]), the starting bag (`PreparedStartingBag`)
 //! and [`AppliedStartProfile`], which the gate directory reads for its
 //! `start_known`. A more specific request wins: a typed `--start-room` or a
 //! project's bag is kept. The map's first view is the host's (the menu is
@@ -52,13 +52,9 @@ pub fn apply(app: &mut App, requested: Option<&str>) -> Result<(), String> {
         profile.starting_items.clone_from(&selection.spec.starting_items);
         app.insert_resource(StartRoomMustResolve);
     }
-    if let Some(room) = &profile.entry_room {
-        if !app.world().contains_resource::<StartRoomOverride>() {
-            app.insert_resource(StartRoomOverride(room.clone()));
-            if requested.is_some() {
-                app.insert_resource(StartRoomMustResolve);
-            }
-        }
+    // The profile supplies the default when there is no checkpoint.
+    if profile.entry_room.is_some() && requested.is_some() {
+        app.insert_resource(StartRoomMustResolve);
     }
     if let Some(items) = &profile.starting_items {
         if !app.world().contains_resource::<ambition_platformer2d_items::starting_bag::PreparedStartingBag>() {

@@ -1422,7 +1422,7 @@ fn skin_mesh<'a>(quads: impl Iterator<Item = &'a SkinQuad>, world_size: Vec2, im
         }
         indices.extend([base, base + 2, base + 1, base, base + 3, base + 2]);
     }
-    let mut mesh = Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::RENDER_WORLD);
+    let mut mesh = Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::default());
     mesh.insert_attribute(Mesh::ATTRIBUTE_POSITION, positions);
     mesh.insert_attribute(Mesh::ATTRIBUTE_UV_0, uvs);
     mesh.insert_indices(Indices::U32(indices));

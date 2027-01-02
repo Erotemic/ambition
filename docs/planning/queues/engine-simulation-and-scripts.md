@@ -1,6 +1,6 @@
 # Agent 5: engine, simulation, scripts and release
 
-**In hand:** item 1, open the saved room first (no map file).
+**In hand:** items 1 and 2, saved opening and payment faults (no map file).
 
 **Result:** a save opens where it was made, an author can direct a scene from
 scripts, and a friend can get a build.

@@ -178,6 +178,7 @@ impl RoomSet {
             by_id: Arc::new(by_id),
             sources,
             activation: Activation::Catalog(active),
+            explicit_opening: false,
             start: active,
             // The activation room is #0, so the first publication mints #1.
             next_live_room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance::ACTIVATION.next(),
@@ -384,6 +385,19 @@ impl RoomSet {
         }
         self.start = index;
         true
+    }
+
+    /// Use the requested room even if the save names a different one.
+    pub fn override_opening(&mut self, id: &str) -> bool {
+        if !self.set_start_by_id(id) && self.set_activation_by_id(id).is_none() {
+            return false;
+        }
+        self.explicit_opening = true;
+        true
+    }
+
+    pub fn has_explicit_opening(&self) -> bool {
+        self.explicit_opening
     }
 
     /// Whether every way from `room` to the room at `address` goes through a

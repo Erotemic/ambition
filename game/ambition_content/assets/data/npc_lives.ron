@@ -851,6 +851,7 @@
     },
     expeditions: {
         "mine_escort": (
+            helps_blocked_to: ["@salt_mine_sample"],
             departure: GuardRequest, hours: (0, 24), rendezvous: "@inn_common_arrival",
             brain: "goes_on_its_way",
             leg_minutes: Some(300), site_minutes: Some(10), prep_minutes: Some(12),

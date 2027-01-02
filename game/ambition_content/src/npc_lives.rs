@@ -72,6 +72,7 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
         expeditions: lives.expeditions.iter().filter(|(id, _)| {
             crate::worlds::distribution().is_none_or(|d| d.spec.also.expeditions.contains(id))
         }).map(|(name, trip)| (name.clone(), Expedition {
+            helps_blocked_to: trip.helps_blocked_to.clone(),
             departure: match trip.departure {
                 AuthoredDeparture::EveryDays(n) => Departure::EveryDays(n),
                 AuthoredDeparture::GuardRequest => Departure::GuardRequest,

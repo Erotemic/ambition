@@ -12,39 +12,9 @@
 
 use ambition_entity_catalog::launch::{launch_speed, LaunchConditions};
 use ambition_entity_catalog::smash_capture::{CaptureThrowParams, CAPTURE_PUMMEL, CAPTURE_THROW};
-use ambition_entity_catalog::smash_form::{ChangeFormParams, CHANGE_FORM};
-use ambition_entity_catalog::{AttackDir, MoveEventKind, MoveSpec, MovesetContract, WindowTag};
+use ambition_entity_catalog::{MoveSpec, MovesetContract};
 
 const BUFF: &str = "npc_oiler_buff";
-
-/// The buttons of a platform fighter, every one of which this form answers.
-const STANDARD_VERBS: [&str; 25] = [
-    "attack",
-    "attack_forward",
-    "attack_up",
-    "attack_down",
-    "attack_dash",
-    "smash_forward",
-    "smash_up",
-    "smash_down",
-    "attack_air",
-    "attack_air_forward",
-    "attack_air_back",
-    "attack_air_up",
-    "attack_air_down",
-    "grab",
-    "grab_dash",
-    "capture_pummel",
-    "capture_throw_forward",
-    "capture_throw_back",
-    "capture_throw_up",
-    "capture_throw_down",
-    "special",
-    "special_forward",
-    "special_up",
-    "special_down",
-    "taunt",
-];
 
 /// The buttons whose power is compared with the roster: the ones every fighter
 /// answers with a strike or a throw. The specials other than up-B are not
@@ -70,13 +40,6 @@ const COMPARED_VERBS: [&str; 18] = [
     "capture_throw_up",
     "capture_throw_down",
 ];
-
-fn find<'a>(set: &'a MovesetContract, id: &str) -> &'a MoveSpec {
-    set.moves
-        .iter()
-        .find(|m| m.id == id)
-        .unwrap_or_else(|| panic!("`{id}` is on the table"))
-}
 
 fn by_verb<'a>(set: &'a MovesetContract, verb: &str) -> Option<&'a MoveSpec> {
     set.verbs.get(verb).and_then(|id| set.move_by_id(id))

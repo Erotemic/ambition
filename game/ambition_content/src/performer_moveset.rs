@@ -13,63 +13,8 @@
 /// > the move happens, where the trapdoor opens and then they leap out with an
 /// > explosion and hurtbox in the area."*
 ///
-/// Five stages, one constant each:
-///
-/// 1. `DOOR_OPENS_S`: the boards give. She is still in the world.
-/// 2. `SINK_AT_S`: she descends. `BodyMode::Submerged`: not drawn, not
-///    hittable, no gravity, no geometry, and the door closes over her.
-/// 3. `HOLD_UNDER_AT_S`..`MAX_UNDER_S`: the subterranean state. She steers,
-///    surface-locked to the boards she went through, shown as an unopened
-///    trapdoor sliding along the floor. The clock freezes on this beat.
-/// 4. `EXIT_DOOR_OPENS_S`: a press ends the freeze (or the time limit does)
-///    and the exit trapdoor opens. She is still under it.
-/// 5. `SURFACE_AT_S`: she leaps out: the surfacing launch, the firework, and
-///    a hitbox over the door. The launch is part of the placement
-///    (`TrapdoorParams::leap_speed`), not a separate event.
-///
-/// The subterranean beat is a duration, not a hold: she gets the full three
-/// seconds without holding B, and an action press ends it early. See
-/// [`ChargeSustain::UntilPressedAgain`].
-///
-/// `blink_out` runs at 52ms a frame. The boards give on frame 2 and she is
-/// through them by frame 3, when she leaves the world.
-
-/// How long the lift takes.
-///
-/// Long enough to see: at 60Hz this is 33 ticks, and the largest single tick
-/// moves her about 13px. She is lifted, not teleported.
-const LIFT_S: f32 = 0.55;
-
-/// The move's time limit under the stage. Jon: *"they can move for up to the
-/// timelimit of the move (3 seconds)."*
-///
-/// At 1.2× her 204 run speed this is about 735 world px, several stage widths.
-/// The design biases toward strong moves; this is the first knob to turn if it
-/// is too good.
-
-/// The puff of smoke that hides the trick, like a stage trap door.
-///
-/// It fires on both forms and on the first frame, before anyone knows if the
-/// boards will give. It is the misdirection: an effect that appeared only on
-/// success would tell the opponent which form they are watching.
-///
-/// `smoke_puff` (a `generic_exotic_fx` row whose frames grow), not
-/// `smoke_burst`, which is a row of `generic_explosions` despite its name.
-
-/// The flyline catches her later than the trap drops her: the wire goes taut
-/// before it pulls, which is the beat `fly`'s first two frames draw.
-const WIRE_AT_S: f32 = 0.12;
-
-/// When the winch stops and the rope lets go.
-///
-/// The move must outlast the lift. The kernel owns the wire's clock
-/// (`WireState::lift_remaining_s`), so a timeline that ended first would leave
-/// a maneuver with no animation. Guarded by
-/// `the_lift_fits_inside_the_move_that_authors_it`.
-
 #[cfg(test)]
 mod tests {
-    use super::*;
 
     /// Every effect she names is a shipped row. `is_authored_effect` reads the
     /// rows from the baked manifests, so this asks what the renderer asks.

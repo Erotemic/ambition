@@ -3,9 +3,7 @@
 //! The table is content: `assets/data/movesets/pirate_admiral.ron`. These tests read it
 //! through [`crate::authored_movesets::shipped`], the table the pack loads.
 
-use ambition_entity_catalog::{
-    ImpulseMode, MovesetContract,
-};
+use ambition_entity_catalog::MovesetContract;
 
 /// The weapon the side-B draws. His own row, not the shared `gun_sword`
 /// (an adventure pickup and a raider's sidearm), so the side-special can be
@@ -18,7 +16,7 @@ const SHARK_RIDE_SECONDS: f32 = 5.0;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ambition_entity_catalog::{MoveSpec, VolumeShape, WindowTag};
+    use ambition_entity_catalog::MoveSpec;
 
     fn find(set: &MovesetContract, id: &str) -> MoveSpec {
         set.moves
@@ -26,20 +24,6 @@ mod tests {
             .find(|m| m.id == id)
             .unwrap_or_else(|| panic!("{id} exists"))
             .clone()
-    }
-
-    fn reach(m: &MoveSpec) -> f32 {
-        m.windows
-            .iter()
-            .flat_map(|w| w.volumes.iter())
-            .map(|v| match v.shape {
-                VolumeShape::Rect {
-                    offset,
-                    half_extents,
-                } => offset.0.abs() + half_extents.0,
-                _ => 0.0,
-            })
-            .fold(0.0f32, f32::max)
     }
 
     // The verbs are checked when the cast is prepared: each one must be in

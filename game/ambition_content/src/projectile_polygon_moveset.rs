@@ -112,8 +112,6 @@ mod tests {
         );
     }
 
-    use super::*;
-
 }
 
 #[cfg(test)]

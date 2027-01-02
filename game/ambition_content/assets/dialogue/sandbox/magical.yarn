@@ -215,6 +215,15 @@ Fredrick Frog: Oh! A visitor. Mind the pads, they're Theo's. Well, they're the p
     Fredrick Frog: We're married. He snores and I sing. It works out. He says I sing at the wrong time of night. I say there's no wrong time of night.
 -> What's in the pond?
     Fredrick Frog: Stars, sometimes. They fall in from the garden and fizz for a bit. Theo fishes them out before they put the reeds to sleep.
+    <<if verdict("world.flag_set", "woods_stars_awake") == "not_satisfied">>
+        Fredrick Frog: Three went in last week and didn't stop. Straight through the bottom. There's a wood under there.
+        Fredrick Frog: They'll be asleep by now. They sleep where they land. Would you wake them? Gently. I'd go, but it's all trees, and I can't sing with trees.
+        <<command "world.set_flag" "woods_stars_asked" true>>
+    <<endif>>
+-> They're back on the pads. <<if verdict("world.flag_set", "woods_stars_awake") == "satisfied" and verdict("world.flag_set", "woods_stars_home") == "not_satisfied">>
+    Fredrick Frog: I saw! The pink one came up with its hat on. I've said nothing about the hat.
+    Fredrick Frog: Here. It's from both of us. Theo says it's a loan, and Theo's asleep.
+    <<command "world.set_flag" "woods_stars_home" true>>
 -> Why is your house a stool?
     Fredrick Frog: Ask Theo. He's sat on it for years and never once explained it.
 -> Bye, Fred.
@@ -377,4 +386,50 @@ Avecicicic: Fast! Fast fast. Which way is the fast way?
 -> That way.
     Avecicicic: Thank you! *does not move* I'm saving it for later.
 -> Bye.
+===
+
+title: woods_star_gold
+---
+Gold Star: ... five more minutes ...
+-> Fred sent me. It's morning.
+    Gold Star: It's always morning somewhere. That's what I used to be for.
+    Gold Star: Up, then. Mind the leaves, I come off on things.
+    <<command "world.set_flag" "woods_stars_asked" true>>
+    <<command "world.set_flag" "woods_star_gold" true>>
+    <<if verdict("world.flag_set", "woods_star_pink") == "satisfied" and verdict("world.flag_set", "woods_star_mint") == "satisfied">>
+        <<command "world.set_flag" "woods_stars_awake" true>>
+    <<endif>>
+-> Let it sleep.
+    Gold Star: ... good robot ...
+===
+
+title: woods_star_pink
+---
+Pink Star: Who is it. I'm not dressed.
+-> You've got a hat on.
+    Pink Star: It's a very good hat. All right. I'm up. Is the pond still wet?
+    Pink Star: I'll take the quick way. Look somewhere else.
+    <<command "world.set_flag" "woods_stars_asked" true>>
+    <<command "world.set_flag" "woods_star_pink" true>>
+    <<if verdict("world.flag_set", "woods_star_gold") == "satisfied" and verdict("world.flag_set", "woods_star_mint") == "satisfied">>
+        <<command "world.set_flag" "woods_stars_awake" true>>
+    <<endif>>
+-> Let it sleep.
+    Pink Star: And draw the trees, would you?
+===
+
+title: woods_star_mint
+---
+Mint Star: Shh. It's sleeping.
+-> The acorn?
+    Mint Star: It's going to be a tree. I said I'd stay until it was.
+    -> That takes forty years. Theo timed it.
+        Mint Star: Oh. ... Could you put it somewhere soft, then? Thank you. I'll look in on it from up there. I've got the height.
+    <<command "world.set_flag" "woods_stars_asked" true>>
+    <<command "world.set_flag" "woods_star_mint" true>>
+    <<if verdict("world.flag_set", "woods_star_gold") == "satisfied" and verdict("world.flag_set", "woods_star_pink") == "satisfied">>
+        <<command "world.set_flag" "woods_stars_awake" true>>
+    <<endif>>
+-> Let it sleep.
+    Mint Star: Thank you. We both needed it.
 ===

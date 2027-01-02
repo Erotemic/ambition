@@ -53,12 +53,11 @@ flying enemies. Not each encounter needs a joke, a quest or a fight. Names, poli
 to dragons are open.
 
 The looks are `kobold`, `kobold_spearman`, `kobold_miner`, `kobold_merchant`, `kobold_shaman`,
-`kobold_inventor` and `kobold_winged`. The miner, the merchant and the inventor live at Slatewater.
+`kobold_inventor` and `kobold_winged`. The miner, the merchant and the inventor live at Slatewater: Chert, Mica and Gneiss.
+They work there by day, and sleep in the bunkhouse (`slatewater_bunkhouse`).
 
 ## Open
 
-- **Days and trade at Slatewater.** The three kobolds stand and talk. Give them work, a day and a shop in
-  `npc_lives.ron` and `fantasy.yarn`.
 - **An upland route** from Slatepine to an exposed roost, back to Reedwater from the west. The Wyvern needs
   room to turn inside the view. A grounded Drake can hold a lower passage.
 - **Past the ferry:** a region and a settlement whose people travel back through Reedwater, and a deeper

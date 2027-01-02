@@ -95,6 +95,7 @@
     (name: "Starlight", subtitle: "The Magical Dimension", rooms: [
         "magical_gate_garden", "magical_starlight_square", "magical_starless_hollow", "magical_stardune_road",
     ]),
+    (name: "The Low Wood", subtitle: "The Magical Dimension", rooms: ["magical_low_wood", "magical_under_pond", "magical_old_oak"]),
     (name: "The Void", subtitle: "The Magical Dimension", rooms: ["magical_void_*"]),
 
     // ---- the Art dimension ----

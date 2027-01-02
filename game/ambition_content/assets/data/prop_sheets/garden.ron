@@ -10,4 +10,10 @@
     "garden_pipe": (),
     // Squelch's lemonade-stand embassy in the gate garden (`magical_embassy_props.py`).
     "garden_squelch_embassy": (),
+    // The Low Wood, under the lily pond (`magical_woods_props.py`).
+    "woods_star_gold": (),
+    "woods_star_pink": (),
+    "woods_star_mint": (),
+    "woods_canopy": (over: Cast, repeat_width: Some(512.0)),
+    "woods_pond_roots": (backdrop: true),
 }

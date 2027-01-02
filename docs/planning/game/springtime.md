@@ -81,7 +81,6 @@ Jon (2026-12-26): "Springtime's waltz is perfect. It was made for springtime." D
 ## Next
 
 - Apprentice 7 can be taken out through the Flower Works before Thursday.
-- **Days for the six residents.** `npc_lives.ron` has no row for Springtime, so each one stands all day.
 - A street with ordinary people in it, and a check that goes badly for one of them beside Scout.
 - The Leader's residence, seen and not entered; a boss for the city.
 - The city goes to war: the flag is ready, and the story is not.

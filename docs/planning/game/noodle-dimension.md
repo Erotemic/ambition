@@ -30,8 +30,9 @@ central hub's door to the narthex stays.
 
 | Room | Where and what | Who |
 | --- | --- | --- |
-| `noodle_village_square` | Brothlehem's square: the gate ring (ALDENTE), its terminal, a shrine. The roofs of the houses step up east to the market. | Richard Duckling counts the pilgrims (a meme is a thing you catch). |
-| `noodle_village_market` | The drying racks form the high road. A crate and bench give access from the springs road. A cloth awning marks the curry house entrance, and a red arch marks the Kitchen Arena. | Dill |
+| `noodle_village_square` | Brothlehem's square: the gate ring (ALDENTE), its terminal, a shrine. The roofs of the houses step up east to the market. | Richard Duckling counts the pilgrims (a meme is a thing you catch). Penny Ricotta keeps the Pilgrims' Rest; Colin Dur has a colander on his head. |
+| `noodle_pilgrims_rest` | The Pilgrims' Rest, by a door. The villagers sleep here. | |
+| `noodle_village_market` | The drying racks form the high road. A crate and bench give access from the springs road. A cloth awning marks the curry house entrance, and a red arch marks the Kitchen Arena. | Dill; Mac Aroni and Lin Guini hang the pasta |
 | `noodle_village_curry_house` | Curry udon. | Marie Curry. She tells what the soda is. |
 | `noodle_village_kitchen_arena` | The [Kitchen Arena](kitchen-arena.md): a dais, a gallery on a stage, a great stove, and the floor of the contest. | Chairman Quison (201 cm) and his four Metal Cooks. |
 | `noodle_durum_terraces` | Durum wheat (the wheat of pasta) on terraces, with paddies of broth (clear water). The low field climbs west, and the high field climbs back east. | noodlings |
@@ -61,21 +62,7 @@ A pool of soda is two things in one box:
 
 - Murky water (IntGrid `Water`, value 2). A body sinks into it slowly, and
   the water is drawn over the body and over what is under its surface.
-- A `DamageVolume` (one damage, a knockback out of the pool). The carbonic
+- A `DamageVolume` with the look `none`, because the water shows it (one damage, a knockback out of the pool). The carbonic
   acid stings. Each name has "acid" in it, so a hit plays the acid splash
   sound (`hazard_sfx_id`). Smoking Mountain's lava is the same
   `DamageVolume`.
-
-## Open
-
-- **Villagers.** The square has one person who speaks, and so has the market. Add
-  stall keepers, pilgrims and one house that a visitor can enter. Give them posts and
-  hours.
-- **Backdrops.** Each room says `parallax_theme: noodly`. Recipes for the village, the
-  terraces and the volcano exist (`brothlehem_rooftops`, `brothlehem_drying_market`,
-  `noodly_durum_terraces`, `fizzuvius_*`; see
-  [composable backdrops](../../recipes/composable-backdrops.md)). Select them in
-  `make_specs.py`, and look at a still of each room.
-- **Soda.** The six soda `DamageVolume`s have no `look`, so the spikes show through
-  the murky water. Give them a prop sheet with `look`. The renderer has moving soda
-  (`noodle_liquid_loops.py`, `terrain/liquid_hazards.py`).

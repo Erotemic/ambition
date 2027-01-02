@@ -1,6 +1,6 @@
 # Agent 1: cities and the West
 
-**In hand:** item 2, the homes, records facility, prison and shore of Goodhart (`authority.ldtk`).
+**In hand:** item 5, the smoke and the light of the train.
 
 **Result:** a player can walk through each town and city, meet people who live
 there, go into their homes, and find something on the climb.
@@ -18,9 +18,6 @@ Sizes: S is hours, M is a day, L is more than a day. Divide an L row by town.
 
 ## Items
 
-2. **The rest of Goodhart** (P1, L). The old street, its market and three interiors
-   are built. Add homes, the records facility, the prison and a short rocky shore.
-   See [Administration](../game/administration-dimension.md).
 5. **Train smoke and light left behind, and a train that runs backwards** (P1,
    S to M; Jon 2026-12-26). One cause is corrected. Ride one train with nobody at
    the controls, and log the positions of the smoke, the lamp and the engine.

@@ -208,11 +208,17 @@ an ordinary town where every resident is a different size.
 
 ## The woods of Magical
 
-Not built. From the gate garden the player can go left to the pond only. Maintainer
-direction: left and down goes into woods that run under the pond.
+```
+ [Lily Pad Dell] ==== [Gate Garden]
+      | root               | hatch
+ [Under the Pond] == [the Low Wood] == [Starless Hollow]
+      '== [the Old Oak] ---' root
+```
 
-- First slice: two or three rooms from the garden's west side, under the dell, with a
-  second way up to the pond. Put the first quest of the dimension there.
+Three rooms under the garden and the dell (`generators/magical/woods.py`). The first quest
+of the dimension is here: `fallen_stars`. Three stars fell in the pond and went on falling.
+Fred asks for them, and each star that wakes goes up to a lily pad.
+
 - The trees block out the sky, so the woods can lie under other areas and not be a cave.
 - No toadstools or mushrooms in Magical: not in art, decor, names, signs or talk (Jon,
   2026-12-22). A dome on a thin stalk reads as one.
@@ -296,12 +302,10 @@ python3 game/ambition_map_assets/ambition_content/generators/math_town/make_spec
 
 ### The country east of Math Town
 
-Five rooms have no person, enemy or chest: Tessellation Commons, the Counting Gardens, the
-two Takagi rooms and Cantor Gorge. The gorge has no exit to the east, so the walk ends in
-nothing.
+Tessellation Commons, the Counting Gardens, the two Takagi rooms and Cantor Gorge have a
+resident or an enemy and a find each. The two tops of the Cantor knot are the reward of the
+climb. The gorge has no exit to the east.
 
-- First slice: two residents and one thing to find in each of these rooms, and a reward
-  at the Cantor knot.
 - Then the Cantor Archipelago, from a low bank east of the gorge. Use the lower islands
   for the main crossing.
 - Later: the Affine Highlands east of the islands, and the Recursive Caverns under the

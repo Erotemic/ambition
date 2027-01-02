@@ -61,6 +61,10 @@ The world goes on. The panel closes when the player leaves it, takes a row with
 `activity.ended panel.smithy <row>` answers for the last row taken, or `left`.
 
 Two players at one counter have a panel each, and one stock.
+With independent room rollback, each purchase waits for confirmation.
+The confirmed trade and stock change succeed together, in seat order.
+A refusal leaves the stock available. A replay delivers the confirmed
+choice without a second charge.
 
 ## Where it goes
 

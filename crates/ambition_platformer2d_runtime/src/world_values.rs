@@ -213,11 +213,27 @@ pub fn world_values(world: &World) -> WorldValues {
         .filter_map(|key| value_as_read(world, &key).map(|(value, revision)| WorldValue {key, value, revision})).collect()}
 }
 
-/// Apply one write to the save and queue its change. The code names the outcome.
-fn apply(world: &mut World, key: &str, op: &Write) -> Result<Outcome, Outcome> {
+/// Keep space for each open sale until the buyer's room confirms its wallet.
+fn prepare_write(world: &World, key: &str, op: &Write, sale: bool) -> Result<(Entity, ScriptValue), Outcome> {
+    let mut reserved = 0;
+    let mut missing = std::collections::BTreeSet::new();
+    let mut same = 0;
     let (current, revision) = {
         let save = world.get_resource::<ambition_persistence::save::AmbitionGameSave>().ok_or(&outcomes::NO_SAVE)?;
-        if save.data().world_value(key).is_none() && save.data().world_values().len() >= MAX_WORLD_VALUES {
+        if let Some(bag) = world.get_resource::<ambition_platformer2d_items::committed_bag::HeldBagOperations>() {
+            for other in bag.reserved_stock() {
+                reserved += 1;
+                if other == key {
+                    same += 1;
+                } else if save.data().world_value(other).is_none() {
+                    missing.insert(other);
+                }
+            }
+        }
+        if same > 0 && !sale {
+            return Err(&outcomes::QUEUE_FULL);
+        }
+        if save.data().world_value(key).is_none() && save.data().world_values().len() + missing.len() >= MAX_WORLD_VALUES {
             return Err(&outcomes::STORE_FULL);
         }
         save.data().world_value(key).map_or((ScriptValue::Unit, 0), |row| (decode(&row.value), script_revision(row.revision)))
@@ -232,14 +248,63 @@ fn apply(world: &mut World, key: &str, op: &Write) -> Result<Outcome, Outcome> {
         },
     };
     let Some(home) = session_world_entity(world) else { return Err(&outcomes::NO_SESSION); };
-    if world.get::<WorldValueChanges>(home).is_some_and(|changes| changes.rows.len() >= MAX_PENDING_WORLD_CHANGES) {
+    if world.get::<WorldValueChanges>(home).map_or(0, |changes| changes.rows.len()) + reserved >= MAX_PENDING_WORLD_CHANGES {
         return Err(&outcomes::CHANGES_FULL);
     }
+    Ok((home, value))
+}
+
+fn put(world: &mut World, key: &str, (home, value): (Entity, ScriptValue)) {
     let written = world.resource_mut::<ambition_persistence::save::AmbitionGameSave>().data_mut()
         .put_world_value(key, encode(&value));
     world.entity_mut(home).entry::<WorldValueChanges>().or_default().into_mut()
         .rows.push(WorldValue {key: key.to_owned(), value, revision: script_revision(written)});
+}
+
+/// Apply one write to the save and queue its change.
+fn apply(world: &mut World, key: &str, op: &Write, confirmed: bool) -> Result<Outcome, Outcome> {
+    let prepared = prepare_write(world, key, op, false)?;
+    if confirmed { note_replaced(world, key); }
+    put(world, key, prepared);
     Ok(match op { Write::Set { .. } => &outcomes::SET, Write::Add(_) => &outcomes::ADDED })
+}
+
+/// Check the committed count, including earlier purchases on this tick.
+/// The view of a replay still reads the count from the start of its tick.
+pub(crate) fn prepare_stock(world: &World, key: &str, limit: u32) -> Result<StockWrite, &'static str> {
+    if !valid_world_key(key) { return Err(outcomes::INVALID_KEY.code); }
+    let (home, next) = prepare_write(world, key, &Write::Add(1), true).map_err(|why| why.code)?;
+    let reserved = world.get_resource::<ambition_platformer2d_items::committed_bag::HeldBagOperations>()
+        .map_or(0, |bag| bag.reserved_stock().filter(|other| *other == key).count());
+    if matches!(next, ScriptValue::Int(n) if n >= 1 && n <= i64::from(limit) - reserved as i64) {
+        Ok(StockWrite { home, next })
+    } else {
+        Err("sold_out")
+    }
+}
+
+pub(crate) struct StockWrite {
+    home: Entity,
+    next: ScriptValue,
+}
+
+impl StockWrite {
+    pub fn commit(self, world: &mut World, key: &str) {
+        put(world, key, (self.home, self.next));
+    }
+}
+
+fn note_replaced(world: &mut World, key: &str) {
+    let before = world.resource::<ambition_persistence::save::AmbitionGameSave>()
+        .data().world_value(key).map(|row| (row.value.clone(), row.revision));
+    let tick = world.resource::<ambition_time::SimTick>().0;
+    world.resource_mut::<HeldWorldWrites>().replaced.push(Replaced {tick, key: key.to_owned(), before});
+}
+
+pub(crate) fn commit_stock(world: &mut World, key: &str) {
+    let prepared = prepare_write(world, key, &Write::Add(1), true).expect("the sale reserved its stock write");
+    note_replaced(world, key);
+    put(world, key, prepared);
 }
 
 /// Add `delta` to the count `key` for `scope`, as `add_world_count` does. The
@@ -266,7 +331,7 @@ fn admit(world: &mut World, scope: Entity, key: &str, op: Write,
                 reply: reply.cloned()});
             Ok(&outcomes::HELD)
         }
-        Some(SimulationIsland::Session(_)) => apply(world, key, &op),
+        Some(SimulationIsland::Session(_)) => apply(world, key, &op, false),
         None => Err(&outcomes::NO_AUTHORITY),
     }
 }
@@ -327,12 +392,7 @@ fn apply_confirmed_writes(world: &mut World) {
     world.resource_mut::<HeldWorldWrites>().held = waiting;
     world.resource_mut::<HeldWorldWrites>().replaced.retain(|row| row.tick.saturating_add(ROOM_REWIND_HORIZON_TICKS) >= now);
     for write in ready {
-        let before = world.get_resource::<ambition_persistence::save::AmbitionGameSave>()
-            .and_then(|save| save.data().world_value(&write.key).map(|row| (row.value.clone(), row.revision)));
-        let applied = apply(world, &write.key, &write.op);
-        if applied.is_ok() {
-            world.resource_mut::<HeldWorldWrites>().replaced.push(Replaced {tick: now, key: write.key.clone(), before});
-        }
+        let applied = apply(world, &write.key, &write.op, true);
         let (Ok(outcome) | Err(outcome)) = applied;
         let Some(reply) = write.reply else { continue; };
         publish_outcome(world, Some(&reply), outcome, Vec::new());

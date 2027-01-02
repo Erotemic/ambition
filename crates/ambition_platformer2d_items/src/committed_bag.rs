@@ -50,6 +50,7 @@
 //! The owner page is `docs/systems/hosted-multiplayer.md`.
 
 use bevy::prelude::*;
+use std::sync::Arc;
 
 use ambition_characters::actor::BodyWallet;
 use ambition_items::transaction::InventoryExchange;
@@ -121,8 +122,20 @@ impl BagDecision {
     }
 }
 
+/// A sale can also consume a limited resource outside the bag.
+/// An open allocation reserves its share until the wallet decision is final.
+pub trait ExchangeClaim: Send + Sync + std::fmt::Debug {
+    fn stock_key(&self) -> Option<&str>;
+    fn check(&self, world: &World) -> Result<(), &'static str>;
+    fn commit(&self, world: &mut World);
+    /// Apply the effects that belong to the buyer's room. A replay of
+    /// the settlement tick repeats only these effects.
+    fn deliver(&self, world: &mut World, body: Entity);
+}
+
 #[derive(Clone, Debug)]
 struct Proposed {
+    claim: Option<Arc<dyn ExchangeClaim>>,
     id: ProposalId,
     operation: BagOperation,
 }
@@ -147,6 +160,8 @@ enum Allocation {
 /// What the bag set aside for a body, disposed of in its room at `cut`.
 #[derive(Clone, Debug)]
 struct Allocated {
+    claim: Option<Arc<dyn ExchangeClaim>>,
+    delivered: Option<u64>,
     id: ProposalId,
     cut: u64,
     body: ObjectOccurrence,
@@ -180,6 +195,12 @@ pub struct HeldBagOperations {
 }
 
 impl HeldBagOperations {
+    /// Each of these allocations holds one unit.
+    pub fn reserved_stock(&self) -> impl Iterator<Item = &str> {
+        self.allocated.iter().filter(|row| !row.settled)
+            .filter_map(|row| row.claim.as_ref()?.stock_key())
+    }
+
     /// Proposals waiting for their tick to be confirmed.
     pub fn len(&self) -> usize {
         self.proposed.len()
@@ -264,12 +285,24 @@ pub fn admit_exchange(
     exchange: &InventoryExchange,
     retention: crate::pickup::BagChangeRetention,
 ) -> BagAdmission {
+    admit_sale(world, body, exchange, retention, None)
+}
+
+/// Submit the additional claim with the exchange. A room rewind takes
+/// both back through the same proposal.
+pub fn admit_sale(
+    world: &mut World,
+    body: Entity,
+    exchange: &InventoryExchange,
+    retention: crate::pickup::BagChangeRetention,
+    claim: Option<Arc<dyn ExchangeClaim>>,
+) -> BagAdmission {
     match authority(world, Some(body)) {
         Err(why) => BagAdmission::Refused(why),
         Ok(None) => BagAdmission::Immediate,
         Ok(Some(room)) => match ensure_object_occurrence(world, body) {
             Some(occurrence) => {
-                hold(world, room, BagOperation::Exchange { exchange: exchange.clone(), body: occurrence, retention })
+                propose(world, room, BagOperation::Exchange { exchange: exchange.clone(), body: occurrence, retention }, claim)
             }
             None => BagAdmission::Refused("no_identity"),
         },
@@ -278,6 +311,10 @@ pub fn admit_exchange(
 
 /// Hold `operation` from `room` on this tick, spending one of its credits.
 fn hold(world: &mut World, room: LiveRoomInstance, operation: BagOperation) -> BagAdmission {
+    propose(world, room, operation, None)
+}
+
+fn propose(world: &mut World, room: LiveRoomInstance, operation: BagOperation, claim: Option<Arc<dyn ExchangeClaim>>) -> BagAdmission {
     let Some(tick) = world.get_resource::<ambition_time::SimTick>().map(|tick| tick.0) else {
         return BagAdmission::Refused("no_tick");
     };
@@ -288,7 +325,7 @@ fn hold(world: &mut World, room: LiveRoomInstance, operation: BagOperation) -> B
     }
     let written = RoomWrite { room, tick };
     let order = store.proposed.iter().filter(|row| row.id.written == written).count() as u32;
-    store.proposed.push(Proposed { id: ProposalId { written, order }, operation });
+    store.proposed.push(Proposed { id: ProposalId { written, order }, operation, claim });
     BagAdmission::Held
 }
 
@@ -349,7 +386,7 @@ fn decide_confirmed(world: &mut World) {
     let kept = |tick: u64| tick.saturating_add(ROOM_REWIND_HORIZON_TICKS) >= now;
     let proposed = {
         let mut store = world.resource_mut::<HeldBagOperations>();
-        store.allocated.retain(|row| !row.settled || kept(row.cut));
+        store.allocated.retain(|row| !row.settled || kept(row.delivered.unwrap_or(row.cut)));
         store.decided.retain(|row| kept(row.tick));
         std::mem::take(&mut store.proposed)
     };
@@ -402,12 +439,17 @@ fn decide(world: &mut World, now: u64, row: &Proposed) -> &'static str {
             if world.resource_mut::<OwnedItems>().take(*item, 1) == 0 {
                 return "bag_empty";
             }
-            allocate(world, row.id, now, *body, Allocation::Cell(*item));
+            allocate(world, row, now, *body, Allocation::Cell(*item));
             "allocated"
         }
         BagOperation::Exchange { exchange, body, retention } => {
             if world.resource::<HeldBagOperations>().allocated.len() >= MAX_ALLOCATIONS {
                 return "settlement_full";
+            }
+            if let Some(claim) = &row.claim {
+                if let Err(why) = claim.check(world) {
+                    return why;
+                }
             }
             // The bag's side, against the bag as it will be once every open
             // exchange's grants have entered it. The wallet's side is the
@@ -429,7 +471,7 @@ fn decide(world: &mut World, now: u64, row: &Proposed) -> &'static str {
                 world.resource_mut::<OwnedItems>().take(cost.item, cost.count);
                 record_bag_change(world, cost.item, 0, cost.count, retention);
             }
-            allocate(world, row.id, now, *body, Allocation::Exchange { exchange: exchange.clone(), retention: retention.clone() });
+            allocate(world, row, now, *body, Allocation::Exchange { exchange: exchange.clone(), retention: retention.clone() });
             "allocated"
         }
     }
@@ -452,10 +494,28 @@ fn record_bag_change(world: &mut World, item: Item, gained: u32, gave: u32, rete
 }
 
 /// Keep what the bag set aside, disposed of in the body's room now.
-fn allocate(world: &mut World, id: ProposalId, cut: u64, body: ObjectOccurrence, allocation: Allocation) {
-    let mut allocated = Allocated { id, cut, body, allocation, disposition: Disposition::Unused, settled: false };
+fn allocate(world: &mut World, row: &Proposed, cut: u64, body: ObjectOccurrence, allocation: Allocation) {
+    let mut allocated = Allocated {
+        id: row.id, claim: row.claim.clone(), delivered: None, cut, body, allocation,
+        disposition: Disposition::Unused, settled: false,
+    };
     allocated.disposition = dispose(world, &allocated);
     world.resource_mut::<HeldBagOperations>().allocated.push(allocated);
+}
+
+fn buyer(world: &mut World, row: &Allocated) -> Option<Entity> {
+    world.query::<(Entity, &ObjectOccurrence, &InRoomInstance)>()
+        .iter(world)
+        .find(|(_, id, at)| **id == row.body && at.0 == row.id.written.room)
+        .map(|(body, ..)| body)
+}
+
+fn deliver(world: &mut World, row: &Allocated) {
+    if let Some(claim) = &row.claim {
+        if let Some(body) = buyer(world, row) {
+            claim.deliver(world, body);
+        }
+    }
 }
 
 /// The body's room disposes of one allocation at its cut: a cell's effect,
@@ -464,12 +524,7 @@ fn allocate(world: &mut World, id: ProposalId, cut: u64, body: ObjectOccurrence,
 /// occurrence that asked, still in the proposing room.
 fn dispose(world: &mut World, allocated: &Allocated) -> Disposition {
     let room = allocated.id.written.room;
-    let body = world
-        .query::<(Entity, &ObjectOccurrence, &InRoomInstance)>()
-        .iter(world)
-        .find(|(_, id, at)| **id == allocated.body && at.0 == room)
-        .map(|(body, ..)| body);
-    let Some(body) = body else { return Disposition::Unused };
+    let Some(body) = buyer(world, allocated) else { return Disposition::Unused };
     match &allocated.allocation {
         Allocation::Cell(item) if cell_takes_effect(world, body, *item) => {
             apply_cell_effect(world, body, *item);
@@ -501,6 +556,9 @@ fn dispose(world: &mut World, allocated: &Allocated) -> Disposition {
 /// the wallet unchanged, when the body has no wallet, cannot pay, or the
 /// payout would overflow.
 fn settle_wallet(world: &mut World, body: Entity, exchange: &InventoryExchange) -> bool {
+    if exchange.pay_coins == 0 && exchange.receive_coins == 0 {
+        return true;
+    }
     let (Ok(pay), Ok(receive)) = (i32::try_from(exchange.pay_coins), i32::try_from(exchange.receive_coins)) else {
         return false;
     };
@@ -556,6 +614,11 @@ fn settle_confirmed(world: &mut World) {
                 "returned"
             }
         };
+        if let Some(claim) = row.claim.as_ref().filter(|_| row.disposition == Disposition::Used) {
+            claim.commit(world);
+            world.resource_mut::<HeldBagOperations>().allocated[at].delivered = Some(now);
+            deliver(world, &row);
+        }
         info!(target: "crate::committed_bag", "allocation {:?} -> {outcome}", row.id);
         let operation = row.operation();
         world.resource_mut::<HeldBagOperations>().decided.push(BagDecision { tick: now, id: row.id, operation, outcome });
@@ -570,12 +633,16 @@ fn dispose_again(world: &mut World) {
         (0..store.allocated.len())
             .filter(|&at| {
                 let row = &store.allocated[at];
-                !row.settled && row.cut == now && replay.allows(Some(row.id.written.room))
+                ((!row.settled && row.cut == now) || row.delivered == Some(now)) && replay.allows(Some(row.id.written.room))
             })
             .collect()
     };
     for at in due {
         let row = world.resource::<HeldBagOperations>().allocated[at].clone();
+        if row.delivered == Some(now) {
+            deliver(world, &row);
+            continue;
+        }
         let disposition = dispose(world, &row);
         world.resource_mut::<HeldBagOperations>().allocated[at].disposition = disposition;
     }

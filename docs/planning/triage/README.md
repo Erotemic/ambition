@@ -7,11 +7,9 @@ and its line here. First look for citations of the page in source comments and p
 
 ## Open findings
 
-[Queue 5](../queues/engine-simulation-and-scripts.md) takes these, except the first. The agent of the in-game map
-editor takes that one.
+The in-game map editor owns this finding.
 
 - **P1** [Save all rooms can overwrite a newer field value](shelved-room-revision.md)
-- **P2** [Two seats can buy the last item when rooms rewind independently](panel-stock-settlement.md)
 
 ## Designs without a queue
 

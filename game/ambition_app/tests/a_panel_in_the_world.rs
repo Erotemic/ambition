@@ -81,6 +81,22 @@ fn a_player_buys_at_the_hub_shop_with_a_pad() {
 
 #[test]
 fn two_players_want_the_last_sword() {
+    last_sale(false);
+}
+
+#[test]
+fn two_players_want_the_last_sword_with_room_rewind() {
+    last_sale(true);
+}
+
+fn last_sale(independent: bool) {
+    use ambition_platformer2d::engine_core::{ConfirmedFrameBoundary, ConfirmedFrameBoundaryPublished, RoomConfirmations};
+    use ambition_platformer2d::platformer::schedule::{GameplaySimulationRoot, SimScheduleExt};
+    #[derive(Resource)]
+    struct HoldAt(i32);
+    use ambition_platformer2d::platformer::lifecycle::SimulationIslands;
+    use ambition_platformer2d::item_runtime::committed_bag::{HeldBagOperations, proposing_room, retract_room};
+    use ambition_platformer2d::time::SimTick;
     let (mut app, pads) = session(2, true);
     tap(&mut app, pads[0], GamepadButton::South);
     tap(&mut app, pads[1], GamepadButton::Start);
@@ -100,10 +116,55 @@ fn two_players_want_the_last_sword() {
         use ambition_platformer2d::characters::control::{PlayerSlot, SeatActivityPresses};
         app.world_mut().resource_mut::<SeatActivityPresses>().press(PlayerSlot(slot), press.press());
     };
+    let choice = |app: &App, body| app.world().get::<OpenPanel>(body).unwrap().last.clone();
+    if independent {
+        let tick = app.world().resource::<SimTick>().0;
+        app.insert_resource(SimulationIslands);
+        let room = proposing_room(app.world(), bodies[0]).expect("the buyer has a room");
+        // The local host publishes its own boundary each tick. Hold the room
+        // at a known cut after publication and before any buyer can act.
+        let sim = app.sim_schedule();
+        app.add_systems(sim, (move |world: &mut World| {
+            let Some(limit) = world.get_resource::<HoldAt>() else { return };
+            let current = world.get_resource::<ConfirmedFrameBoundary>()
+                .map_or(world.resource::<SimTick>().0 as i32 + 1, |boundary| boundary.current);
+            world.insert_resource(RoomConfirmations::new(current, vec![(room.ordinal(), limit.0)]));
+        }).after(ConfirmedFrameBoundaryPublished).before(GameplaySimulationRoot));
+        app.insert_resource(HoldAt(tick as i32));
+        press(&mut app, 0, PanelPress::Pick(0));
+        updates(&mut app, 4);
+        let held = app.world().resource::<HeldBagOperations>();
+        assert_eq!(held.len(), 1, "decisions {:?}, choice {:?}, tick {} after {tick}",
+            held.decisions(), choice(&app, bodies[0]), app.world().resource::<SimTick>().0);
+        retract_room(app.world_mut(), room, tick);
+        assert!(app.world().resource::<HeldBagOperations>().is_empty());
+        // The wallet can change after the proposal. A refusal keeps the stock.
+        press(&mut app, 0, PanelPress::Pick(0));
+        updates(&mut app, 4);
+        app.world_mut().get_mut::<BodyWallet>(bodies[0]).unwrap().balance = 0;
+        app.world_mut().remove_resource::<HoldAt>();
+        app.world_mut().remove_resource::<RoomConfirmations>();
+        updates(&mut app, 4);
+        assert_eq!(choice(&app, bodies[0]), None);
+        assert_eq!(has(app.world(), "bomb"), bombs);
+        assert_eq!(row(&view_of(app.world(), bodies[0]).unwrap(), "bomb").left, Some(1));
+        app.world_mut().get_mut::<BodyWallet>(bodies[0]).unwrap().balance = 10;
+        let tick = app.world().resource::<SimTick>().0 as i32;
+        app.insert_resource(HoldAt(tick));
+    }
     for slot in 0..2 {
         press(&mut app, slot, PanelPress::Pick(0));
     }
     updates(&mut app, 4);
+    if independent {
+        assert_eq!(app.world().resource::<HeldBagOperations>().len(), 2);
+        assert!(bodies.iter().all(|body| choice(&app, *body).is_none()));
+        app.world_mut().remove_resource::<HoldAt>();
+        app.world_mut().remove_resource::<RoomConfirmations>();
+        updates(&mut app, 4);
+    }
+    assert_eq!(choice(&app, bodies[0]).as_deref(), Some("bomb"));
+    assert_eq!(choice(&app, bodies[1]), None);
     assert_eq!((purse(app.world(), bodies[0]), purse(app.world(), bodies[1])), (4, 10), "one of them pays");
     assert_eq!(has(app.world(), "bomb"), bombs + 1);
     let second = view_of(app.world(), bodies[1]).unwrap();

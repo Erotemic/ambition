@@ -1,6 +1,6 @@
 # Agent 5: engine, simulation, scripts and release
 
-**In hand:** items 2, 4 to 6 and 14. No map file.
+**In hand:** items 4 to 6 and 14. No map file.
 
 **Result:** a save opens where it was made, an author can direct a scene from
 scripts, and a friend can get a build.
@@ -13,10 +13,6 @@ input, and packaging.
 [public entry point](../engine/public-entry-point.md).
 
 Sizes: S is hours, M is a day, L is more than a day.
-
-## Saves and faults
-
-2. **Panel stock** (P2). Two seats can buy the last item. See [triage](../triage/README.md).
 
 ## Scripts and scenes
 

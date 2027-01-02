@@ -104,8 +104,18 @@ pub fn settle_held_room_writes(
         )
     };
     let settled = held.take_settled(now, confirmed);
-    for (written, bit, on) in settled {
-        use ambition_platformer2d_shared_tangle::lifecycle::SaveBit;
+    for (written, change) in settled {
+        use ambition_platformer2d_shared_tangle::lifecycle::{SaveBit, SaveChange};
+        let (bit, on) = match change {
+            SaveChange::Bit(bit, on) => (bit, on),
+            SaveChange::Activity { name, result } => {
+                for (id, on) in ambition_persistence::story::activity_ended(save.data(), &name, &result) {
+                    held.note_replaced(now, written, SaveBit::Flag(id.clone()), save.data().flag(&id));
+                    ambition_persistence::quest::write_flag_caused_by(&mut save, &mut quests, id, on, None);
+                }
+                continue;
+            }
+        };
         held.note_replaced(now, written, bit.clone(), save_bit(save.data(), &bit));
         match bit {
             SaveBit::Flag(id) => ambition_persistence::quest::write_flag_caused_by(&mut save, &mut quests, id, on, None),

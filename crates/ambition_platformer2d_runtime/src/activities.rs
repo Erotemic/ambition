@@ -6,7 +6,9 @@
 //! `fight.<encounter or boss id>` with the result `won` or `lost`, and it is
 //! read from the record that the fight's owner keeps.
 
-use ambition_combat::events::SetFlagsRequested;
+use ambition_platformer2d_shared_tangle::lifecycle::{RoomWrite, SaveWriteHold};
+use ambition_platformer2d_shared_tangle::action_results::{ActionReplies, ActionReply};
+use ambition_platformer2d_core::replay_messages::ReplayMessageReader;
 use ambition_persistence::save::AmbitionGameSave;
 use ambition_persistence::save_data::PersistedEncounterState;
 use ambition_persistence::story::{activity_ended, activity_fact};
@@ -84,20 +86,54 @@ pub fn record_end(
     room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
     reply: Option<ambition_platformer2d_shared_tangle::action_results::ActionReply>,
 ) -> Result<(), &'static str> {
-    let save = world.get_resource::<AmbitionGameSave>().ok_or("no save layer is installed")?;
-    let changes = activity_ended(save.data(), activity, result);
-    if !world.contains_resource::<Messages<SetFlagsRequested>>() {
-        return Err("no world-fact channel is installed, so nothing would record the result");
+    if !world.contains_resource::<AmbitionGameSave>() {
+        return Err("no save layer is installed");
     }
-    // Asked in a room, it is that room's write, which a rewind of the room
-    // takes back. A write that changes nothing has no date.
-    let differs = changes.iter().any(|(fact, on)| save.data().flag(fact) != *on);
-    let written = room
-        .filter(|_| differs)
-        .zip(world.get_resource::<ambition_time::SimTick>().map(|tick| tick.0))
-        .map(|(room, tick)| ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room, tick });
-    world.write_message(SetFlagsRequested { changes, reply, written });
+    if !world.contains_resource::<Messages<ActivityEndRequested>>() {
+        return Err("no activity result channel is installed");
+    }
+    // An earlier request on this tick can change even a result that
+    // matches the save now. Keep the room stamp until application.
+    let written = room.zip(world.get_resource::<ambition_time::SimTick>())
+        .map(|(room, tick)| RoomWrite { room, tick: tick.0 });
+    world.write_message(ActivityEndRequested {
+        name: activity.into(), result: result.into(), reply, written,
+    });
     Ok(())
+}
+
+#[derive(Message, Clone, Debug, PartialEq)]
+pub(crate) struct ActivityEndRequested {
+    name: String,
+    result: String,
+    reply: Option<ActionReply>,
+    written: Option<RoomWrite>,
+}
+
+pub(crate) fn apply_activity_ends(
+    mut replies: ActionReplies,
+    mut ends: ReplayMessageReader<ActivityEndRequested>,
+    mut save: ResMut<AmbitionGameSave>,
+    mut quests: ResMut<ambition_persistence::quest::QuestRegistry>,
+    mut held: SaveWriteHold,
+) {
+    for end in ends.read() {
+        if !replies.is_pending(end.reply.as_ref()) {
+            continue;
+        }
+        if !held.hold_activity(end.written, &end.name, &end.result) {
+            for (id, on) in activity_ended(save.data(), &end.name, &end.result) {
+                ambition_persistence::quest::write_flag_caused_by(&mut save, &mut quests, id, on, None);
+            }
+        }
+        if let Some(reply) = &end.reply {
+            let subjects = ["played", &end.result].map(|result| {
+                ambition_extension_sdk::action::ActionSubject::named(activity_fact(&end.name, result))
+            });
+            replies.publish(Some(reply), ambition_extension_sdk::action::ActionStage::Applied,
+                true, "flags_written", "", subjects.into());
+        }
+    }
 }
 
 pub struct ActivitiesPlugin;
@@ -117,6 +153,40 @@ impl Plugin for ActivitiesPlugin {
 mod tests {
     use super::*;
     use ambition_authored_logic::{AuthoredAsk, ConditionCatalog};
+
+    #[test]
+    fn only_the_last_panel_result_remains_when_two_seats_close_together() {
+        use ambition_platformer2d_shared_tangle::lifecycle::{HeldSaveWrites, SimulationIslands, LiveRoomInstance};
+        use ambition_platformer2d_core::ConfirmedFrameBoundary;
+        use crate::effect_bus::{HeldQuestEvents, settle_held_room_writes};
+        for rewind in [false, true] {
+            let mut app = App::new();
+            app.init_resource::<AmbitionGameSave>()
+                .init_resource::<ambition_persistence::quest::QuestRegistry>()
+                .init_resource::<HeldSaveWrites>()
+                .init_resource::<HeldQuestEvents>()
+                .insert_resource(ambition_time::SimTick(7))
+                .add_message::<ActivityEndRequested>()
+                .add_systems(Update, (apply_activity_ends, settle_held_room_writes).chain());
+            if rewind {
+                app.insert_resource(SimulationIslands)
+                    .insert_resource(ConfirmedFrameBoundary { current: 7, confirmed: 6, session: 1 });
+            }
+            for (panel, outcome) in [("panel.vote", "yes"), ("panel.other", "yes"), ("panel.vote", "no")] {
+                record_end(app.world_mut(), panel, outcome, Some(LiveRoomInstance::ACTIVATION), None).unwrap();
+            }
+            app.update();
+            if rewind {
+                assert!(!app.world().resource::<AmbitionGameSave>().data().flag("panel.vote.played"));
+                app.world_mut().resource_mut::<ConfirmedFrameBoundary>().confirmed = 7;
+                app.update();
+            }
+            let data = app.world().resource::<AmbitionGameSave>().data();
+            assert!(data.flag("panel.vote.played") && data.flag("panel.vote.no"));
+            assert!(!data.flag("panel.vote.yes"));
+            assert!(data.flag("panel.other.yes"));
+        }
+    }
 
     #[test]
     fn a_story_asks_one_question_of_a_song_a_table_and_a_fight() {

@@ -21,6 +21,7 @@ pub struct GameplayEffectsSchedulePlugin;
 impl bevy::prelude::Plugin for GameplayEffectsSchedulePlugin {
     fn build(&self, app: &mut bevy::prelude::App) {
         app.add_message::<ambition_persistence::npc_provocation::NpcProvocationChanged>();
+        app.add_message::<crate::activities::ActivityEndRequested>();
         let sim = app.sim_schedule();
         use ambition_platformer2d_shared_tangle::schedule::GameplayGated;
         use bevy::prelude::IntoScheduleConfigs;
@@ -160,9 +161,14 @@ impl bevy::prelude::Plugin for GameplayEffectsSchedulePlugin {
                 // resimulation loses the heal.
                 ambition_damage::healing::apply_body_heal_requests
                     .run_if(ambition_platformer2d_core::a_message_waits::<ambition_damage::healing::BodyHealRequested>),
-                crate::effect_bus::apply_flag_effects.run_if(ambition_platformer2d_core::a_message_waits::<ambition_combat::events::SetFlagsRequested>),
-                crate::effect_bus::apply_quest_effects
-                    .run_if(ambition_platformer2d_core::a_message_waits::<ambition_persistence::quest::QuestAdvanceRequested>),
+                (
+                    crate::effect_bus::apply_flag_effects
+                        .run_if(ambition_platformer2d_core::a_message_waits::<ambition_combat::events::SetFlagsRequested>),
+                    crate::activities::apply_activity_ends
+                        .run_if(ambition_platformer2d_core::a_message_waits::<crate::activities::ActivityEndRequested>),
+                    crate::effect_bus::apply_quest_effects
+                        .run_if(ambition_platformer2d_core::a_message_waits::<ambition_persistence::quest::QuestAdvanceRequested>),
+                ).chain(),
                 crate::effect_bus::apply_switch_effects
                     .run_if(ambition_platformer2d_core::a_message_waits::<ambition_platformer2d_interaction::switches::SwitchActivated>),
                 // Deferred-challenge grace runs only in `Playing` (after the dialog

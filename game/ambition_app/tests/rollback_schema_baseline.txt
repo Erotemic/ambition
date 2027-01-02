@@ -481,6 +481,7 @@ marker.primary_player	component-clone	PrimaryPlayer	bevy_ggrs clone snapshot; no
 marker.runtime_staged_actor	component-clone	RuntimeStagedActor	bevy_ggrs clone snapshot; not in the session checksum
 match.scoped	component-clone	MatchScoped	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 message.activation_committed	message-clear	ActivationCommitted	clear abandoned-future message buffer in LoadWorld::Mapping
+message.activity_end_requested	message-clear	ActivityEndRequested	clear abandoned-future message buffer in LoadWorld::Mapping
 message.actor_action	message-clear	ActorActionMessage	clear abandoned-future message buffer in LoadWorld::Mapping
 message.actor_died	message-clear	ActorDiedMessage	clear abandoned-future message buffer in LoadWorld::Mapping
 message.actor_stimulus	message-clear	ActorStimulus	clear abandoned-future message buffer in LoadWorld::Mapping

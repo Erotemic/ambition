@@ -61,10 +61,18 @@ impl SaveBit {
     }
 }
 
+/// Keep a replacement as one operation until its room confirms the tick.
+/// Only then do we know which previous result to clear.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SaveChange {
+    Bit(SaveBit, bool),
+    Activity { name: String, result: String },
+}
+
 /// See the module doc.
 #[derive(Resource, Clone, Debug, Default, PartialEq, Eq)]
 pub struct HeldSaveWrites {
-    held: Vec<(RoomWrite, SaveBit, bool)>,
+    held: Vec<(RoomWrite, SaveChange)>,
     /// `(tick, written, bit, before)`: the live tick a held write applied
     /// on, where it was written, and the value it replaced.
     replaced: Vec<(u64, RoomWrite, SaveBit, bool)>,
@@ -92,7 +100,14 @@ impl HeldSaveWrites {
 
     /// Hold a write of `bit` to `on` from `written`.
     pub fn hold(&mut self, written: RoomWrite, bit: SaveBit, on: bool) {
-        self.held.push((written, bit, on));
+        self.held.push((written, SaveChange::Bit(bit, on)));
+    }
+
+    fn bits(&self) -> impl DoubleEndedIterator<Item = (&RoomWrite, &SaveBit, &bool)> {
+        self.held.iter().filter_map(|(written, change)| match change {
+            SaveChange::Bit(bit, on) => Some((written, bit, on)),
+            SaveChange::Activity { .. } => None,
+        })
     }
 
     /// The value `room` last wrote to `bit` and is still held, if any, for
@@ -101,17 +116,17 @@ impl HeldSaveWrites {
         if !bit.writer_reads_own() {
             return None;
         }
-        self.held.iter().rev().find(|(written, held, _)| written.room == room && held.same_value(bit)).map(|(.., on)| *on)
+        self.bits().rev().find(|(written, held, _)| written.room == room && held.same_value(bit)).map(|(.., on)| *on)
     }
 
     /// The value last written to `bit` by any room and still held.
     pub fn latest(&self, bit: &SaveBit) -> Option<bool> {
-        self.held.iter().rev().find(|(_, held, _)| held.same_value(bit)).map(|(.., on)| *on)
+        self.bits().rev().find(|(_, held, _)| held.same_value(bit)).map(|(.., on)| *on)
     }
 
     /// The flags with a held write.
     pub fn held_flags(&self) -> impl Iterator<Item = &str> + '_ {
-        self.held.iter().filter_map(|(_, bit, _)| match bit {
+        self.bits().filter_map(|(_, bit, _)| match bit {
             SaveBit::Flag(id) | SaveBit::CheckpointFlag(id) => Some(id.as_str()),
             _ => None,
         })
@@ -141,16 +156,14 @@ impl HeldSaveWrites {
     /// that wrote it before it settled (a checkpoint restore retracting a
     /// boss defeat).
     pub fn drop_value(&mut self, bit: &SaveBit) {
-        if self.held.iter().any(|(_, held, _)| held.same_value(bit)) {
-            self.held.retain(|(_, held, _)| !held.same_value(bit));
-        }
+        self.held.retain(|(_, change)| !matches!(change, SaveChange::Bit(held, _) if held.same_value(bit)));
     }
 
     /// Take the held writes `confirmed` says their room can never simulate
     /// again, in the order written, and forget replaced rows beyond the
     /// rewind horizon. Each room's writes settle as a prefix of that room's
     /// history; between rooms, the order is the order their histories settle.
-    pub fn take_settled(&mut self, now: u64, confirmed: impl Fn(&RoomWrite) -> bool) -> Vec<(RoomWrite, SaveBit, bool)> {
+    pub fn take_settled(&mut self, now: u64, confirmed: impl Fn(&RoomWrite) -> bool) -> Vec<(RoomWrite, SaveChange)> {
         super::take_beyond_the_horizon(&mut self.replaced, now, |(tick, ..)| *tick);
         let (ready, waiting) = std::mem::take(&mut self.held).into_iter().partition(|(written, ..)| confirmed(written));
         self.held = waiting;
@@ -223,6 +236,16 @@ impl SaveWriteHold<'_> {
                 None
             }
             _ => Some((bit, on)),
+        }
+    }
+
+    /// Queue the result when its room can still rewind.
+    pub fn hold_activity(&mut self, written: Option<RoomWrite>, name: &str, result: &str) -> bool {
+        if let (Some(written), Some(held), true) = (written, self.held.as_deref_mut(), self.islands.is_some()) {
+            held.held.push((written, SaveChange::Activity { name: name.into(), result: result.into() }));
+            true
+        } else {
+            false
         }
     }
 

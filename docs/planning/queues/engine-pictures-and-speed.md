@@ -1,6 +1,6 @@
 # Agent 4: engine, pictures, sound and speed
 
-**In hand:** items 1 to 3 and 7 to 13. Sound sources in `frontier.ldtk`, `automaton.ldtk`, `fantasy.ldtk` and `pirates_and_ninjas.ldtk`.
+**In hand:** items 1 to 3 and 7 to 13. Strike surfaces in `frontier.ldtk`. Sound sources in `frontier.ldtk`, `automaton.ldtk`, `fantasy.ldtk` and `pirates_and_ninjas.ldtk`.
 
 **Result:** the game never stops drawing, each place has its own sky and sound, and
 the build and the tests are quick.

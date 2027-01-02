@@ -224,13 +224,8 @@ fn responsive_props(
             active[index].active = true;
         }
     }
-    if let Some(sprites) = sprites {
-        let mut contacts = std::collections::BTreeMap::new();
-        for (i, prop) in room.props.iter().enumerate() {
-            active[i].active |= *contacts.entry(prop.kind.as_str())
-                .or_insert_with(|| sheets.has_body_contact(sprites, &prop.kind));
-        }
-    }
+    // A sheet can have contact points even on a copy with no action.
+    // They protect the tint but do not identify a local control.
     // Use a cue where another copy of the same art is scenery. A remote
     // switch can light its target, but the target has no local control.
     if active.iter().any(|response| response.control_x.is_some()) {
@@ -241,6 +236,13 @@ fn responsive_props(
             if !scenery.contains(prop.kind.as_str()) {
                 response.control_x = None;
             }
+        }
+    }
+    if let Some(sprites) = sprites {
+        let mut contacts = std::collections::BTreeMap::new();
+        for (i, prop) in room.props.iter().enumerate() {
+            active[i].active |= *contacts.entry(prop.kind.as_str())
+                .or_insert_with(|| sheets.has_body_contact(sprites, &prop.kind));
         }
     }
     active

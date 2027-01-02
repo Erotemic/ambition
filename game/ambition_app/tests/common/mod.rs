@@ -955,3 +955,13 @@ pub fn board_a_pirate(sim: &mut Platformer2dSimHarness, mount: Entity, name: &st
     assert_eq!(ambition_platformer2d::mount::active_mount_in(sim.world(), rider), Some(mount), "setup: {name} rides the mount");
     rider
 }
+
+/// Load the authored rooms with the vocabulary of all providers.
+pub fn shipped_rooms() -> ambition_platformer2d::world::rooms::RoomSet {
+    let world_manifest = ambition_content::worlds::world_manifest();
+    let project = ambition_platformer2d::ldtk_map::LdtkProject::load_default_for_dev(&world_manifest)
+        .expect("the shipped LDtk project loads");
+    project
+        .to_room_set(&world_manifest, &ambition_app::composed_ldtk_vocabulary())
+        .expect("it lowers to rooms")
+}

@@ -905,6 +905,10 @@ fn every_fighter_answers_the_repertoire_on_stage() {
         }
         let table = on_a_platform_fighter_stage(id);
         for verb in ambition_entity_catalog::smash_repertoire::REPERTOIRE_VERBS {
+            // A fighter can omit the neutral special or use one down special in both postures.
+            if matches!(*verb, "special" | "special_air_down") && !table.verbs.contains_key(*verb) {
+                continue;
+            }
             assert!(table.move_for_verb(verb).is_some(), "{id} has no move for {verb}");
         }
     }

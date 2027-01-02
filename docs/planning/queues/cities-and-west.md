@@ -1,6 +1,7 @@
 # Agent 1: cities and the West
 
-**In hand:** nothing.
+**In hand:** row 14, the travel office, the lounge and the medical store in the port of
+Administration (`authority.ldtk`).
 
 **Result:** a player can walk through each town and city, meet people who live
 there, go into their homes, and find something on the climb.

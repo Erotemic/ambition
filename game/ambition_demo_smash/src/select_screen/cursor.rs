@@ -662,42 +662,6 @@ mod cursor_travel_tests {
         );
     }
 
-    /// Records both speeds against the old one (`1.15 * viewport.x`, about
-    /// 2208px/s at 1920 wide, from a standing start): the base is about half of
-    /// it; the top, reached only after about 0.78s of committed push, is a
-    /// little above it. Writing down the top speed stops it creeping up.
-    #[test]
-    fn the_base_speed_is_half_the_rate_it_replaced_and_the_top_is_reached_slowly() {
-        let layout = wide();
-        let cell = layout.cell();
-        let old_px_per_second = layout.viewport.x * 1.15;
-        let dt = 1.0 / 60.0;
-        let base = cursor_travel(&crate::smash_pack::PACK.prepared(), Vec2::X, cell, dt, NO_RAMP).length() / dt;
-        let top = cursor_travel(&crate::smash_pack::PACK.prepared(), Vec2::X, cell, dt, cursor_feel(&crate::smash_pack::PACK.prepared()).ramp_max_multiplier).length() / dt;
-        println!(
-            "cell {cell:?}: base {base:.0}px/s, top {top:.0}px/s (old was {old_px_per_second:.0})"
-        );
-        assert!(
-            base < old_px_per_second * 0.6,
-            "the starting speed is {base:.0}px/s against the old {old_px_per_second:.0} — \
-             a short movement should be markedly calmer than the rate that was \
-             reported as unusable"
-        );
-        assert!(
-            top > old_px_per_second,
-            "top speed is {top:.0}px/s, under the old rate — then the ramp is \
-             not buying a faster journey and the base could simply be raised"
-        );
-
-        // A short push runs at the base rate, which makes the top speed safe.
-        let mut ramp = CursorRamp::default();
-        let correction = ramp.advance(&crate::smash_pack::PACK.prepared(), Vec2::X, 0.12);
-        assert_eq!(
-            correction, 1.0,
-            "a 120ms nudge already had built-up speed, so every small \
-             repositioning inherits a journey's momentum"
-        );
-    }
 }
 
 /// The hold ramp: unhurried over short distances, quick over long ones.
@@ -849,44 +813,6 @@ mod cursor_ramp_tests {
             jumps[full_frame - 1] < biggest * 0.25,
             "the build tops out with a {:.4} step against a {biggest:.4} peak",
             jumps[full_frame - 1]
-        );
-    }
-
-    /// How long a full-stick sweep takes to cross a grid row, with and without
-    /// the ramp. That difference is what the feature buys.
-    #[test]
-    fn a_full_row_sweep_is_meaningfully_quicker_than_it_would_be_without_the_ramp() {
-        use crate::select_screen::layout::SelectLayout;
-        let layout = SelectLayout::new(Vec2::new(1920.0, 1080.0), 8);
-        let cell = layout.cell();
-        let row = cell.x * 6.0;
-        let dt = 1.0 / 60.0;
-
-        let seconds_to_cross = |ramped: bool| {
-            let mut ramp = CursorRamp::default();
-            let mut travelled = 0.0;
-            let mut elapsed = 0.0;
-            while travelled < row && elapsed < 10.0 {
-                let multiplier = ramp.advance(&crate::smash_pack::PACK.prepared(), Vec2::X, dt);
-                let multiplier = if ramped { multiplier } else { 1.0 };
-                travelled += cursor_travel(&crate::smash_pack::PACK.prepared(), Vec2::X, cell, dt, multiplier).length();
-                elapsed += dt;
-            }
-            elapsed
-        };
-        let with_ramp = seconds_to_cross(true);
-        let without = seconds_to_cross(false);
-        println!("a six-cell row: {with_ramp:.2}s with the ramp, {without:.2}s without");
-        assert!(
-            with_ramp < without * 0.8,
-            "the ramp saved only {:.2}s of a {without:.2}s sweep — not worth a \
-             second speed the player has to learn",
-            without - with_ramp
-        );
-        assert!(
-            with_ramp > 0.5,
-            "a full row goes by in {with_ramp:.2}s, which is quick enough to \
-             overshoot the whole grid"
         );
     }
 

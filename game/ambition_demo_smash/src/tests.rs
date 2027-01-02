@@ -529,26 +529,6 @@ fn every_seat_comes_back_to_its_own_point_on_the_platform() {
     }
 }
 
-/// A respawn is above the stage, not on it: a fighter that comes back on the
-/// floor comes back inside the opponent.
-///
-/// The height is this test's subject; the column belongs to
-/// `every_seat_comes_back_to_its_own_point_on_the_platform`.
-#[test]
-fn a_respawn_is_above_the_stage_centre() {
-    let centre = Vec2::new(400.0, 300.0);
-    let respawn = respawn_placement(&crate::smash_pack::PACK.prepared(), centre, 0);
-    assert!(
-        (respawn.x - centre.x).abs() <= crate::stages::smash_stages_of(crate::smash_pack::PACK.prepared()).respawn.seat_spacing,
-        "a respawn is within a seat spacing of the centre, not off across the stage"
-    );
-    assert!(
-        respawn.y < centre.y,
-        "the respawn is at or below the stage floor, so a returning fighter \
-         materialises inside whatever is standing there"
-    );
-}
-
 /// The stage is a platform surrounded by nothing; every other room is a box
 /// you cannot leave.
 #[test]

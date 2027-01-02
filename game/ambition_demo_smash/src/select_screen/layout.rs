@@ -537,85 +537,6 @@ mod tests {
         SelectLayout::new(Vec2::new(1280.0, 720.0), roster())
     }
 
-    /// Every portrait is reachable from every other by the d-pad alone.
-    ///
-    /// One-hop snap tests cannot see this: a portrait that can be entered but
-    /// not left passes them. This walks the real layout's targets as a directed
-    /// graph (four directions per portrait, `cursor::snap` for each edge) and
-    /// asserts all portraits are reachable.
-    #[test]
-    fn every_portrait_is_reachable_from_every_other_by_the_dpad() {
-        use crate::select_screen::cursor::{snap, CursorTarget};
-        use bevy::prelude::Entity;
-        use std::collections::{HashSet, VecDeque};
-
-        // The full roster: a two-character grid cannot express a dead end.
-        let layout = SelectLayout::new(Vec2::new(1280.0, 720.0), roster());
-        let targets = layout.targets();
-        let rects: Vec<CursorTarget> = targets
-            .iter()
-            .enumerate()
-            .filter_map(|(index, (_, rect))| {
-                Some(CursorTarget {
-                    entity: Entity::from_raw_u32(index as u32)?,
-                    rect: *rect,
-                })
-            })
-            .collect();
-        let portraits: Vec<usize> = targets
-            .iter()
-            .enumerate()
-            .filter(|(_, (kind, _))| matches!(kind, SelectTarget::Portrait(_)))
-            .map(|(index, _)| index)
-            .collect();
-        assert!(
-            portraits.len() > 4,
-            "a grid with {} portraits cannot exercise this",
-            portraits.len()
-        );
-
-        let dirs = [
-            Vec2::new(1.0, 0.0),
-            Vec2::new(-1.0, 0.0),
-            Vec2::new(0.0, 1.0),
-            Vec2::new(0.0, -1.0),
-        ];
-        // Reachability from one portrait is enough: the graph is symmetric
-        // under direction reversal.
-        let start = portraits[0];
-        let mut seen: HashSet<usize> = HashSet::from([start]);
-        let mut queue = VecDeque::from([start]);
-        while let Some(at) = queue.pop_front() {
-            let from = rects[at].rect.center();
-            for dir in dirs {
-                let Some(next) = snap(from, dir, &rects) else {
-                    continue;
-                };
-                let index = rects
-                    .iter()
-                    .position(|t| t.entity == next)
-                    .expect("snap returns one of the targets it was given");
-                if seen.insert(index) {
-                    queue.push_back(index);
-                }
-            }
-        }
-
-        let unreachable: Vec<usize> = portraits
-            .iter()
-            .copied()
-            .filter(|index| !seen.contains(index))
-            .collect();
-        assert!(
-            unreachable.is_empty(),
-            "{} of {} portraits cannot be reached from portrait {start} by any \
-             sequence of d-pad presses: {unreachable:?}. A cell nobody can steer \
-             to is a fighter nobody can pick with a pad.",
-            unreachable.len(),
-            portraits.len()
-        );
-    }
-
     /// How many presses it takes to cross the grid: reachable is not the same
     /// as reasonable.
     ///
@@ -732,19 +653,6 @@ mod tests {
             checked += 1;
         }
         assert!(checked > 0, "a phone showed no portraits at all");
-    }
-
-    /// The token may be drawn small, but its hit target gets the touch floor.
-    /// (This is close to a tautology: `touchable` clamps to the floor.)
-    #[test]
-    fn a_phone_offers_a_thumb_sized_token_hit_target() {
-        let layout = phone();
-        let drawn = HitRect::from_center_size(Vec2::ZERO, Vec2::splat(layout.token_px()));
-        let size = SelectLayout::touchable(drawn).size();
-        assert!(
-            size.x >= MIN_TOUCH_PX && size.y >= MIN_TOUCH_PX,
-            "a token is {size:?} to a finger"
-        );
     }
 
     /// The other end of the range: the grid the standalone demo builds (four

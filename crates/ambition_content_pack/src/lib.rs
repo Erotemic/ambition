@@ -61,6 +61,17 @@ pub fn compile(
     registry: &SchemaRegistry,
     assets: &dyn AssetSource,
 ) -> Result<PreparedContentPack, CompileFailure> {
+    compile_for_inspection(draft, registry, assets, &[])
+}
+
+/// An inspector can list the kinds of external references that it does not
+/// use. If a name of that kind is missing, report it and omit the link.
+pub fn compile_for_inspection(
+    draft: &ContentPackDraft,
+    registry: &SchemaRegistry,
+    assets: &dyn AssetSource,
+    advisory_kinds: &[&str],
+) -> Result<PreparedContentPack, CompileFailure> {
     let namespace = &draft.manifest.namespace;
 
     // ── schema resolution ────────────────────────────────────────────────
@@ -498,7 +509,9 @@ pub fn compile(
             // A name that a generated file does not have can be a typo, or the
             // file can be older than the source that names it. A pack must
             // compile on a checkout that has not made its content again.
-            if !available.is_empty() && !authored_kinds.contains(&pending.schema) {
+            if (!available.is_empty() && !authored_kinds.contains(&pending.schema))
+                || (!pending.local && advisory_kinds.contains(&pending.schema.0.as_str()))
+            {
                 diagnostic.severity = Severity::Warning;
                 diagnostics.push(diagnostic);
             } else {

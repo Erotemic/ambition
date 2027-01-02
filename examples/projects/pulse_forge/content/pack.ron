@@ -26,7 +26,6 @@
         (path: "../../../../game/ambition_content/assets/data/autoplay.ron", schema: "ambition_autoplay", version: 1),
         (path: "../../../../game/ambition_content/assets/data/ambition_text.ron", schema: "ambition_text", version: 1),
         (path: "../../../../game/ambition_content/assets/data/flag_chains.ron", schema: "flag_chains", version: 1),
-        (path: "../../../../game/ambition_content/assets/data/npc_lives.ron", schema: "npc_lives", version: 1),
         (path: "../../../../game/ambition_content/assets/data/area_cards.ron", schema: "area_cards", version: 1),
         (path: "../../../../game/ambition_content/assets/data/fighter_brain_ladder.ron", schema: "fighter_brain_ladder", version: 1),
         (path: "bosses.ron", schema: "boss_profiles", version: 2),

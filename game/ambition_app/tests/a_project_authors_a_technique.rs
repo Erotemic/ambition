@@ -366,6 +366,7 @@ fn a_project_technique_keeps_last_good_code_then_reloads_and_leaves() {
     let original = source();
     let project = ScratchProject::new("reload", &original);
     let mut sim = project.sim(false);
+    ambition_platformer2d::dev_tools::apply_saved_edits(sim.world_mut(), true);
     ready(&mut sim);
     let generation = sim.world().resource::<ExtensionGeneration>().clone();
     project.edit("fn declare() { syntax error");

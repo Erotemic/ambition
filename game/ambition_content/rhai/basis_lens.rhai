@@ -1,3 +1,4 @@
+import "ambition/std.rhai" as std;
 // The lenses of Hylbert's spectral wing: the Gram Reaper's rule, with no
 // Reaper. A room has crystals and a lens. When every live crystal and the lens
 // are on one line, the lens lights and stays lit.
@@ -48,7 +49,6 @@ fn gallery() { this.lens("spectral_lens_gallery"); }
 fn gap() { this.lens("spectral_lens_gap"); }
 fn suites() { this.lens("spectral_lens_suites"); }
 
-fn command(line) { this.requests.push(request("story_command", #{ line: line })); }
 
 fn mark(room, name) {
     let found = room.marks.filter(|mark| mark.name == name);
@@ -143,7 +143,7 @@ fn lens(flag) {
             let to = shoved(body.form, places[n], striker.position, places, n, low, high);
             if to != places[n] {
                 places[n] = to;
-                this.command("world.sound world.crystal.hit");
+                this.requests.push(std::command("world.sound world.crystal.hit"));
                 this.requests.push(request("burst", #{ at: body.position, count: 8, speed: 150.0,
                     color: [0.62, 0.78, 1.0, 1.0], kind: "streak" }));
             }
@@ -169,8 +169,8 @@ fn lens(flag) {
     if at_rest && !lit {
         let line = ends(places);
         if places.all(|place| off_line(line[0], line[1], place) <= global::ON_LINE) && off_line(line[0], line[1], lens) <= global::ON_LINE {
-            this.command(`world.set_flag ${flag} true`);
-            this.command("world.sound world.crystal.break");
+            this.requests.push(std::command(`world.set_flag ${flag} true`));
+            this.requests.push(std::command("world.sound world.crystal.break"));
             this.requests.push(request("burst", #{ at: lens, count: 26, speed: 240.0, color: [0.70, 0.92, 1.0, 1.0], kind: "streak" }));
         }
     }

@@ -1,6 +1,10 @@
+import "ambition/std.rhai" as std;
+
 // A native lever asks a reusable barrier behavior to spend its own object.
 fn declare() {
-    #{provider: "ambition", key: "switch_lab", schemas: [
+    let room = std::on(#{port: "story_tick", selector: "switch_lab"}, "room");
+    room += #{writes: ["switch_lab.room"]};
+    std::script("ambition", "switch_lab", [
         #{key: "switch_lab.room", fields: [
             #{tag: 2, name: "lever", kind: "opt object"},
             #{tag: 4, name: "left", kind: "f32"},
@@ -19,9 +23,8 @@ fn declare() {
             #{tag: 3, name: "requests", kind: "u32"},
             #{tag: 4, name: "replies", kind: "u32"},
         ]},
-    ], entries: [
-        #{key: "room", phase: "actor_think", trigger: #{port: "story_tick", selector: "switch_lab"},
-          writes: ["switch_lab.room"], requests: ["resolve_authored_objects", "call_object"], limit: 1},
+    ], [
+        room,
         #{key: "located", phase: "actor_think", trigger: #{port: "action_result", selector: "located"}, writes: ["switch_lab.room"]},
         #{key: "activated", phase: "actor_think", trigger: #{port: "object_activated", selector: "activated"},
           reads: ["behavior", "object_activation"], writes: ["switch_lab.lever"], requests: ["call_object"], limit: 1},
@@ -33,7 +36,7 @@ fn declare() {
         #{key: "spent", phase: "actor_think", trigger: #{port: "action_result", selector: "spent"},
           writes: ["switch_lab.barrier"], requests: ["complete_object_call"], limit: 1},
         #{key: "ack", phase: "actor_think", trigger: #{port: "action_result", selector: "ack"}},
-    ]}
+    ])
 }
 // The template `toll_barrier` binds the lever and the barrier. The room only
 // wakes the lever: a press whose notification was lost is still paid.

@@ -19,7 +19,7 @@ impl Plugin for PrimevalPlugin {
         ambition_platformer2d::extension::add_shipped_script(
             app,
             "game/ambition_content/rhai/swallows.rhai",
-            SWALLOWS_SCRIPT,
+            SWALLOWS_SCRIPT, &[],
         );
     }
 }

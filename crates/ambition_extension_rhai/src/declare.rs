@@ -136,8 +136,11 @@ pub fn descriptor(table: &Dynamic, ports: &ScriptPorts) -> Result<ModuleDescript
         };
         let writes = names("writes")?.iter().map(|n| schema_key(n, &format!("{at}.writes"))).collect::<Result<Vec<_>, _>>()?;
         let reads = names("reads")?.iter().map(|n| port(n, &format!("{at}.reads"))).collect::<Result<Vec<_>, _>>()?;
-        let requests =
-            names("requests")?.iter().map(|n| port(n, &format!("{at}.requests"))).collect::<Result<Vec<_>, _>>()?;
+        let requests = if entry.get("requests").and_then(|v| v.clone().into_string().ok()).as_deref() == Some("phase") {
+            vec![ambition_extension_sdk::EntryDescriptor::PHASE_REQUESTS]
+        } else {
+            names("requests")?.iter().map(|n| port(n, &format!("{at}.requests"))).collect::<Result<Vec<_>, _>>()?
+        };
         let after = names("after")?.into_iter().map(Name::Owned).collect();
         let asks = match entry.get("asks") {
             None => Vec::new(),

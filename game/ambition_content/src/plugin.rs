@@ -21,18 +21,18 @@ impl Plugin for AmbitionContentPlugin {
         let pack = crate::pack::select(app.world_mut());
 
         ambition_platformer2d::extension::add_shipped_script(app,
-            "game/ambition_content/rhai/switch_lab.rhai", include_str!("../rhai/switch_lab.rhai"));
+            "game/ambition_content/rhai/switch_lab.rhai", include_str!("../rhai/switch_lab.rhai"), &[]);
         // The ballroom's game show, on stage (`math.yarn` deals the rounds).
         ambition_platformer2d::extension::add_shipped_script(app,
-            "game/ambition_content/rhai/monty_show.rhai", include_str!("../rhai/monty_show.rhai"));
+            "game/ambition_content/rhai/monty_show.rhai", include_str!("../rhai/monty_show.rhai"), &[("show.rhai", include_str!("../rhai/show.rhai"))]);
         // The cooking contest of Brothlehem (`noodle.yarn` calls the rivals).
         ambition_platformer2d::extension::add_shipped_script(app,
-            "game/ambition_content/rhai/kitchen_arena.rhai", include_str!("../rhai/kitchen_arena.rhai"));
+            "game/ambition_content/rhai/kitchen_arena.rhai", include_str!("../rhai/kitchen_arena.rhai"), &[("show.rhai", include_str!("../rhai/show.rhai"))]);
         ambition_platformer2d::extension::add_shipped_script(app,
-            "game/ambition_content/rhai/barrow_wheelworks.rhai", include_str!("../rhai/barrow_wheelworks.rhai"));
+            "game/ambition_content/rhai/barrow_wheelworks.rhai", include_str!("../rhai/barrow_wheelworks.rhai"), &[]);
         // The crystals and lenses of Hylbert's spectral wing.
         ambition_platformer2d::extension::add_shipped_script(app,
-            "game/ambition_content/rhai/basis_lens.rhai", include_str!("../rhai/basis_lens.rhai"));
+            "game/ambition_content/rhai/basis_lens.rhai", include_str!("../rhai/basis_lens.rhai"), &[]);
 
         // Named projectile presentation used by Ambition content.
         super::projectiles::register(app);

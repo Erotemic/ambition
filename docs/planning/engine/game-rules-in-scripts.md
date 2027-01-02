@@ -50,25 +50,26 @@ that owner: see [consequences that leave a room](../../systems/hosted-multiplaye
 
 ## 1. Less to write (R12)
 
-**Now.** `switch_lab.rhai` has 112 lines for one lever and one barrier. `fn command` is copied in five scripts. A shipped script can import
-only the engine's library, because `add_shipped_script` refuses each other name.
+**In use.** Import `"ambition/std.rhai"` as `std`. The library supplies `script`, `on`, `method`,
+`command`, `reply`, `vec`, `near`, `timer`, `every`, `sequence` and `pick`.
+`std::on(#{port: "story_tick", selector: "switch_lab"}, "room")` selects the phase and the usual reads.
+The host gives this entry the installed requests of that phase. The limit is eight requests per call.
+Use an explicit request list to narrow the choice. See `switch_lab.rhai`.
 
-- **`ambition/std.rhai`**, an engine library beside `boss_beats.rhai`: `script`, `on`, `method`, `command`, `reply`, `vec`, `near`, `timer`, `every`,
-  `sequence`, `pick`. They return the maps that `declare()` returns today, so the host does not change for them.
-- **`on(event, function)`** fills in phase, trigger port, selector and the usual reads and requests. It has a table of event names. A module that needs more writes the
-  long form; both can be in one module.
-- **`requests` may be left out** for an entry made by `on`: it then may use each request of its phase, up to 8 in one call. The long form keeps the exact list. The list
-  is a help to a reader and a bound for the host; the host's bound stays.
+Pass the name and source of each game library to `add_shipped_script`. The loader refuses unknown
+imports. Five scripts share the command helper. The game supplies `show.rhai` for scene beats.
+
+**Next steps**
+
 - **`this.world`, `this.run(line)`** are host methods on `this`: `get`, `set`, `add` push the world requests, and `run` pushes `story_command`. `get` reads
   `world_values` and sees the writes of this call. `set` with no reply is allowed: a refusal is logged with the module, the key and the reason.
 - **Trap:** Rhai 1.27 reserves `module`, `do`, `use`, `with`, `default`, `match`, `shared` and `throw`. A library function or a method with
   such a name does not parse.
-- **A game's own libraries.** `add_shipped_script(app, artifact, text, libraries: &[(&str, &str)])`. Refuse an import that is in neither set, as now.
 - **`this.random(a, b)`**: a stream from the session's seed, the module, the entry, the tick and the call's number. A replay gives the same value. Never `rand`.
 - **A map field:** the kind `map <bound> <kind>` with text keys, written in key order.
 - **`std::ask(object, method, args, "on_answer")`** keeps the ticket and tries again; it is the pattern that `switch_lab` writes by hand.
 
-**Steps.** The library with `script`, `on`, `command` and the game's own libraries (**S**); `this.world`, `this.run`, `this.random` (**M**); the map kind (**S**); then
+**Steps.** `this.world`, `this.run`, `this.random` (**M**); the map kind (**S**); then
 `switch_lab` and `kitchen_arena` use them. **Done when** `switch_lab.rhai` has fewer than 60 lines and its tests pass unchanged.
 
 ## 2. One condition line in more places

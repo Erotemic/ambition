@@ -680,7 +680,13 @@ pub fn admit_selected(
                 continue;
             }
             entry_keys.push(&entry.key);
-            refusals.extend(entry_port_refusals(&path, entry, offers));
+            let mut descriptor = entry.clone();
+            if descriptor.requests == [EntryDescriptor::PHASE_REQUESTS] {
+                descriptor.requests = offers.iter()
+                    .filter(|offer| offer.role == PortRole::Request && offer.phase == entry.phase)
+                    .map(|offer| offer.key.clone()).collect();
+            }
+            refusals.extend(entry_port_refusals(&path, &descriptor, offers));
             for (n, param) in entry.params.iter().enumerate() {
                 let twice = entry.params[..n].iter().any(|earlier| earlier.name == param.name);
                 let wrong = param.validate().err().or_else(|| twice.then(|| format!("two parameters are `{}`", param.name)));
@@ -726,7 +732,7 @@ pub fn admit_selected(
                 module_identity: module.identity_digest(),
                 module: module.key.clone(),
                 path,
-                descriptor: entry.clone(),
+                descriptor,
                 asks: Vec::new(),
                 runner,
             });

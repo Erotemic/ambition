@@ -261,6 +261,10 @@ pub struct EntryDescriptor {
 }
 
 impl EntryDescriptor {
+    /// Admission replaces this declaration with the requests that the phase offers.
+    pub const PHASE_REQUESTS: PortKey = PortKey::new("phase.*", 0);
+
+
     /// A native entry that reads, writes and asks for nothing. State the rest
     /// with the struct update syntax:
     /// `EntryDescriptor { requests, ..EntryDescriptor::new(..) }`.

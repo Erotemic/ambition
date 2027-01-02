@@ -325,9 +325,11 @@ impl Plugin for ExtensionCompositionPlugin {
 /// ⛔ A shipped script that does not load stops the build of the App: it is
 /// part of the game.
 #[cfg(feature = "script_modules")]
-pub fn add_shipped_script(app: &mut App, artifact: &str, text: &str) {
+pub fn add_shipped_script(app: &mut App, artifact: &str, text: &str, libraries: &[(&str, &str)]) {
     let prepared = prepare_platformer_script(artifact, text, |id| {
-        Err(format!("the bundle has no library {id:?}"))
+        let (_, source) = libraries.iter().find(|(path, _)| *path == id)
+            .ok_or_else(|| format!("the bundle has no library {id:?}"))?;
+        Ok(LibrarySource { name: id.to_owned(), text: (*source).to_owned() })
     }).unwrap_or_else(|e| panic!("the shipped script {artifact} does not load: {e}"));
     add_prepared_script(app, artifact, &prepared);
 }
@@ -346,6 +348,10 @@ pub fn prepare_platformer_script(
         ambition_extension_rhai::DEFAULT_MAX_OPERATIONS,
         LibraryLimits::default(),
         |id| match id {
+            "ambition/std.rhai" => Ok(LibrarySource {
+                name: id.to_owned(),
+                text: include_str!("../rhai/std.rhai").to_owned(),
+            }),
             "ambition/boss_beats.rhai" => Ok(LibrarySource {
                 name: id.to_owned(),
                 text: include_str!("../rhai/boss_beats.rhai").to_owned(),

@@ -5,7 +5,7 @@
 //! the move's character (`ambition.world.summon_ride`), and a status on the
 //! rider takes her off when the genre says so (`ambition.mount.dismount`),
 //! while a status on the shark sends it away once nobody rides it
-//! (`ambition.body.hold_course`, `ambition.world.dismiss`). The mount system
+//! (`ambition.motion.drive`, `ambition.world.dismiss`). The mount system
 //! owns the rest (ADR 0020): the saddle, the lease, steering the shark by
 //! its rider's stick while she keeps her attacks and specials, and boarding.
 //! The "no recast from the saddle" rule is the move's gate

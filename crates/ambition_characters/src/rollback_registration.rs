@@ -91,7 +91,8 @@ where
     registrar.rollback_component_clone_probed::<crate::control::CommandedVelocity>(
         OWNER,
         "body.commanded_velocity",
-        |cmd| (cmd.velocity.x.to_bits() as u64) << 32 ^ (cmd.velocity.y.to_bits() as u64),
+        |cmd| ((cmd.velocity.x.to_bits() as u64) << 32 ^ cmd.velocity.y.to_bits() as u64)
+            .rotate_left(17).wrapping_add(cmd.left.to_bits() as u64),
     );
     registrar.rollback_component_clone_entity_map::<crate::actor::limb::LimbRig>(
         OWNER,

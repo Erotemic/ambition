@@ -918,3 +918,22 @@ fn a_dead_body_is_not_walked() {
         "a dead boss's intent was cleared by a walk it does not take"
     );
 }
+
+/// A single drive steers for one step. Without another request it expires.
+#[test]
+fn a_drive_ends_when_the_script_stops_steering() {
+    use ambition_characters::control::CommandedVelocity;
+    let mut app = App::new();
+    let mut time = ambition_time::WorldTime::default();
+    time.set_sim_dt(1.0 / 60.0);
+    app.insert_resource(time).add_systems(Update, drive_commanded_velocities);
+    let velocity = ae::Vec2::new(-1400.0, 0.0);
+    let body = app.world_mut().spawn((
+        ae::BodyKinematics::default(), ae::BodyEffects::default(), ActorControl::default(),
+        CommandedVelocity { velocity, left: 0.0 },
+    )).id();
+    app.update();
+    assert_eq!(app.world().get::<ActorControl>(body).unwrap().0.velocity_target.0, velocity);
+    app.update();
+    assert!(app.world().get::<CommandedVelocity>(body).is_none());
+}

@@ -923,11 +923,10 @@ fn every_component_on_a_mounted_pair_is_registered_derived_or_waived() {
             expires_in: 1.0,
             entry_speed: Some(2400.0),
         },
-        // The course a dismissed mount holds (`ambition.body.hold_course`),
-        // spelled out because only a module asks for it: a component this
-        // sweep cannot see is a component whose rollback registration nothing
-        // checks.
-        ambition_platformer2d::abilities::ride::HeldCourse(ambition_platformer2d::engine_core::Vec2::new(-1400.0, 0.0)),
+        ambition_platformer2d::characters::control::CommandedVelocity {
+            velocity: ambition_platformer2d::engine_core::Vec2::new(-1400.0, 0.0),
+            left: 2.0,
+        },
     ));
 
     // Sweep on every tick of the weld's life. The mount-only components are

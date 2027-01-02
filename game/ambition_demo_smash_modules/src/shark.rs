@@ -7,7 +7,7 @@
 use ambition_combat_port::{BodyPort, Verb};
 use ambition_combat_port::{
     DismissPort, Dismiss, DismountPort, Dismount, DismountWhy, MoveEffect,
-    MoveEffectPort, HoldCourse, HoldCoursePort, HoldStatus, HoldStatusPort, Boarding, RidePort, RideView,
+    MoveEffectPort, Drive, DrivePort, HoldStatus, HoldStatusPort, Boarding, RidePort, RideView,
     StatusTickPort, SummonRide, SummonRidePort,
 };
 use ambition_extension_sdk::{native_module,
@@ -95,7 +95,7 @@ pub fn module() -> ModuleDescriptor {
                 SUMMONED,
                 vec![RidePort::KEY, BodyPort::KEY],
                 vec![Departure::KEY],
-                vec![HoldCoursePort::KEY, DismissPort::KEY],
+                vec![DrivePort::KEY, DismissPort::KEY],
                 mount_tick,
             ),
             entry(
@@ -104,7 +104,7 @@ pub fn module() -> ModuleDescriptor {
                 ASCENDING,
                 vec![RidePort::KEY, BodyPort::KEY],
                 vec![Departure::KEY],
-                vec![HoldCoursePort::KEY, DismissPort::KEY],
+                vec![DrivePort::KEY, DismissPort::KEY],
                 |inv| tick_departure(inv, true),
             ),
         ],
@@ -232,7 +232,7 @@ fn tick_departure(inv: &mut Invocation<'_>, ascend: bool) -> Result<(), Fault> {
         MountTick::Leave { velocity, departure } => {
             let velocity = if ascend { [0.0, -DEPART_SPEED] } else { velocity };
             departure.store(inv)?;
-            inv.submit::<HoldCoursePort>(HoldCourse { velocity: Some(velocity) })
+            inv.submit::<DrivePort>(Drive { seconds: DEPART_SECONDS, ..Drive::step(velocity) })
         }
         MountTick::Fly(departure) => departure.store(inv),
         MountTick::Gone => inv.submit::<DismissPort>(Dismiss),

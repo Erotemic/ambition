@@ -17,9 +17,9 @@
 //! (`ambition.portal.held_pair`), and for each look line each tick it is
 //! there (`ambition.portal.light_line`).
 
-use ambition_combat_port::{Strike, StrikePort, Where, Knockback, Shape};
+use ambition_combat_port::{Drive, DrivePort, Strike, StrikePort, Where, Knockback, Shape};
 use ambition_boss_special_port::{
-    BossConduct, BossConductPort, BossDrive, BossDrivePort, BodyState, BodyStatePort, BossYield, BossYieldPort, ConductedPose, ConductedPosePort, DrawnPart, DrawnRow, DrawnRowPort,
+    BossConduct, BossConductPort, BodyState, BodyStatePort, BossYield, BossYieldPort, ConductedPose, ConductedPosePort, DrawnPart, DrawnRow, DrawnRowPort,
     LimbBond, LimbBondPort, LimbHold, LimbOpening, LimbOpeningPort, LimbPose, LimbPosePort, LimbStrike,
     LimbStrikePort, MountWalk, MountWalkPort,
     MountView, MountViewPort, Pose as BodyPose,
@@ -776,7 +776,7 @@ pub fn module() -> ModuleDescriptor {
             writes: vec![Conductor::KEY],
             requests: vec![
                 ConductedPosePort::KEY,
-                BossDrivePort::KEY,
+                DrivePort::KEY,
                 BossYieldPort::KEY,
                 EffectPort::KEY,
                 BodyStatePort::KEY,
@@ -1023,7 +1023,6 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let limb = |fist: Fist| giant.limbs.iter().find(|l| l.slot == FIST_SLOTS[fist.index()]);
     if !scholar.alive {
         if c.escape_driving {
-            inv.submit::<BossDrivePort>(BossDrive::default())?;
             c.escape_driving = false;
         }
         c.escape_t = None;
@@ -2408,7 +2407,6 @@ fn recover_through_portal(
             let landed = c.escape_crossed && shoulder_top(ledges, back, at.x)
                 .is_some_and(|top| at.y + half.y >= top - 2.0);
             if landed || next >= 1.4 || scholar.between_phases {
-                inv.submit::<BossDrivePort>(BossDrive::default())?;
                 c.escape_driving = false;
                 c.off = Some(a(at - saddle));
                 if landed {
@@ -2419,9 +2417,10 @@ fn recover_through_portal(
                 }
                 return Ok(true);
             }
-            if c.escape_crossed && clear {
-                inv.submit::<BossDrivePort>(BossDrive { velocity: Some([0.0, 295.0]) })?;
-            }
+            let velocity = if c.escape_crossed && clear { [0.0, 295.0] }
+                else if c.recovery_fall { [0.0, RECOVERY_FALL_SPEED] }
+                else { [c.escape_dir * 215.0, 0.0] };
+            inv.submit::<DrivePort>(Drive::step(velocity))?;
             return Ok(true);
         }
         if t < ESCAPE_TELL && next >= ESCAPE_TELL && !scholar.between_phases {
@@ -2431,7 +2430,7 @@ fn recover_through_portal(
                 return Ok(false);
             }
             let velocity = if c.recovery_fall { [0.0, RECOVERY_FALL_SPEED] } else { [c.escape_dir * 215.0, 0.0] };
-            inv.submit::<BossDrivePort>(BossDrive { velocity: Some(velocity) })?;
+            inv.submit::<DrivePort>(Drive::step(velocity))?;
             c.escape_driving = true;
             return Ok(true);
         }
@@ -2497,7 +2496,6 @@ fn shoulder_escape(
         }
         let through = c.escape_crossed && (actual.x - exit.x) * c.escape_dir >= scholar.size[0] * 0.5 + 2.0;
         if c.escape_driving && (through || t >= ESCAPE_TIMEOUT || scholar.between_phases) {
-            inv.submit::<BossDrivePort>(BossDrive::default())?;
             c.escape_driving = false;
             if through {
                 c.on_escort = c.escape_to_escort;
@@ -2522,8 +2520,10 @@ fn shoulder_escape(
                 c.escape_ready_at = c.clock + 0.7;
                 return Ok(false);
             }
-            inv.submit::<BossDrivePort>(BossDrive { velocity: Some([c.escape_dir * 215.0, 0.0]) })?;
             c.escape_driving = true;
+        }
+        if c.escape_driving {
+            inv.submit::<DrivePort>(Drive::step([c.escape_dir * 215.0, 0.0]))?;
         }
         return Ok(t < ESCAPE_TELL || c.escape_driving);
     }

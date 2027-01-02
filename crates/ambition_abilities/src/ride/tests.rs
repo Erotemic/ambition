@@ -42,17 +42,3 @@ fn a_rider_and_its_mount_read_the_ride() {
     world.despawn(mount);
     assert_eq!(ride_of(&world, rider), Some(idle), "a gone mount has no saddle to be in");
 }
-
-/// A held course is the body's intent, whatever its brain asked.
-#[test]
-fn a_held_course_is_the_bodys_intent() {
-    use bevy::ecs::system::RunSystemOnce as _;
-    let mut world = World::new();
-    let mut control = ActorControl::default();
-    control.0.velocity_target = ambition_platformer2d_core::WorldVec2(Vec2::new(0.0, -300.0));
-    let held = world.spawn((control, HeldCourse(Vec2::new(-1400.0, 0.0)))).id();
-    let free = world.spawn(control).id();
-    world.run_system_once(steer_held_courses).unwrap();
-    assert_eq!(world.get::<ActorControl>(held).unwrap().0.velocity_target.0, Vec2::new(-1400.0, 0.0));
-    assert_eq!(world.get::<ActorControl>(free).unwrap().0.velocity_target.0, Vec2::new(0.0, -300.0));
-}

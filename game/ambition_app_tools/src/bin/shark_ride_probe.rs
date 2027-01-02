@@ -162,12 +162,12 @@ fn main() {
     let all: Vec<Entity> = mounts.iter(world).collect();
     let left_over = all.len();
     // A departing shark and a loitering shark look the same in a count. The
-    // course it holds on its way out (`HeldCourse`) is the difference.
+    // course it holds on its way out (`CommandedVelocity`) is the difference.
     let departing = all
         .iter()
         .filter(|e| {
             world
-                .get::<ambition_platformer2d::abilities::ride::HeldCourse>(**e)
+                .get::<ambition_platformer2d::characters::control::CommandedVelocity>(**e)
                 .is_some()
         })
         .count();

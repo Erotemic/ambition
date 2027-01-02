@@ -200,38 +200,40 @@ impl Port for DismountPort {
     }
 }
 
-/// The request port marker for a course a body holds.
-///
-/// Port card:
-///
-/// * **Operation** — the body steers for `velocity` (world units per second,
-///   +Y down) in place of what its brain asks, each tick, until a later
-///   request lets go (`None`). It is an intent, not a position: the body's
-///   own movement reaches the velocity, and walls stop it.
-/// * **Owner** — `ambition_abilities::ride` (`HeldCourse`, rollback state).
-/// * **Scope** — the body.
-/// * **Time** — `technique_execution`; the body steers by it from the next
-///   tick's movement. A non-finite velocity is refused.
-pub struct HoldCoursePort;
+/// Steer a body with its own movement law.
+pub struct DrivePort;
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct HoldCourse {
-    pub velocity: Option<[f32; 2]>,
+#[derive(Clone,Debug,PartialEq,Default)]
+pub struct Drive {
+    pub who: crate::Who,
+    pub velocity: [f32;2],
+    pub seconds: f32,
 }
 
-impl Port for HoldCoursePort {
-    const KEY: PortKey = PortKey::new("ambition.body.hold_course", 1);
-    const ROLE: PortRole = PortRole::Request;
-    type Value = HoldCourse;
-
-    fn encode(v: &HoldCourse, out: &mut Vec<u8>) {
-        wire::put_opt(out, v.velocity, wire::put_vec2);
-    }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<HoldCourse, WireError> {
-        Ok(HoldCourse { velocity: r.opt(WireReader::vec2)? })
+impl Drive {
+    pub fn step(velocity:[f32;2])->Self {
+        Self {velocity,..Self::default()}
     }
 }
+
+impl Port for DrivePort {
+    const KEY: PortKey=PortKey::new("ambition.motion.drive",1);
+    const ROLE: PortRole=PortRole::Request;
+    type Value=Drive;
+    fn encode(v:&Drive,out:&mut Vec<u8>) { ambition_extension_sdk::structure::put(v,out) }
+    fn decode(r:&mut WireReader<'_>)->Result<Drive,WireError> { ambition_extension_sdk::structure::read(r) }
+}
+
+ambition_extension_sdk::port_record! {
+    Drive {
+        who: crate::Who = crate::Who::Own,
+        /// World units per second.
+        velocity: [f32;2],
+        /// Zero drives for one step. Renew the drive to steer each step.
+        seconds: f32 = 0.0,
+    }
+}
+ambition_extension_sdk::script_port!(DrivePort);
 
 /// The request port marker for removing a summoned body.
 ///
@@ -295,9 +297,8 @@ mod tests {
         for why in [DismountWhy::Bailed, DismountWhy::Launched, DismountWhy::LeftPlay, DismountWhy::MountLost] {
             assert_eq!(round_trip::<DismountPort>(Dismount { why }), Dismount { why });
         }
-        for velocity in [None, Some([-1400.0, 0.0])] {
-            assert_eq!(round_trip::<HoldCoursePort>(HoldCourse { velocity }), HoldCourse { velocity });
-        }
+        let drive = Drive::step([-1400.0, 0.0]);
+        assert_eq!(round_trip::<DrivePort>(drive.clone()), drive);
         assert_eq!(round_trip::<DismissPort>(Dismiss), Dismiss);
     }
 }

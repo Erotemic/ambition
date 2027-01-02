@@ -46,7 +46,7 @@
 use ambition_boss_special_port::{DrawnRow, DrawnRowPort};
 use ambition_combat_port::{
     BodyLine, BodyLinePort, BodySound, BodySoundPort, Burst, BurstPort, CuePort, Dismiss, DismissPort, Effect, EffectPort, FoesPort,
-    HoldCourse, HoldCoursePort, Where, SpeechBubble, SpeechBubblePort, StatusTickPort,
+    Drive, DrivePort, Where, SpeechBubble, SpeechBubblePort, StatusTickPort,
 };
 use crate::cues::{self, cue};
 use ambition_extension_sdk::{native_module, 
@@ -239,7 +239,7 @@ pub fn module() -> ModuleDescriptor {
             reads: vec![FoesPort::KEY],
             writes: vec![Visit::KEY],
             requests: vec![
-                HoldCoursePort::KEY,
+                DrivePort::KEY,
                 DrawnRowPort::KEY,
                 BodyLinePort::KEY,
                 BodySoundPort::KEY,
@@ -413,7 +413,7 @@ fn perform(inv: &mut Invocation<'_>, errand: Errand) -> Result<(), Fault> {
         inv.submit::<BodyLinePort>(BodyLine { anchor: None })?;
         return inv.submit::<DismissPort>(Dismiss);
     }
-    inv.submit::<HoldCoursePort>(HoldCourse { velocity: Some(tick.course) })?;
+    inv.submit::<DrivePort>(Drive::step(tick.course))?;
     // Her great seal is drawn as her cast where its row is not published.
     let names = std::iter::once(tick.row.0).chain((tick.row.0 == "great_seal").then_some("cast")).map(str::to_string).collect();
     inv.submit::<DrawnRowPort>(DrawnRow { names, ..DrawnRow::body(tick.row.0, tick.row.1, false) })?;

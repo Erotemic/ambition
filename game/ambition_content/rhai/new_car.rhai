@@ -1,6 +1,6 @@
 // A NEW CAR! (`docs/planning/game/bosses.md`): the conductor of the game
 // show's prize car. The boss pattern says which move and when; this script
-// drives the car (`boss_drive`, the body step moves it, so it goes through its
+// drives the car (`drive`, the body step moves it, so it goes through its
 // portals), holds its hit boxes and its guard, and draws its rows.
 //
 // The car has no gravity of its own (a boss is a free mover): the script adds
@@ -148,7 +148,7 @@ fn declare() {
             trigger: #{ port: "boss_conduct", selector: "new_car" },
             reads: ["held_portal_pairs"],
             writes: ["new_car.beat", "new_car.drive"],
-            requests: ["boss_drive", "body_state", "drawn_row", "strike", "attack_mark",
+            requests: ["drive", "body_state", "drawn_row", "strike", "attack_mark",
                        "held_portal_pair", "sound", "effect", "burst", "camera_shake",
                        "caption", "conducted_pose"],
             limit: 24,
@@ -603,7 +603,7 @@ fn perform() {
 
     // ---- Asleep: the plain prize. ----
     if !boss.awake {
-        requests.push(request("boss_drive", #{ velocity: [0.0, 0.0] }));
+        requests.push(request("drive", #{ velocity: [0.0, 0.0] }));
         requests.push(row("idle", "", car.t, true));
         // No shield on show: a sleeping boss takes no damage anyway.
         requests.push(request("body_state", #{ guarded: false }));
@@ -655,7 +655,7 @@ fn perform() {
         }
         vy = if grounded { (ride - feet) / max(dt, 0.001) } else { min(vy + g_() * dt, 1200.0) };
         car.vel = [vx, vy];
-        requests.push(request("boss_drive", #{ velocity: car.vel }));
+        requests.push(request("drive", #{ velocity: car.vel }));
         requests.push(request("body_state", #{ guarded: true }));
         car.mode = mode;
         this.state.beat = beat;
@@ -683,7 +683,7 @@ fn perform() {
         car.vel = [vx, vy];
         car.last_x = x;
         car.last_y = y;
-        requests.push(request("boss_drive", #{ velocity: car.vel }));
+        requests.push(request("drive", #{ velocity: car.vel }));
         requests.push(row(if boss.health < 0.32 * car.max { "spring_coil" } else { "boss_idle" }, suffix, car.t, true));
         requests.push(request("body_state", #{ guarded: true }));
         car.mode = if grounded { "park" } else { "air" };
@@ -703,7 +703,7 @@ fn perform() {
     // turned the car. The portal core carries the body (its place and its
     // frame) and keeps a controller's velocity apart from the world's
     // (`PortalTransfer::carried_run`); the car's velocity is its controller's,
-    // held each tick (`boss_drive`), so the car maps it: the rotation that
+    // held each tick (`drive`), so the car maps it: the rotation that
     // takes into the way in to out of the way out (a held pair's map).
     if car.passed && !was_through {
         let v = through_map([vx, vy], car.entry_n, car.exit_n);
@@ -1110,7 +1110,7 @@ fn perform() {
     car.vel = [vx, vy];
     car.last_x = x;
     car.last_y = y;
-    requests.push(request("boss_drive", #{ velocity: car.vel }));
+    requests.push(request("drive", #{ velocity: car.vel }));
     requests.push(request("body_state", #{ guarded: guarded }));
     this.state.beat = beat;
     this.state.drive = car;

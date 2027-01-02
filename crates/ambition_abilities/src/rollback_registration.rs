@@ -46,15 +46,6 @@ pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {    // 
                 ^ kind
         },
     );
-    // A course a module holds on a body (`ambition.body.hold_course`): it
-    // decides where the body goes each tick. Both axes are in the value.
-    registrar.rollback_component_clone_probed::<crate::ride::HeldCourse>(
-        OWNER,
-        "ability.held_course",
-        crate::ride::held_course_probe,
-    );
-    // The rides a body asked for with a reply and has not heard about: they
-    // answer tickets in its mailbox, so they rewind with it.
     // A technique's transit, held for the next tick's carry: where the body
     // is next tick. Every destination is in the value.
     registrar.rollback_component_clone_probed::<crate::pending_transit::PendingTransit>(

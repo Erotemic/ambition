@@ -47,7 +47,7 @@ fn declare() {
             reads: ["boss_roster"],
             writes: ["gram_reaper.beat", "gram_reaper.cut", "gram_reaper.basis"],
             requests: ["attack_mark", "strike", "held_art_strike", "held_ray", "drawn_row",
-                       "conducted_pose", "boss_drive",
+                       "conducted_pose", "drive",
                        "body_state", "sound", "burst", "camera_shake", "lightning", "effect",
                        "boss_summon", "dismiss_summon", "place_summon", "lightning_aura"],
             limit: 128,
@@ -1095,7 +1095,7 @@ fn glide(boss, slots, dt, cut) {
     let vx = max(-speed, min(speed, dx*4.0));
     let vy = max(-116.0, min(116.0, (y-boss.position[1])*4.0));
     let requests = [
-        request("boss_drive", #{ velocity: [vx,vy] }),
+        request("drive", #{ velocity: [vx,vy] }),
         request("conducted_pose", #{ side: side }),
     ];
     cut.held = false;
@@ -1149,7 +1149,6 @@ fn perform() {
         }
         cut.shift_s += this.dt;
         if cut.drive {
-            requests.push(request("boss_drive", #{}));
             cut.drive = false;
         }
         requests.push(beats::pose(shift, min(cut.shift_s, 1.075)));
@@ -1192,7 +1191,6 @@ fn perform() {
         return;
     }
     if cut.drive {
-        requests.push(request("boss_drive", #{}));
         cut.drive = false;
     }
     if guard.active && !guard.guarded {

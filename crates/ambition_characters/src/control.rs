@@ -562,9 +562,10 @@ impl CommandedMove {
 /// with direct velocity (a boss) moves at it exactly, up to its flight
 /// terminal. A grounded body reads `locomotion`: it gets the side part of the
 /// velocity as a throttle of its own top speed, and its own gravity and jump
-/// keep the vertical part. The script that attaches it removes it.
+/// keep the vertical part. A drive with zero seconds lasts one step.
 #[derive(Component, Clone, Copy, Debug, PartialEq)]
 pub struct CommandedVelocity {
+    pub left: f32,
     pub velocity: ambition_platformer2d_core::Vec2,
 }
 

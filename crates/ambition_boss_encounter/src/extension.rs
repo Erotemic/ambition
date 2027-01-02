@@ -131,11 +131,6 @@ pub fn install_conduct(app: &mut App) {
         "ambition_boss_encounter",
         crate::conduct::drain_boss_walks.pipe(crate::conduct::walk_bosses),
     );
-    app.install_extension_submitted_request::<ambition_boss_special_port::BossDrivePort, _>(
-        BOSS_CONDUCT,
-        "ambition_boss_encounter",
-        crate::conduct::drain_boss_drives.pipe(crate::conduct::drive_bosses),
-    );
     app.install_extension_submitted_request::<ambition_boss_special_port::BossYieldPort, _>(
         BOSS_CONDUCT,
         "ambition_boss_encounter",
@@ -164,8 +159,6 @@ pub fn install_conduct(app: &mut App) {
             // It conducts nothing: a yielded boss keeps its rest moving.
             crate::yielding::play_rest_of_yielded_bosses.run_if(any_with_component::<crate::BossEncounter>),
             crate::conduct::record_drawn_points,
-            crate::conduct::retire_drives_without_a_conductor
-                .run_if(any_with_component::<ambition_characters::control::CommandedVelocity>),
         )
             .chain(),
     );

@@ -50,7 +50,7 @@ fn faction(world: &mut World, e: Entity) -> ActorFaction {
 /// out around its attack_range (≈ the 150 px possession radius), so on any single 2 s commit
 /// frame it may be spaced just out of reach. This oscillation crossing the radius knife-edge is
 /// what the ranged subsumption (E54) nudged us onto — the mechanic itself is unchanged.
-fn spawn_and_possess(sim: &mut Platformer2dSimHarness) -> Entity {
+pub(crate) fn spawn_and_possess(sim: &mut Platformer2dSimHarness) -> Entity {
     let p = player_pos(sim.world_mut());
     // ⛔ SPAWN BY CHARACTER, NOT BY ARCHETYPE. A `Custom(..)` row that no longer
     // exists falls back to a generic `combatant`, so the fixture keeps passing

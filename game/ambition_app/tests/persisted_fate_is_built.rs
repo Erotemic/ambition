@@ -196,7 +196,7 @@ fn a_challenged_npc_is_still_hostile_after_a_room_replay() {
 }
 
 /// ⛔ THE CHALLENGER IS THE BODY THAT TALKS. The player possesses a body of
-/// another faction beside a talkable NPC, talks to the NPC through it, and the
+/// another faction, talks to an armed NPC through it, and the
 /// `<<challenge>>` command runs against that live conversation. The NPC holds
 /// its grudge against the possessed body, and the save records the
 /// provocation. Before, the command named the first player-marked body, the
@@ -209,28 +209,10 @@ fn a_challenge_made_through_a_possessed_body_names_that_body_and_is_remembered()
     use ambition_platformer2d::engine_core::BodyKinematics;
     use ambition_platformer2d::platformer::markers::PrimaryPlayerOnly;
 
-    const MOUNT: &str = "challenge_through_me";
     let mut sim = fixed_60hz_sim();
     sim.step_n(base(), 120);
-    // The talkable NPC that moves least: the walk to it is about the
-    // challenge, not about catching a patrol. (Query order is not an order:
-    // the first of them can be a patroller that walks off.)
-    let (npc, id, mode) = {
-        let talkable = talkable_actors(&mut sim);
-        assert!(!talkable.is_empty(), "the start room authors at least one talkable NPC to challenge");
-        let at = |sim: &ambition_app::Platformer2dSimHarness, body: Entity| {
-            sim.world().get::<ambition_platformer2d::engine_core::BodyKinematics>(body).map(|kin| kin.pos)
-        };
-        let before: Vec<_> = talkable.iter().map(|(body, ..)| at(&sim, *body)).collect();
-        sim.step_n(base(), 120);
-        talkable
-            .into_iter()
-            .zip(before)
-            .filter_map(|(npc, was)| Some((at(&sim, npc.0)?.distance(was?), npc)))
-            .min_by(|a, b| a.0.total_cmp(&b.0))
-            .map(|(_, npc)| npc)
-            .expect("a talkable NPC is still in the room")
-    };
+    let (npc, id, mode) = somebody_who_fights(&mut sim)
+        .expect("the challenge needs a speaker with an attack");
     assert_ne!(mode, AggressionMode::Hostile, "{id} is hostile before the challenge");
     let flag = ambition_platformer2d::persistence::save_data::npc_hostile_flag(&id);
     let pos = |sim: &ambition_app::Platformer2dSimHarness, body: Entity| {
@@ -241,45 +223,12 @@ fn a_challenge_made_through_a_possessed_body_names_that_body_and_is_remembered()
         query.single(sim.world()).expect("the shipped app plays exactly one primary body")
     };
 
-    // The body to talk through stands just beside the NPC, and the player
-    // just beyond it, so it is the nearest body to possess.
+    // Take control before the approach. A crowd beside the speaker can
+    // supply a closer body during the hold.
+    let mount = crate::possession_end_to_end::spawn_and_possess(&mut sim);
     let at = pos(&sim, npc);
-    sim.spawn_enemy_character_at(
-        MOUNT,
-        "Mount",
-        (at.x + 30.0, at.y),
-        (12.0, 16.0),
-        ambition_platformer2d::entity_catalog::placements::CharacterBrain::Passive,
-        "npc_puppy_slug",
-    );
-    sim.teleport_player((at.x + 70.0, at.y));
-    sim.step_n(base(), 4);
-    let mount = {
-        let world = sim.world_mut();
-        world
-            .query::<(Entity, &ambition_platformer2d::combat::components::FeatureId)>()
-            .iter(world)
-            .find(|(_, feature)| feature.0 == MOUNT)
-            .map(|(entity, _)| entity)
-            .expect("the body to possess reached the world")
-    };
-    let possessed = |sim: &ambition_app::Platformer2dSimHarness| {
-        sim.world()
-            .resource::<ambition_platformer2d::actors::control::possession::PossessionState>().get(ambition_platformer2d::characters::control::PlayerSlot::PRIMARY)
-            .possessed
-    };
-    for frame in 0..240 {
-        sim.step(ambition_app::AgentAction {
-            move_y: 1.0,
-            interact: frame == 0,
-            interact_held: true,
-            ..ambition_app::AgentAction::default()
-        });
-        if possessed(&sim).is_some() {
-            break;
-        }
-    }
-    assert_eq!(possessed(&sim), Some(mount), "setup: the player did not possess the body beside {id}");
+    crate::alices_reading_reaches_bob::put_body_at(sim.app_mut(), mount, at);
+    sim.rebase_rollback_history().expect("keep the approach");
     assert_ne!(
         sim.world().get::<ambition_platformer2d::actor::ActorFaction>(mount),
         Some(&ambition_platformer2d::actor::ActorFaction::Player),

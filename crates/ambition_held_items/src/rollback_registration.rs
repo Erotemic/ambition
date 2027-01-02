@@ -13,7 +13,14 @@ pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {
         "derived.item_body",
         "item capability properties installed before the item's physics step",
     );
-    registrar.rollback_component_clone::<crate::LooseProp>(OWNER, "item.loose_prop");
+    registrar.rollback_component_clone_probed::<crate::LooseProp>(OWNER, "item.loose_prop", |prop| {
+        let crate::LooseProp { hung, manual_release, launch, mass, response } = prop;
+        let crate::ItemBody { gravity_scale, bounce, slide, rest_speed } = response;
+        ambition_platformer2d_core::snapshot::PortableHasher::of(&(
+            hung, manual_release, launch.map(|v| v.to_array().map(f32::to_bits)),
+            mass.to_bits(), gravity_scale.to_bits(), bounce.to_bits(), slide.to_bits(), rest_speed.to_bits(),
+        ))
+    });
     registrar.require_rollback::<crate::SupportedCarry>(OWNER, "entity:supported_carry");
     registrar.rollback_component_clone_entity_ref::<crate::SupportedCarry>(
         OWNER, "item.supported_carry", |carry| carry.supporter,

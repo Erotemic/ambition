@@ -6,7 +6,7 @@ pub use driven::DrivenBodies;
 pub mod switches;
 
 /// The dialogue of a prop that has no actor.
-#[derive(Component, Clone, Debug)]
+#[derive(Component, Clone, Debug, Hash)]
 pub struct PropTalk {
     pub name: String,
     pub node: String,
@@ -487,7 +487,9 @@ pub fn register_rollback_state(registrar: &mut impl ambition_platformer2d_core::
         "queued switch activations with acting bodies and live rooms, in order",
         switches::SwitchActivationQueue::checksum,
     );
-    registrar.rollback_component_clone::<PropTalk>(OWNER, "feature.prop_talk");
+    registrar.rollback_component_clone_probed::<PropTalk>(
+        OWNER, "feature.prop_talk", ambition_platformer2d_core::snapshot::PortableHasher::of,
+    );
     registrar.rollback_component_clone::<switches::SwitchFeature>(OWNER, "feature.switch");
     registrar.clear_message_on_rollback::<switches::SwitchActivated>(
         OWNER,

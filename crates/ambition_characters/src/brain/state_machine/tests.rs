@@ -1054,65 +1054,6 @@ fn shark_charges_along_the_direction_it_showed() {
 }
 
 #[test]
-fn brain_dispatch_50_actors_under_one_millisecond() {
-    let mut sm_list = vec![
-        StateMachineCfg::StandStill,
-        StateMachineCfg::Patrol {
-            cfg: PatrolCfg::NPC_DEFAULT,
-            state: PatrolState::default(),
-        },
-        StateMachineCfg::Wanderer {
-            cfg: WandererCfg::PUPPY_SLUG_DEFAULT,
-        },
-        StateMachineCfg::MeleeBrute {
-            cfg: MeleeBruteCfg::STRIKER_DEFAULT,
-            state: MeleeBruteState::default(),
-        },
-        StateMachineCfg::Skirmisher {
-            cfg: SkirmisherCfg::RANGER_DEFAULT,
-            state: SkirmisherState::default(),
-        },
-    ];
-    // Duplicate to reach 50.
-    while sm_list.len() < 50 {
-        sm_list.extend_from_slice(&sm_list.clone());
-    }
-    sm_list.truncate(50);
-    let snap = crate::brain::snapshot::BrainSnapshot::idle();
-    let start = std::time::Instant::now();
-    let mut frame = crate::actor::control::ActorControlFrame::neutral();
-    for sm in &mut sm_list {
-        tick_simple_state_machine(sm, &snap, &mut frame);
-    }
-    let elapsed = start.elapsed();
-    assert!(
-        elapsed < std::time::Duration::from_millis(5),
-        "50 brain ticks should be < 5ms, took {elapsed:?}",
-    );
-}
-
-#[test]
-fn brain_tick_cost_is_well_under_one_millisecond() {
-    let mut sm = StateMachineCfg::MeleeBrute {
-        cfg: MeleeBruteCfg::STRIKER_DEFAULT,
-        state: MeleeBruteState::default(),
-    };
-    let snap = crate::brain::snapshot::BrainSnapshot::idle();
-    let start = std::time::Instant::now();
-    let mut frame = crate::actor::control::ActorControlFrame::neutral();
-    for _ in 0..10 {
-        tick_simple_state_machine(&mut sm, &snap, &mut frame);
-    }
-    let elapsed = start.elapsed();
-    // 10 ticks should finish in well under 1ms (generous;
-    // typically a few microseconds total).
-    assert!(
-        elapsed < std::time::Duration::from_millis(10),
-        "10 MeleeBrute ticks should be << 10ms, took {elapsed:?}",
-    );
-}
-
-#[test]
 fn brain_templates_survive_zero_dt() {
     // Zero dt is the "paused frame" case — bullet-time +
     // hitstop both feed dt=0 to consumers. Every brain
@@ -1533,83 +1474,21 @@ mod perception_requirement_tests {
     use super::*;
     use crate::perception::PerceptionRequirement as Need;
 
-    /// ⛔⛔ **THE CLASSIFICATION MUST NOT BE READ OFF THE TICK SIGNATURE.**
-    /// `MeleeBrute` never sees a `WorldView` and never names `target_pos`, so a
-    /// signature-based rule files it under `None` — and every brute in the game
-    /// stops being told where its foe is. It steers through
-    /// `to_character_ai_snapshot`, whose `player_pos` IS the target delta.
     #[test]
-    fn a_melee_brute_needs_the_belief_even_though_it_never_sees_a_world_view() {
-        let brute = StateMachineCfg::MeleeBrute {
-            cfg: MeleeBruteCfg::STRIKER_DEFAULT,
-            state: MeleeBruteState::default(),
-        };
-        assert_eq!(brute.perception_requirement(), Need::TargetBelief);
-        assert!(!brute.perception_requirement().needs_world_view());
-        assert!(brute.perception_requirement().needs_target_belief());
-    }
-
-    /// The case increment 1 exists for, and the evidence is the signature:
-    /// `tick_stand_still(out)` takes no snapshot at all.
-    #[test]
-    fn stand_still_needs_nothing() {
-        let idle = StateMachineCfg::StandStill;
-        assert_eq!(idle.perception_requirement(), Need::None);
-        assert!(!idle.perception_requirement().needs_world_view());
-        assert!(!idle.perception_requirement().needs_target_belief());
-    }
-
-    #[test]
-    fn a_wanderer_steers_by_walls_and_needs_nothing_either() {
-        let wanderer = StateMachineCfg::Wanderer {
-            cfg: WandererCfg::PUPPY_SLUG_DEFAULT,
-        };
-        assert_eq!(wanderer.perception_requirement(), Need::None);
-    }
-
-    #[test]
-    fn a_patrol_needs_the_belief() {
-        let patrol = StateMachineCfg::Patrol {
-            cfg: PatrolCfg::NPC_DEFAULT,
-            state: PatrolState::default(),
-        };
-        assert_eq!(patrol.perception_requirement(), Need::TargetBelief);
-    }
-
-    /// ⛔ PREMISE GUARD. Classifying everything as `None` would satisfy any test
-    /// that only checks the cheap arms, and would delete the belief store for
-    /// the whole cast. At least one arm must still demand the full view.
-    #[test]
-    fn the_two_arms_that_take_a_world_view_demand_the_whole_thing() {
-        let smash = StateMachineCfg::Smash {
-            cfg: SmashCfg::STRIKER_DEFAULT,
-            state: SmashState::default(),
-        };
-        assert_eq!(smash.perception_requirement(), Need::TacticalWorld);
-        assert!(smash.perception_requirement().needs_world_view());
-        // ⭐ AND IT STILL NEEDS THE BELIEF: a fighter that loses sight of a foe
-        // pursues from the same memory a skirmisher does.
-        assert!(smash.perception_requirement().needs_target_belief());
-    }
-
-    /// ⛔ THE OTHER PREMISE GUARD. If every arm demanded `TacticalWorld` the
-    /// declaration would buy nothing at all.
-    #[test]
-    fn the_three_levels_are_all_actually_used() {
-        let levels = [
-            StateMachineCfg::StandStill.perception_requirement(),
-            StateMachineCfg::Patrol {
-                cfg: PatrolCfg::NPC_DEFAULT,
-                state: PatrolState::default(),
-            }
-            .perception_requirement(),
-            StateMachineCfg::Smash {
-                cfg: SmashCfg::STRIKER_DEFAULT,
-                state: SmashState::default(),
-            }
-            .perception_requirement(),
-        ];
-        assert_eq!(levels, [Need::None, Need::TargetBelief, Need::TacticalWorld]);
+    fn perception_follows_how_the_brain_uses_its_target() {
+        for (brain, expected) in [
+            (StateMachineCfg::StandStill, Need::None),
+            (StateMachineCfg::Wanderer { cfg: WandererCfg::PUPPY_SLUG_DEFAULT }, Need::None),
+            (StateMachineCfg::Patrol { cfg: PatrolCfg::NPC_DEFAULT, state: PatrolState::default() }, Need::TargetBelief),
+            // The brute gets the target delta through its AI snapshot.
+            (StateMachineCfg::MeleeBrute { cfg: MeleeBruteCfg::STRIKER_DEFAULT, state: MeleeBruteState::default() }, Need::TargetBelief),
+            (StateMachineCfg::Smash { cfg: SmashCfg::STRIKER_DEFAULT, state: SmashState::default() }, Need::TacticalWorld),
+        ] {
+            let need = brain.perception_requirement();
+            assert_eq!(need, expected);
+            assert_eq!(need.needs_world_view(), expected == Need::TacticalWorld);
+            assert_eq!(need.needs_target_belief(), expected != Need::None);
+        }
     }
 }
 

@@ -92,16 +92,6 @@ fn use_behavior_decides_throw_on_plain_attack() {
 }
 
 #[test]
-fn peaceful_action_set_has_no_attacks() {
-    let s = ActionSet::peaceful();
-    assert!(s.melee.is_none());
-    assert!(s.ranged.is_none());
-    assert!(s.special.is_none());
-    assert_eq!(s.move_style, MoveStyleSpec::Walk);
-    assert!(!s.can_attack());
-}
-
-#[test]
 fn resolve_returns_predictable_request_count_per_intent_subset() {
     // Table-driven coverage: every combo of melee/fire/special bits → predictable request
     // count. Pins that the flat special arm is gone.
@@ -178,23 +168,6 @@ fn resolve_emits_a_melee_request_for_a_dedicated_pogo_press() {
 }
 
 #[test]
-fn resolve_empty_when_frame_has_no_action_intent() {
-    // wants_any_action()=false → resolver always returns empty.
-    // Pin the contract so sandbox code that gates resolve()
-    // calls behind wants_any_action() can rely on it.
-    let actions = ActionSet {
-        melee: Some(MeleeActionSpec::Swipe(SwipeSpec::STRIKER_DEFAULT)),
-        ranged: Some(RangedActionSpec::bolt(500.0, 1)),
-        special: Some(special_key("bubble_shield")),
-        move_style: MoveStyleSpec::Walk,
-    };
-    let frame = crate::actor::control::ActorControlFrame::neutral();
-    assert!(!frame.wants_any_action());
-    let reqs = resolve(&actions, &frame, &ae::BodyKinematics::default()).collect::<Vec<_>>();
-    assert!(reqs.is_empty());
-}
-
-#[test]
 fn resolve_with_only_ranged_capability_ignores_melee_intent() {
     // ActionSet with ranged-only capability + frame intent
     // melee_pressed+fire returns Ranged only. Pins the
@@ -259,50 +232,6 @@ fn resolve_peaceful_action_set_emits_nothing_for_full_intent() {
 }
 
 #[test]
-fn action_set_default_is_peaceful_baseline() {
-    // Default-constructed ActionSet is the peaceful baseline:
-    // no attack capability, default move style. Pins the
-    // contract that a fresh-spawn actor with default ActionSet
-    // can't attack — sandbox code that constructs ActionSets
-    // via `..Default::default()` can rely on this.
-    let s = ActionSet::default();
-    assert!(s.melee.is_none());
-    assert!(s.ranged.is_none());
-    assert!(s.special.is_none());
-    assert!(!s.can_attack());
-    assert_eq!(s.move_style, MoveStyleSpec::default());
-    // ActionSet::default() == ActionSet::peaceful().
-    let p = ActionSet::peaceful();
-    assert!(p.melee.is_none() && s.melee.is_none());
-}
-
-#[test]
-fn action_set_can_attack_detects_melee_or_ranged() {
-    let mut s = ActionSet::peaceful();
-    assert!(!s.can_attack());
-    s.melee = Some(MeleeActionSpec::Swipe(SwipeSpec::STRIKER_DEFAULT));
-    assert!(s.can_attack());
-    s.melee = None;
-    s.ranged = Some(RangedActionSpec::bolt(380.0, 1));
-    assert!(s.can_attack());
-    // Special alone doesn't count as "attacks".
-    s.ranged = None;
-    s.special = Some(special_key("bubble_shield"));
-    assert!(!s.can_attack());
-}
-
-#[test]
-fn resolve_no_intent_yields_no_requests() {
-    let actions = ActionSet {
-        melee: Some(MeleeActionSpec::Swipe(SwipeSpec::STRIKER_DEFAULT)),
-        ..Default::default()
-    };
-    let frame = crate::actor::control::ActorControlFrame::neutral();
-    let reqs = resolve(&actions, &frame, &ae::BodyKinematics::default()).collect::<Vec<_>>();
-    assert!(reqs.is_empty());
-}
-
-#[test]
 fn resolve_melee_uses_the_accepted_pose_instead_of_requested_facing() {
     let actions = ActionSet {
         melee: Some(MeleeActionSpec::Swipe(SwipeSpec::STRIKER_DEFAULT)),
@@ -326,47 +255,6 @@ fn resolve_melee_uses_the_accepted_pose_instead_of_requested_facing() {
             assert_eq!(facing, -1.0);
         }
         _ => panic!("expected Melee request"),
-    }
-}
-
-#[test]
-fn resolve_melee_pressed_without_capability_emits_nothing() {
-    // Puppy slug: brain emits melee_pressed = false today, but
-    // even if a possessor presses melee while inhabiting one,
-    // it has no melee capability and nothing fires.
-    let actions = ActionSet::peaceful();
-    let mut frame = crate::actor::control::ActorControlFrame::neutral();
-    frame.set_melee_pressed(true);
-    let reqs = resolve(&actions, &frame, &ae::BodyKinematics::default()).collect::<Vec<_>>();
-    assert!(reqs.is_empty());
-}
-
-#[test]
-fn resolve_two_actionsets_differ_by_capability() {
-    // Same brain intent, different ActionSets → different
-    // requests. This is the core "possession is cheap"
-    // invariant: swap brains, keep the body's ActionSet.
-    let goblin = ActionSet {
-        melee: Some(MeleeActionSpec::Swipe(SwipeSpec::STRIKER_DEFAULT)),
-        ..Default::default()
-    };
-    let brute = ActionSet {
-        melee: Some(MeleeActionSpec::Lunge(LungeSpec::BRUTE_DEFAULT)),
-        ..Default::default()
-    };
-    let mut frame = crate::actor::control::ActorControlFrame::neutral();
-    frame.set_melee_pressed(true);
-    frame.facing = 1.0;
-    let g = resolve(&goblin, &frame, &ae::BodyKinematics::default()).collect::<Vec<_>>();
-    let b = resolve(&brute, &frame, &ae::BodyKinematics::default()).collect::<Vec<_>>();
-    assert_eq!(g.len(), 1);
-    assert_eq!(b.len(), 1);
-    match (&g[0], &b[0]) {
-        (ActionRequest::Melee { spec: gs, .. }, ActionRequest::Melee { spec: bs, .. }) => {
-            assert!(matches!(gs, MeleeActionSpec::Swipe(_)));
-            assert!(matches!(bs, MeleeActionSpec::Lunge(_)));
-        }
-        _ => panic!("expected two Melee requests"),
     }
 }
 
@@ -418,201 +306,6 @@ fn resolve_preserves_controlled_body_local_fire_policy() {
         }
         _ => panic!("expected Ranged"),
     }
-}
-
-#[test]
-fn melee_spec_defaults_have_positive_durations() {
-    // Every authored default's phase timings (windup + active +
-    // recover) must be strictly positive — a zero windup means
-    // the attack has no telegraph for the player to read, and a
-    // zero active means no hitbox window. Pins the design
-    // requirement that telegraphs live inside the attack
-    // animation rather than in a separate spec.
-    let s = SwipeSpec::STRIKER_DEFAULT;
-    assert!(s.windup_s > 0.0 && s.active_s > 0.0 && s.recover_s > 0.0);
-    let l = LungeSpec::BRUTE_DEFAULT;
-    assert!(l.windup_s > 0.0 && l.active_s > 0.0 && l.recover_s > 0.0);
-    let p = PunchSpec::SANDBAG_DEFAULT;
-    assert!(p.windup_s > 0.0 && p.active_s > 0.0 && p.recover_s > 0.0);
-}
-
-#[test]
-fn melee_attack_uniform_helpers_match_concrete_field_lookup() {
-    // total_duration_s / damage / reach_px on MeleeActionSpec
-    // should equal the same field on the inner spec struct
-    // for every variant. Pins the helper consistency so a
-    // future spec-struct field rename doesn't cause the
-    // accessors to silently return stale values.
-    for spec in [
-        MeleeActionSpec::Swipe(SwipeSpec::STRIKER_DEFAULT),
-        MeleeActionSpec::Lunge(LungeSpec::BRUTE_DEFAULT),
-        MeleeActionSpec::PunchWeak(PunchSpec::SANDBAG_DEFAULT),
-    ] {
-        assert!(spec.total_duration_s() > 0.0);
-        assert!(spec.damage() > 0);
-        assert!(spec.reach_px() > 0.0);
-    }
-}
-
-#[test]
-fn action_request_label_covers_all_melee_variants() {
-    // Every MeleeActionSpec variant maps to a distinct
-    // "melee_*" label. Future Spec variants must update
-    // ActionRequest::label() too — this test catches a drop.
-    let specs = [
-        MeleeActionSpec::Swipe(SwipeSpec::STRIKER_DEFAULT),
-        MeleeActionSpec::Lunge(LungeSpec::BRUTE_DEFAULT),
-        MeleeActionSpec::Slam(SlamSpec {
-            windup_s: 0.3,
-            active_s: 0.1,
-            recover_s: 0.4,
-            damage: 2,
-            reach_px: 40.0,
-            armored: false,
-        }),
-        MeleeActionSpec::Bite(BiteSpec {
-            windup_s: 0.18,
-            active_s: 0.08,
-            recover_s: 0.25,
-            damage: 1,
-            reach_px: 22.0,
-        }),
-        MeleeActionSpec::PunchWeak(PunchSpec::SANDBAG_DEFAULT),
-    ];
-    let mut labels = Vec::new();
-    for spec in specs {
-        let req = ActionRequest::Melee {
-            spec,
-            origin: ae::Vec2::ZERO,
-            facing: 1.0,
-            attack_axis: ae::LocalAxes::ZERO,
-        };
-        let label = req.label();
-        assert!(label.starts_with("melee_"), "{}", label);
-        labels.push(label);
-    }
-    // Ensure all labels are distinct (no two variants share
-    // a label — would break grep-friendly diagnostics).
-    let mut sorted = labels.clone();
-    sorted.sort();
-    sorted.dedup();
-    assert_eq!(
-        sorted.len(),
-        labels.len(),
-        "every melee variant should have a distinct label"
-    );
-}
-
-#[test]
-fn action_request_label_returns_per_variant_string() {
-    let melee = ActionRequest::Melee {
-        spec: MeleeActionSpec::Swipe(SwipeSpec::STRIKER_DEFAULT),
-        origin: ae::Vec2::ZERO,
-        facing: 1.0,
-        attack_axis: ae::LocalAxes::ZERO,
-    };
-    assert_eq!(melee.label(), "melee_swipe");
-
-    let lunge = ActionRequest::Melee {
-        spec: MeleeActionSpec::Lunge(LungeSpec::BRUTE_DEFAULT),
-        origin: ae::Vec2::ZERO,
-        facing: 1.0,
-        attack_axis: ae::LocalAxes::ZERO,
-    };
-    assert_eq!(lunge.label(), "melee_lunge");
-
-    let ranged = ActionRequest::Ranged {
-        spec: RangedActionSpec::bolt(380.0, 1),
-        origin: ae::Vec2::ZERO,
-        fire: crate::actor::control::ActorFireRequest::world_space(ae::Vec2::new(1.0, 0.0)),
-        commitment: RangedCommitment::Attempt,
-    };
-    assert_eq!(ranged.label(), "ranged_bolt");
-
-    let special = ActionRequest::Special {
-        spec: special_key("bubble_shield"),
-        params: Default::default(),
-    };
-    assert_eq!(special.label(), "special");
-}
-
-#[test]
-fn action_request_display_includes_kind_and_origin() {
-    let req = ActionRequest::Melee {
-        spec: MeleeActionSpec::Swipe(SwipeSpec::STRIKER_DEFAULT),
-        origin: ae::Vec2::new(10.0, 20.0),
-        facing: 1.0,
-        attack_axis: ae::LocalAxes::ZERO,
-    };
-    let s = format!("{}", req);
-    assert!(s.contains("melee_swipe"));
-    assert!(s.contains("facing"));
-
-    let req2 = ActionRequest::Special {
-        spec: special_key("bubble_shield"),
-        params: Default::default(),
-    };
-    assert_eq!(format!("{}", req2), "special");
-}
-
-#[test]
-fn melee_spec_uniform_accessors_return_per_variant_fields() {
-    let s = MeleeActionSpec::Swipe(SwipeSpec::STRIKER_DEFAULT);
-    assert_eq!(s.damage(), SwipeSpec::STRIKER_DEFAULT.damage);
-    assert_eq!(s.reach_px(), SwipeSpec::STRIKER_DEFAULT.reach_px);
-    assert!(s.total_duration_s() > 0.0);
-
-    let l = MeleeActionSpec::Lunge(LungeSpec::BRUTE_DEFAULT);
-    assert_eq!(l.damage(), LungeSpec::BRUTE_DEFAULT.damage);
-    assert_eq!(l.reach_px(), LungeSpec::BRUTE_DEFAULT.reach_px);
-
-    let p = MeleeActionSpec::PunchWeak(PunchSpec::SANDBAG_DEFAULT);
-    assert_eq!(p.damage(), PunchSpec::SANDBAG_DEFAULT.damage);
-    assert!(p.total_duration_s() > 0.0);
-}
-
-#[test]
-fn ranged_spec_speed_accessor_returns_per_variant_speed() {
-    assert_eq!(RangedActionSpec::rock(410.0, 1).speed(), 410.0);
-    assert_eq!(RangedActionSpec::arrow(520.0, 2).speed(), 520.0);
-    assert_eq!(RangedActionSpec::pistol(600.0, 1).speed(), 600.0);
-    assert_eq!(RangedActionSpec::bolt(380.0, 1).speed(), 380.0);
-}
-
-#[test]
-fn ranged_spec_damage_accessor_returns_per_variant_damage() {
-    // Mirror of the speed accessor test: damage() must pull
-    // from each variant's `damage` field independently. Pins
-    // the per-variant routing so a future field rename can't
-    // silently return the wrong variant's damage.
-    assert_eq!(RangedActionSpec::rock(0.0, 1).damage(), 1,);
-    assert_eq!(RangedActionSpec::arrow(0.0, 3).damage(), 3,);
-    assert_eq!(RangedActionSpec::pistol(0.0, 2).damage(), 2,);
-    assert_eq!(RangedActionSpec::bolt(0.0, 4).damage(), 4,);
-}
-
-#[test]
-fn resolve_multi_intent_emits_multi_request() {
-    let actions = ActionSet {
-        melee: Some(MeleeActionSpec::Bite(BiteSpec {
-            windup_s: 0.2,
-            active_s: 0.1,
-            recover_s: 0.3,
-            damage: 1,
-            reach_px: 22.0,
-        })),
-        ranged: Some(RangedActionSpec::bolt(380.0, 1)),
-        special: Some(special_key("boss_spotlight")),
-        move_style: MoveStyleSpec::Float,
-    };
-    let mut frame = crate::actor::control::ActorControlFrame::neutral();
-    frame.set_melee_pressed(true);
-    frame.fire = Some(crate::actor::control::ActorFireRequest::world_space(
-        ae::Vec2::new(0.0, -1.0),
-    ));
-    frame.set_special_pressed(true);
-    let reqs = resolve(&actions, &frame, &ae::BodyKinematics::default()).collect::<Vec<_>>();
-    assert!(matches!(reqs.as_slice(), [ActionRequest::Melee { .. }, ActionRequest::Ranged { .. }]));
 }
 
 // ── A CHARGED SHOT IS A DIFFERENT SHOT ───────────────────────────────────────

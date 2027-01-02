@@ -95,41 +95,6 @@ impl Port for TransitPort {
     }
 }
 
-/// The request port marker for the shared movement cooldown.
-///
-/// Port card:
-///
-/// * **Operation** — arm the body's movement-ability cooldown for `seconds`
-///   (`ambition_abilities::ability_cooldown`, which blink and grapple share).
-/// * **Owner** — `ambition_abilities::extension`.
-/// * **Time** — `wielded_use`, settled before any request of the phase is
-///   lowered; a cooldown armed this tick also ticks this tick.
-/// * **Result** — a COST: the invocation's costs are paid together or not at
-///   all. A cooldown that runs, also one an earlier invocation armed this
-///   tick, refuses the whole invocation: none of its requests is lowered, and
-///   the refusal is logged. [`crate::Wielder::cooldown_ready`] is a snapshot,
-///   not a reservation: two entries bound to one item both read it ready.
-pub struct MovementCooldownPort;
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct MovementCooldown {
-    pub seconds: f32,
-}
-
-impl Port for MovementCooldownPort {
-    const KEY: PortKey = PortKey::new("ambition.abilities.movement_cooldown", 1);
-    const ROLE: PortRole = PortRole::Request;
-    type Value = MovementCooldown;
-
-    fn encode(v: &MovementCooldown, out: &mut Vec<u8>) {
-        wire::put_f32(out, v.seconds);
-    }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<MovementCooldown, WireError> {
-        Ok(MovementCooldown { seconds: r.f32()? })
-    }
-}
-
 /// The request port marker for an authored effect.
 ///
 /// Port card:
@@ -430,8 +395,6 @@ mod tests {
         assert_eq!(round_trip::<TransitPort>(&transit), transit);
         let recall = Transit { to: Destination::To([3.0, 4.0]), facing: None };
         assert_eq!(round_trip::<TransitPort>(&recall), recall);
-        let cooldown = MovementCooldown { seconds: 0.45 };
-        assert_eq!(round_trip::<MovementCooldownPort>(&cooldown), cooldown);
         let effect = Effect { at: Where::World([1.0, 2.0]), fx: "classic_burst".into(), scale: 0.35, angle: 0.5 };
         assert_eq!(round_trip::<EffectPort>(&effect), effect);
         let pull = SetVelocity { velocity: [-620.0, 0.5] };

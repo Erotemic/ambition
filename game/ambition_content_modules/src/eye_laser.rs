@@ -12,7 +12,7 @@
 
 use ambition_boss_special_port::{DrawnRow, DrawnRowPort};
 use ambition_combat_port::{
-    ArtPart, BodySound, BodySoundPort, HeldRay, HeldRayPort, PartSpot, Where, SpendMana, SpendManaPort,
+    ArtPart, BodySound, BodySoundPort, HeldRay, HeldRayPort, PartSpot, Where, Spend, SpendPort,
     TechniqueUse, TechniqueUsePort,
 };
 use ambition_extension_sdk::{native_module, 
@@ -71,7 +71,7 @@ pub fn module() -> ModuleDescriptor {
         schemas: vec![Burn::schema()],
         entries: vec![EntryDescriptor {
             writes: vec![Burn::KEY],
-            requests: vec![SpendManaPort::KEY, HeldRayPort::KEY, DrawnRowPort::KEY, BodySoundPort::KEY],
+            requests: vec![SpendPort::KEY, HeldRayPort::KEY, DrawnRowPort::KEY, BodySoundPort::KEY],
             limits: Limits { max_requests: 4 },
             // An idle tick must run: the tick after the laser stops is the one
             // that gives the body its own row back.
@@ -172,7 +172,7 @@ fn burn(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let tick = burn_tick_of(&mut s, &used, dt);
     s.store(inv)?;
     if let Some(amount) = tick.cost {
-        inv.submit::<SpendManaPort>(SpendMana { amount })?;
+        inv.submit::<SpendPort>(Spend::mana(amount))?;
     }
     if let Some(ray) = tick.ray {
         inv.submit::<HeldRayPort>(ray)?;

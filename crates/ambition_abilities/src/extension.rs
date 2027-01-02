@@ -19,9 +19,9 @@ use ambition_characters::control::ActorControl;
 use ambition_combat::held_items::HeldItem;
 use ambition_combat_port::{
     EndModuleEntityPort, HitMarkPort,
-    LaunchToucherPort, MarkPort, MarkView, ModuleEntityTickPort, MovementCooldownPort, PullBodiesPort, SetMarkPort,
+    LaunchToucherPort, MarkPort, MarkView, ModuleEntityTickPort, PullBodiesPort, SetMarkPort,
     SetVelocityPort, HangOnRopePort, LetGoOfRopePort,
-    SpawnModuleEntityPort, SpendManaPort, TechniqueUse, TechniqueUsePort, WieldedAlternatePort, WieldedUsePort,
+    SpawnModuleEntityPort, SpendPort, TechniqueUse, TechniqueUsePort, WieldedAlternatePort, WieldedUsePort,
     Wielder,
 };
 /// The composition orders this port's lowering as a carry of the travelled
@@ -68,8 +68,7 @@ pub fn install(app: &mut App) {
     app.install_extension_observation::<MarkPort>(WIELDED_USE, "ambition_abilities", mark_of);
     rays::install(app);
     // The costs, settled before any request is lowered.
-    app.install_extension_cost::<MovementCooldownPort>(WIELDED_USE, "ambition_abilities");
-    app.install_extension_cost::<SpendManaPort>(WIELDED_USE, "ambition_abilities");
+    app.install_extension_cost::<SpendPort>(WIELDED_USE, "ambition_abilities");
     app.settle_extension_costs(WIELDED_USE, settle_costs::<InWieldedUse>);
     // First of the phase's request ports: the host lowers them in install
     // order, so a `Where::Body` of a later port is the arrival.
@@ -104,7 +103,7 @@ pub fn install_for_technique_execution(app: &mut App) {
         "ambition_abilities",
         queue_technique_uses.run_if(ambition_extension_host::trigger_is_bound::<TechniqueUsePort>),
     );
-    app.install_extension_cost::<SpendManaPort>(TECHNIQUE_EXECUTION, "ambition_abilities");
+    app.install_extension_cost::<SpendPort>(TECHNIQUE_EXECUTION, "ambition_abilities");
     app.settle_extension_costs(TECHNIQUE_EXECUTION, settle_costs::<InTechniqueExecution>);
     // A special's line (a Smash tether that swings): the same held rope a
     // wielded grapple hangs on. Registered BEFORE the velocity, because the
@@ -770,18 +769,15 @@ pub(crate) fn transit(
 struct Costs {
     scope: Entity,
     entry: std::sync::Arc<str>,
-    mana: f32,
+    prices: Vec<ambition_resource_spec::ResourceCost>,
     cooldown: Option<f32>,
-    /// A term no price may hold: a negative or NaN mana amount (the bank's
-    /// own rule, `ActorResources::can_pay`) or a negative or non-finite
-    /// cooldown. Checked on each term before the sum, so a bad term cannot
-    /// cancel a valid price or reach the stored cooldown.
+    /// Reject a bad term before combining costs.
     invalid: Option<&'static str>,
 }
 
 /// Pay each invocation's costs, in the order the host ran the invocations,
 /// all of them or none: an invocation with an invalid term, whose cooldown
-/// runs, or whose body cannot pay its mana, is refused whole
+/// runs, or whose body cannot pay its price, is refused whole
 /// ([`ExtensionOutbox::refuse_invocation`]) before anything is paid or armed.
 /// A zero price spends nothing; a zero cooldown arms nothing (the action still
 /// waits for a cooldown already running). A negative spend is not a refund.
@@ -803,20 +799,16 @@ pub fn settle_costs<P: LowersIn>(
         scope: Entity,
         entry: &std::sync::Arc<str>,
     ) -> &'a mut Costs {
-        costs.entry(invocation).or_insert_with(|| Costs { scope, entry: entry.clone(), mana: 0.0, cooldown: None, invalid: None })
+        costs.entry(invocation).or_insert_with(|| Costs { scope, entry: entry.clone(), prices: Vec::new(), cooldown: None, invalid: None })
     }
-    for submitted in outbox.drain::<SpendManaPort>(&P::PHASE) {
+    for submitted in outbox.drain::<SpendPort>(&P::PHASE) {
         let cost = of(&mut costs, submitted.invocation, submitted.scope, &submitted.entry);
-        let amount = submitted.value.amount;
-        // Also refuses NaN, which no comparison would.
-        if !(amount >= 0.0) {
-            cost.invalid.get_or_insert("a mana term is negative or not a number");
+        let price = submitted.value;
+        if price.amount != 0.0 {
+            use ambition_resource_spec::{ResourceCost, ResourceId};
+            cost.prices.push(ResourceCost::new(ResourceId::new(price.resource), price.amount));
         }
-        cost.mana += amount;
-    }
-    for submitted in outbox.drain::<MovementCooldownPort>(&P::PHASE) {
-        let cost = of(&mut costs, submitted.invocation, submitted.scope, &submitted.entry);
-        let seconds = submitted.value.seconds;
+        let Some(seconds) = price.cooldown else { continue };
         if !(seconds >= 0.0 && seconds.is_finite()) {
             cost.invalid.get_or_insert("a cooldown is negative or not finite");
             continue;
@@ -834,7 +826,7 @@ pub fn settle_costs<P: LowersIn>(
             );
             outbox.refuse_invocation(invocation);
         };
-        if let Some(why) = cost.invalid.or((!cost.mana.is_finite()).then_some("its mana price is not finite")) {
+        if let Some(why) = cost.invalid {
             refuse(&mut outbox, why);
             continue;
         }
@@ -848,8 +840,8 @@ pub fn settle_costs<P: LowersIn>(
             refuse(&mut outbox, "its movement cooldown runs");
             continue;
         }
-        if cost.mana > 0.0 && !crate::mana::spend(bank.map(|b| b.into_inner()), cost.mana) {
-            refuse(&mut outbox, "it has not the mana");
+        if !cost.prices.is_empty() && !bank.is_some_and(|mut bank| bank.pay(&cost.prices)) {
+            refuse(&mut outbox, "it cannot pay the resource costs");
             continue;
         }
         if let Some(seconds) = cost.cooldown.filter(|seconds| *seconds > 0.0) {

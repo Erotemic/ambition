@@ -1,7 +1,7 @@
 //! What the wielded abilities share: the descriptor of a stateless entry on
 //! the `wielded_use` trigger, and the payment rule.
 
-use ambition_combat_port::{BodySound, BodySoundPort, SpendMana, SpendManaPort, WieldedUsePort, Wielder};
+use ambition_combat_port::{BodySound, BodySoundPort, Spend, SpendPort, WieldedUsePort, Wielder};
 use ambition_extension_sdk::{native_module, 
     phases::WIELDED_USE, EntryDescriptor, EntryFn, Fault, IdlePolicy, Invocation,
     Limits, ModuleDescriptor, Port, PortKey, TriggerBinding,
@@ -28,7 +28,7 @@ pub fn module(key: &'static str, item: &'static str, requests: Vec<PortKey>, max
 
 /// The ports every wielded ability asks for, plus its own.
 pub fn requests(own: PortKey) -> Vec<PortKey> {
-    vec![SpendManaPort::KEY, own, BodySoundPort::KEY]
+    vec![SpendPort::KEY, own, BodySoundPort::KEY]
 }
 
 /// Pay `cost` mana when the body can. `false`: the body cannot, and nothing
@@ -37,7 +37,7 @@ pub fn pay(inv: &mut Invocation<'_>, wielder: &Wielder, cost: f32) -> Result<boo
     if !wielder.can_pay_mana(cost) {
         return Ok(false);
     }
-    inv.submit::<SpendManaPort>(SpendMana { amount: cost })?;
+    inv.submit::<SpendPort>(Spend::mana(cost))?;
     Ok(true)
 }
 

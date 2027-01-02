@@ -483,8 +483,8 @@ fn ignition_feedback_is_current_on_the_technique_press_and_release_cuts() {
     use ambition_platformer2d::vfx::ignition_leases::IgnitionLeases;
 
     let spec = source().replace(
-        r#"requests: ["spend_mana", "spawn_module_entity", "hud_value"], limit: 3"#,
-        r#"requests: ["spend_mana", "spawn_module_entity", "hud_value", "ignition"], limit: 4"#,
+        r#"requests: ["spend", "spawn_module_entity", "hud_value"], limit: 3"#,
+        r#"requests: ["spend", "spawn_module_entity", "hud_value", "ignition"], limit: 4"#,
     ).replace("    let c = this.state.charge;", r#"    let c = this.state.charge;
     let intensity = if this.trigger.released { 0.0 } else { 1.25 };
     this.requests.push(request("ignition", #{key: "charge", intensity: intensity}));"#);

@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use ambition_app::app::project::Project;
 use ambition_app::{AgentAction, Platformer2dSimHarness, Platformer2dSimHarnessOptions, TimestepMode};
-use ambition_combat_port::{EndModuleEntityPort, SpawnModuleEntityPort, SpendManaPort, SteerPort};
+use ambition_combat_port::{EndModuleEntityPort, SpawnModuleEntityPort, SpendPort, SteerPort};
 use ambition_extension_host::ExtensionOutbox;
 use ambition_platformer2d::abilities::module_entity::ModuleEntity;
 use ambition_platformer2d::extension::{AdmittedExtensions, BodyRecords, ExtensionFaults, ExtensionSet, ModuleImplementation};
@@ -49,7 +49,7 @@ fn submitted<P: ScriptPort>(world: &World, phase: &Phase) -> Vec<Value> {
 fn observe(world: &mut World, phase: Phase, settled: bool) {
     let tick = world.resource::<SimTick>().get();
     let row = if phase == phases::TECHNIQUE_EXECUTION {
-        json!({"spawn": submitted::<SpawnModuleEntityPort>(world, &phase), "cost": submitted::<SpendManaPort>(world, &phase)})
+        json!({"spawn": submitted::<SpawnModuleEntityPort>(world, &phase), "cost": submitted::<SpendPort>(world, &phase)})
     } else if phase == phases::ACTOR_THINK {
         json!({"steer": submitted::<SteerPort>(world, &phase)})
     } else {

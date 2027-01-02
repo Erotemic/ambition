@@ -9,7 +9,7 @@
 
 use ambition_combat_port::{Strike, StrikePort, Where, Knockback, Shape, Launch};
 use ambition_combat_port::{
-    BodySound, BodySoundPort, Destination, SpendManaPort, Transit,
+    BodySound, BodySoundPort, Destination, SpendPort, Transit,
     TransitPort, WieldedUsePort, Wielder,
 };
 use ambition_extension_sdk::{Fault, Invocation, ModuleDescriptor, Port};
@@ -33,7 +33,7 @@ pub fn module() -> ModuleDescriptor {
     wielded::module(
         "dive",
         ITEM,
-        vec![SpendManaPort::KEY, TransitPort::KEY, StrikePort::KEY, BodySoundPort::KEY],
+        vec![SpendPort::KEY, TransitPort::KEY, StrikePort::KEY, BodySoundPort::KEY],
         4,
         dive,
     )

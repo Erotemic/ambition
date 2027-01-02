@@ -54,7 +54,7 @@ pub struct Wielder {
     pub names_spawns: bool,
     /// The shared movement-ability cooldown does not run (after it ticks
     /// this tick). A module that asked is never refused by
-    /// `ambition.abilities.movement_cooldown`.
+    /// `ambition.resources.spend`.
     pub cooldown_ready: bool,
     /// The body moves by the swept kernel (`MotionModel::AxisSwept`).
     pub swept: bool,
@@ -283,50 +283,45 @@ impl Port for SetMarkPort {
     }
 }
 
-/// The request port marker for paying mana.
-///
-/// Port card:
-///
-/// * **Operation** — take `amount` from the body's mana pool.
-/// * **Owner** — `ambition_abilities::extension` (the bank's `pay`).
-/// * **Scope** — the body the invocation ran for.
-/// * **Time** — `wielded_use` and `technique_execution`, settled before any
-///   request of the phase is lowered.
-/// * **Result** — a COST: the invocation's costs are paid together or not at
-///   all. A body that cannot pay pays nothing, and the whole invocation is
-///   refused: none of its requests is lowered, and the refusal is logged.
-///   [`Wielder::mana`] is a snapshot, not a reservation: two entries bound to
-///   one item both read the same mana, and the bank pays them in invocation
-///   order.
-pub struct SpendManaPort;
+/// Pay the costs of one invocation together, before the host lowers any request.
+/// Each term names a resource. A cooldown also reserves the body's movement ability.
+pub struct SpendPort;
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct SpendMana {
+pub struct Spend {
+    pub resource: String,
     pub amount: f32,
+    pub cooldown: Option<f32>,
 }
 
-impl Port for SpendManaPort {
-    const KEY: PortKey = PortKey::new("ambition.resources.spend_mana", 1);
+impl Spend {
+    pub fn mana(amount: f32) -> Self {
+        Self { resource: "mana".into(), amount, cooldown: None }
+    }
+}
+
+impl Port for SpendPort {
+    const KEY: PortKey = PortKey::new("ambition.resources.spend", 1);
     const ROLE: PortRole = PortRole::Request;
-    type Value = SpendMana;
+    type Value = Spend;
 
-    fn encode(v: &SpendMana, out: &mut Vec<u8>) {
-        wire::put_f32(out, v.amount);
+    fn encode(v: &Spend, out: &mut Vec<u8>) {
+        ambition_extension_sdk::structure::put(v,out);
     }
 
-    fn decode(r: &mut WireReader<'_>) -> Result<SpendMana, WireError> {
-        Ok(SpendMana { amount: r.f32()? })
+    fn decode(r: &mut WireReader<'_>) -> Result<Spend, WireError> {
+        ambition_extension_sdk::structure::read(r)
     }
 }
-
 ambition_extension_sdk::port_record! {
-    SpendMana {
-        /// The mana this invocation pays before its requests are applied.
-        amount: f32,
+    Spend {
+        resource: String = "mana".to_string(),
+        amount: f32 = 0.0,
+        /// Omit this field to leave the cooldown alone. Zero tests it without starting it.
+        cooldown: Option<f32> = None,
     }
 }
-
-ambition_extension_sdk::script_port!(SpendManaPort);
+ambition_extension_sdk::script_port!(SpendPort);
 
 /// The request port marker for a sound a body makes.
 ///

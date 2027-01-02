@@ -43,7 +43,7 @@ fn declare() {
         entries: [#{ key: "zap", phase: "technique_execution",
             trigger: #{ port: "technique_use", selector: "lightning" },
             writes: ["lightning.cadence"],
-            requests: ["spend_mana", "held_ray", "drawn_row", "sound"], limit: 10 }],
+            requests: ["spend", "held_ray", "drawn_row", "sound"], limit: 10 }],
     }
 }
 
@@ -91,7 +91,7 @@ fn zap() {
         pulse = true;
         this.requests.push(request("sound", #{ cue: "boss.wolfenstein.zap", at: () }));
     }
-    this.requests.push(request("spend_mana", #{ amount: cost }));
+    this.requests.push(request("spend", #{ amount: cost }));
 
     // The cone's middle: the aim, on the side the body faces, lifted or
     // dropped no more than the outstretched arm can point.

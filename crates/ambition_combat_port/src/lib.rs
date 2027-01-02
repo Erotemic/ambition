@@ -82,7 +82,7 @@ pub use launch::Launch;
 pub use ray::{ArtPart, HeldRay, HeldRayPort, PartSpot};
 pub use motion::{
     Destination, Effect, EffectPort, HangOnRope, HangOnRopePort, HitMark, HitMarkPort, LetGoOfRope, LetGoOfRopePort,
-    MovementCooldown, MovementCooldownPort, ObserverSlow,
+    ObserverSlow,
     ObserverSlowPort, SetVelocity,
     SetVelocityPort, Transit, TransitPort,
 };
@@ -101,8 +101,8 @@ pub use whereabouts::{Standing, Whereabouts, WhereaboutsPort};
 pub use think::{ActorFire, ActorFirePort, ActorSightedThinkPort, ActorThink, ActorThinkPort};
 pub use wielded::{
     BodySound, BodySoundPort, MarkPort, MarkView, ReelInItem, ReelInItemPort, SetMark,
-    SetMarkPort, SpendMana,
-    SpendManaPort, WieldedAlternatePort, WieldedUsePort, Wielder,
+    SetMarkPort, Spend,
+    SpendPort, WieldedAlternatePort, WieldedUsePort, Wielder,
 };
 
 use ambition_extension_sdk::wire::{WireError, WireReader};

@@ -2,7 +2,7 @@
 
 use ambition_combat_port::{
     EndModuleEntity, EndModuleEntityPort, ModuleEntitySpawn, ModuleEntityTickPort,
-    SpawnModuleEntityPort, SpecialParam, SpendMana, SpendManaPort, TechniqueUsePort,
+    SpawnModuleEntityPort, SpecialParam, Spend, SpendPort, TechniqueUsePort,
 };
 use ambition_extension_sdk::{
     phases, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy,
@@ -47,7 +47,7 @@ pub fn module() -> ModuleDescriptor {
                 params: Vec::new(),
                 key: "charge".into(), phase: phases::TECHNIQUE_EXECUTION,
                 trigger: TriggerBinding { port: TechniqueUsePort::KEY, selector: PROVIDER.into() },
-                reads: vec![], writes: vec![Charge::KEY], requests: vec![SpendManaPort::KEY, SpawnModuleEntityPort::KEY], after: vec![],
+                reads: vec![], writes: vec![Charge::KEY], requests: vec![SpendPort::KEY, SpawnModuleEntityPort::KEY], after: vec![],
                 limits: Limits { max_requests: 2 }, on_idle: IdlePolicy::ResetState,
                 run: EntryCode::Native(charge),
             },
@@ -76,7 +76,7 @@ fn charge(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     if trigger.released {
         let pulses = ((c.seconds / CHARGE_PER_PULSE_S) as u32).min(5);
         if pulses > 0 && trigger.user.names_spawns {
-            inv.submit::<SpendManaPort>(SpendMana { amount: pulses as f32 * 12.0 })?;
+            inv.submit::<SpendPort>(Spend::mana(pulses as f32 * 12.0))?;
             inv.submit::<SpawnModuleEntityPort>(ModuleEntitySpawn {
                 kind: KIND.into(), at: trigger.user.position, lifetime_s: 3.0,
                 half_extents: [0.0, 0.0],

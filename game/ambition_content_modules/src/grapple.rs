@@ -25,7 +25,7 @@
 use ambition_combat_port::{Strike, StrikePort, Where, Knockback, Shape, Launch};
 use ambition_combat_port::{
     RaysPort, RaySpec, RayTarget, Toward, BodySound, BodySoundPort, Burst, BurstPort, HangOnRope, HangOnRopePort, HitMark, HitMarkPort,
-    LetGoOfRope, LetGoOfRopePort, MovementCooldown, MovementCooldownPort, ReelInItem, ReelInItemPort,
+    LetGoOfRope, LetGoOfRopePort, Spend, SpendPort, ReelInItem, ReelInItemPort,
     SetVelocity, SetVelocityPort, WieldedUsePort, Wielder,
 };
 use ambition_extension_sdk::{Fault, Invocation, ModuleDescriptor, Port};
@@ -76,7 +76,7 @@ pub fn module() -> ModuleDescriptor {
         "grapple",
         ITEM,
         vec![
-            MovementCooldownPort::KEY,
+            SpendPort::KEY,
             SetVelocityPort::KEY,
             HangOnRopePort::KEY,
             LetGoOfRopePort::KEY,
@@ -128,7 +128,7 @@ fn grapple(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     if !w.cooldown_ready {
         return Ok(());
     }
-    inv.submit::<MovementCooldownPort>(MovementCooldown { seconds: COOLDOWN_S })?;
+    inv.submit::<SpendPort>(Spend { cooldown: Some(COOLDOWN_S), ..Spend::mana(0.0) })?;
     inv.submit::<BodySoundPort>(sound)?;
     match hit.what {
         RayTarget::Body => {

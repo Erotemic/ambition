@@ -388,7 +388,9 @@ mod transits {
         ))
     }
 
-    fn world(wasm: bool, item: &TransitItem) -> (App, Vec<Entity>) {
+    enum Source { Linked, Wasm, Hook }
+
+    fn world(source: Source, item: &TransitItem) -> (App, Vec<Entity>) {
         let mut app = App::new();
         app.insert_resource(ambition_platformer2d::sprite_sheet::test_support::shared_sprites());
         app.init_schedule(Sim);
@@ -410,7 +412,11 @@ mod transits {
         // The content modules bind a group, whose tags are the assembled catalog's.
         app.insert_resource(ambition_characters::actor::character_catalog::CharacterCatalog::empty());
         app.add_systems(Sim, tick_cooldowns.after(ExtensionSet::Lower(WIELDED_USE)));
-        if wasm {
+        if matches!(source, Source::Hook) {
+            ambition_platformer2d_runtime::extension_composition::add_shipped_script(
+                &mut app, "hook.rhai", include_str!("wielded_ability_parity_tests/hook.rhai"), &[],
+            );
+        } else if matches!(source, Source::Wasm) {
             let (backend, modules) = wasm_modules();
             app.add_loaded_extension_modules("ambition_content_modules.wasm", backend, modules, false);
         } else {
@@ -424,7 +430,10 @@ mod transits {
         spawn_live_room(
             app.world_mut(),
             walled,
-            room(vec![ae::Block::solid("wall", ae::Vec2::new(380.0, 0.0), ae::Vec2::new(20.0, 600.0))]),
+            room(vec![
+                ae::Block::solid("wall", ae::Vec2::new(380.0, 0.0), ae::Vec2::new(20.0, 600.0)),
+                ae::Block::solid("beam", ae::Vec2::new(50.0, 100.0), ae::Vec2::new(200.0, 20.0)),
+            ]),
         );
         let rooms = [LiveRoomInstance::ACTIVATION, walled];
         let held = ambition_characters::held_items::test_held_item(item.item);
@@ -484,8 +493,50 @@ mod transits {
         (app, bodies)
     }
 
+    #[test]
+    fn the_script_hook_hangs_pulls_strikes_reels_or_misses() {
+        use ambition_platformer2d::held_items::{GroundItem, ItemCustody};
+        use ambition_characters::actor::{BodyHealth, Health};
+        let (mut app, bodies) = world(Source::Hook, &GRAPPLE);
+        let world = app.world_mut();
+        let body = bodies[0];
+        let room = *world.get::<InRoomInstance>(body).unwrap();
+        let initial = *world.get::<BodyKinematics>(body).unwrap();
+        let model = world.get::<ae::movement::MotionModel>(body).unwrap().clone();
+        let shoot = |world: &mut World, x, y| {
+            world.entity_mut(body).remove::<ambition_platformer2d::abilities::ability_cooldown::AbilityCooldown>()
+                .insert((initial, model.clone()));
+            let mut control = world.get_mut::<ActorControl>(body).unwrap();
+            control.0.set_melee_pressed(true);
+            control.0.aim = ae::LocalAxes::new(x,y);
+            world.run_schedule(Sim);
+        };
+        shoot(world, 0.0, -1.0);
+        assert!(matches!(world.get::<ae::movement::MotionModel>(body),
+            Some(ae::movement::MotionModel::AxisSwept(axis)) if axis.state.wire.is_some()));
+        shoot(world, 1.0, 0.0);
+        assert!(world.get::<BodyKinematics>(body).unwrap().vel.x > initial.vel.x);
+
+        let pos = initial.pos + ae::Vec2::new(80.0,0.0);
+        let spec = ambition_characters::held_items::test_held_item("gun_sword");
+        let item = world.spawn((GroundItem::at_rest(spec, pos, ae::Vec2::splat(10.0)), ItemCustody::InWorld, room)).id();
+        let kin = *world.get::<BodyKinematics>(item).unwrap();
+        let foe = world.spawn((kin, BodyHealth::new(Health::new(10)), room)).id();
+        shoot(world, 1.0, 0.0);
+        assert_eq!(world.query::<&ambition_combat::strike::Hitbox>().iter(world).count(), 1);
+        assert_eq!(world.get::<BodyKinematics>(item).unwrap().vel, kin.vel);
+        world.despawn(foe);
+        shoot(world, 1.0, 0.0);
+        assert!(world.get::<BodyKinematics>(item).unwrap().vel.x < 0.0);
+
+        world.entity_mut(body).insert(InRoomInstance(LiveRoomInstance::ACTIVATION));
+        shoot(world, 1.0, 0.0);
+        assert_eq!(world.get::<BodyKinematics>(body).unwrap().vel, initial.vel);
+        assert!(world.get::<ambition_platformer2d::abilities::ability_cooldown::AbilityCooldown>(body).is_none());
+    }
+
     fn run(wasm: bool, item: &TransitItem) -> Trace {
-        let (mut app, bodies) = world(wasm, item);
+        let (mut app, bodies) = world(if wasm { Source::Wasm } else { Source::Linked }, item);
         let index = |e: Entity| bodies.iter().position(|b| *b == e).map_or(usize::MAX, |i| i);
         let mut trace = Vec::new();
         for tick in 0..TICKS {

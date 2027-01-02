@@ -16,14 +16,14 @@ fn declare() {
         #{tag: 3, name: "code", kind: "text 64"},
     ]}], entries: [
         #{key: "build", phase: "technique_execution", trigger: #{port: "status_tick", selector: "cost_probe.build"},
-          writes: ["memory"], requests: ["spend_mana", "create_actors"], limit: 2},
+          writes: ["memory"], requests: ["spend", "create_actors"], limit: 2},
         #{key: "result", phase: "actor_think", trigger: #{port: "action_result", selector: "result"}, writes: ["memory"]},
     ]}
 }
 fn build() {
     if this.state.memory.sent { return; }
     this.state.memory.sent = true;
-    this.requests.push(request("spend_mana", #{amount: 1000000.0}));
+    this.requests.push(request("spend", #{amount: 1000000.0}));
     this.requests.push(request("create_actors", #{
         reply: #{request: 1, selector: "cost_probe::factory/result"},
         actors: [#{key: "unpaid", character: "practice_sandbag", at: this.trigger.position}]

@@ -141,11 +141,11 @@ A custom movement kernel reads `body.speed_scale()`, which has the same product 
 
 ## 6. What a call costs (R13)
 
-The only numbers are of the development profile: 0.24 to 0.50 ms for each call. Before section 3 is used widely, measure in the release profile, on a machine that can
-build: 20 `actor_think` entries in one room, 600 ticks, time for each call and in all. State it here.
-
-If a call costs more than 0.05 ms, do these in order and measure after each: compile once and keep the scope with its constants; build `this` with only the fields that
-the entry declares; share `trigger` and `observe` values instead of cloning them; skip the encoding of a record that did not change. **S** to measure.
+The [release measurement](../../../dev/ambition_dev_measurements/summaries/room-script-calls-20270102.md)
+at `f56c6a7bd1` gave a median of 0.0111 ms per call, 0.2222 ms per tick
+and 133.298 ms for 20 entries over 600 ticks. This is below the 0.05 ms
+threshold for work on the adapter. Measure again if a larger trigger or
+record makes the call expensive.
 
 ## Order
 

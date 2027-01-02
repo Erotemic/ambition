@@ -896,39 +896,44 @@ mod windows_hold_a_tick {
     }
 }
 
-#[test]
-fn every_fighter_answers_the_repertoire_on_stage() {
-    let pack = crate::pack::shipped();
-    for (id, _) in ambition_characters::moveset_content_schema::lowered_movesets(pack).unwrap() {
-        if ambition_characters::smash_fighter::content_schema::facet(pack, id).is_none() {
-            continue;
-        }
-        let table = on_a_platform_fighter_stage(id);
-        for verb in ambition_entity_catalog::smash_repertoire::REPERTOIRE_VERBS {
-            // A fighter can omit the neutral special or use one down special in both postures.
-            if matches!(*verb, "special" | "special_air_down") && !table.verbs.contains_key(*verb) {
+#[cfg(test)]
+mod stage_fighters {
+    use super::{on_a_platform_fighter_stage, shipped};
+
+    #[test]
+    fn every_fighter_answers_the_repertoire_on_stage() {
+        let pack = crate::pack::shipped();
+        for (id, _) in ambition_characters::moveset_content_schema::lowered_movesets(pack).unwrap() {
+            if ambition_characters::smash_fighter::content_schema::facet(pack, id).is_none() {
                 continue;
             }
-            assert!(table.move_for_verb(verb).is_some(), "{id} has no move for {verb}");
+            let table = on_a_platform_fighter_stage(id);
+            for verb in ambition_entity_catalog::smash_repertoire::REPERTOIRE_VERBS {
+                // A fighter can omit the neutral special or use one down special in both postures.
+                if matches!(*verb, "special" | "special_air_down") && !table.verbs.contains_key(*verb) {
+                    continue;
+                }
+                assert!(table.move_for_verb(verb).is_some(), "{id} has no move for {verb}");
+            }
         }
     }
-}
 
-#[test]
-fn both_oiler_tables_use_the_clocks_of_their_fighter_facets() {
-    let close = |a: f32, b: f32| (a - b).abs() < 1e-3;
-    for character in ["npc_oiler", "npc_oiler_buff"] {
-        let facet = ambition_characters::smash_fighter::content_schema::facet(crate::pack::shipped(), character).unwrap();
-        let table = shipped(character);
-        for (id, timing) in &facet.move_timing {
-            let m = table.move_by_id(id).unwrap_or_else(|| panic!("{character} has no {id}"));
-            let frames = m.frame_data();
-            let first = frames.active_spans.iter().map(|s| s.0).fold(f32::INFINITY, f32::min);
-            let last = frames.active_spans.iter().map(|s| s.1).fold(0.0, f32::max);
-            assert!(close(first, timing.hit_s) && close(last, timing.last_s) &&
-                close(frames.total_s, timing.total_s), "{character} {id} has different clocks");
-            if let Some(lag) = timing.landing_lag_s {
-                assert!(close(m.landing_lag_s.unwrap_or(-1.0), lag), "{character} {id} has different landing lag");
+    #[test]
+    fn both_oiler_tables_use_the_clocks_of_their_fighter_facets() {
+        let close = |a: f32, b: f32| (a - b).abs() < 1e-3;
+        for character in ["npc_oiler", "npc_oiler_buff"] {
+            let facet = ambition_characters::smash_fighter::content_schema::facet(crate::pack::shipped(), character).unwrap();
+            let table = shipped(character);
+            for (id, timing) in &facet.move_timing {
+                let m = table.move_by_id(id).unwrap_or_else(|| panic!("{character} has no {id}"));
+                let frames = m.frame_data();
+                let first = frames.active_spans.iter().map(|s| s.0).fold(f32::INFINITY, f32::min);
+                let last = frames.active_spans.iter().map(|s| s.1).fold(0.0, f32::max);
+                assert!(close(first, timing.hit_s) && close(last, timing.last_s) &&
+                    close(frames.total_s, timing.total_s), "{character} {id} has different clocks");
+                if let Some(lag) = timing.landing_lag_s {
+                    assert!(close(m.landing_lag_s.unwrap_or(-1.0), lag), "{character} {id} has different landing lag");
+                }
             }
         }
     }

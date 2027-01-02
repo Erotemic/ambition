@@ -49,8 +49,8 @@ pub struct FxSheet {
 /// Who fades an effect out. See [`FxSheet::fade`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 pub enum FxFade {
-    /// The game fades it, from its first instant to its last: it is at half
-    /// strength at the middle of its clip.
+    /// The game fades it. It is at full strength for the first part of its
+    /// life, and it goes out evenly over the last 40% of it.
     OverItsLife,
     /// Its frames do: the art draws its own start and its own end (it ends
     /// on a clear frame), and the game draws each frame at full strength. A

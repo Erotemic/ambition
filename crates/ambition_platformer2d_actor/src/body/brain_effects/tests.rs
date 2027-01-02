@@ -237,12 +237,6 @@ fn _silence_action_set_import(_: ActionSet) {}
 // (player + peaceful-NPC-with-kit + hostile actor all enter the SAME lifecycle from
 // `ActorActionMessage::Melee`).
 
-/// Silence the test-only helper.
-#[test]
-fn default_combat_tuning_helper_exists() {
-    let _ = default_combat_tuning();
-}
-
 /// ⭐⭐ AN ACCEPTED MOVE'S SHOT IS OWED; A CONTROLLER'S POLL IS NOT.
 ///
 /// Two roads reach this one consumer. A brain emits `fire` on every in-band

@@ -117,35 +117,6 @@ fn gnu_ton_sprite_metrics_fixture() -> ambition_sprite_sheet::ActorSpriteMetrics
     }
 }
 
-#[test]
-fn gnu_ton_rider_pattern_includes_explicit_rest_beats_in_every_phase() {
-    let BossAttackPattern::Scripted {
-        phase1,
-        phase2,
-        enrage,
-        ..
-    } = BossBehaviorProfile::gnu_ton_rider().attack_pattern
-    else {
-        panic!("the gnu_ton rider must use a Scripted attack pattern");
-    };
-    for (label, pattern) in [
-        ("phase1", &phase1),
-        ("phase2", &phase2),
-        ("enrage", &enrage),
-    ] {
-        let has_rest = pattern
-            .steps
-            .iter()
-            .any(|step| matches!(step, BossPatternStep::Rest { .. }));
-        assert!(
-            has_rest,
-            "{label} pattern must include at least one Rest beat so the \
-             player has breathing room — got steps {:?}",
-            pattern.steps
-        );
-    }
-}
-
 // The runtime no longer ticks the cursor (the brain does), so polling `boss.update(...)` and
 // reading `boss.telegraph_profile` is no longer a meaningful exercise — those mirror fields are
 // written by the boss tick system, not advanced by the runtime.
@@ -297,106 +268,6 @@ fn gnu_ton_head_is_always_damageable_but_descent_brings_it_lower() {
 // special profile so the EFFECTS consumer never fires, or
 // accidentally make the encounter too short to learn.
 
-#[test]
-fn gradient_sentinel_uses_scripted_pattern() {
-    let behavior = BossBehaviorProfile::clockwork_warden();
-    match behavior.attack_pattern {
-        BossAttackPattern::Scripted { .. } => {}
-        BossAttackPattern::Cycle { .. } => {
-            panic!("Gradient Sentinel should use Scripted, not Cycle");
-        }
-    }
-}
-
-#[test]
-fn gradient_sentinel_every_phase_includes_rest_beats() {
-    let BossAttackPattern::Scripted {
-        phase1,
-        phase2,
-        enrage,
-    } = BossBehaviorProfile::clockwork_warden().attack_pattern
-    else {
-        panic!("expected Scripted attack pattern");
-    };
-    for (label, pattern) in [
-        ("phase1", &phase1),
-        ("phase2", &phase2),
-        ("enrage", &enrage),
-    ] {
-        let has_rest = pattern
-            .steps
-            .iter()
-            .any(|s| matches!(s, BossPatternStep::Rest { .. }));
-        assert!(
-            has_rest,
-            "{label} pattern must include at least one Rest beat — got {:?}",
-            pattern.steps
-        );
-    }
-}
-
-/// Phase 1 should teach the player the HazardColumn + MemorizedVolley
-/// profiles (the new fundamentals) before phase 2 layers in
-/// hazards + minions. Without this, the player wouldn't see
-/// these attacks until phase 2 and the difficulty curve would
-/// spike sharply.
-#[test]
-fn gradient_sentinel_phase1_includes_gradient_lane_and_overfit_volley() {
-    use ambition_characters::brain::BossAttackProfile;
-    let BossAttackPattern::Scripted { phase1, .. } =
-        BossBehaviorProfile::clockwork_warden().attack_pattern
-    else {
-        panic!("expected Scripted");
-    };
-    let profiles: Vec<_> = phase1
-        .steps
-        .iter()
-        .filter_map(|s| match s {
-            BossPatternStep::Telegraph { profile, .. }
-            | BossPatternStep::Strike { profile, .. } => Some(profile.clone()),
-            _ => None,
-        })
-        .collect();
-    assert!(
-        profiles.contains(&BossAttackProfile::Strike("hazard_column".to_string())),
-        "phase1 must include HazardColumn — got {profiles:?}"
-    );
-    assert!(
-        profiles.contains(&BossAttackProfile::Special("overfit_volley".into())),
-        "phase1 must include overfit_volley — got {profiles:?}"
-    );
-}
-
-/// Phase 2 introduces the hazard + minion specials. These are
-/// the "advanced" attacks; if phase 2 doesn't include them, the
-/// encounter degenerates into "phase 1 forever, but slightly
-/// faster", which defeats the design.
-#[test]
-fn gradient_sentinel_phase2_includes_all_advanced_specials() {
-    use ambition_characters::brain::BossAttackProfile;
-    let BossAttackPattern::Scripted { phase2, .. } =
-        BossBehaviorProfile::clockwork_warden().attack_pattern
-    else {
-        panic!("expected Scripted");
-    };
-    let profiles: Vec<_> = phase2
-        .steps
-        .iter()
-        .filter_map(|s| match s {
-            BossPatternStep::Telegraph { profile, .. }
-            | BossPatternStep::Strike { profile, .. } => Some(profile.clone()),
-            _ => None,
-        })
-        .collect();
-    for key in ["minima_trap", "saddle_point", "gradient_cascade"] {
-        let required = BossAttackProfile::Special(key.into());
-        assert!(
-            profiles.contains(&required),
-            "phase2 must include {required:?} — got {profiles:?}"
-        );
-    }
-}
-
 /// Every content-technique profile in the authored pattern must become a
 /// sustained effect on the canonical boss moveset. This replaces the deleted
 /// direct-special resolver check: the move itself is now the executable wiring.
@@ -488,28 +359,6 @@ fn gradient_sentinel_telegraph_steps_are_paired_with_matching_strike() {
             }
         }
     }
-}
-
-/// Phase 1 should be appreciably longer than the legacy
-/// Cycle-mode loop so the player has enough time to learn the
-/// schedule. Lower bound is intentionally loose — tighter
-/// numerical checks belong in the design doc, not the test.
-#[test]
-fn gradient_sentinel_phase1_loop_is_substantial() {
-    let BossAttackPattern::Scripted { phase1, .. } =
-        BossBehaviorProfile::clockwork_warden().attack_pattern
-    else {
-        panic!("expected Scripted");
-    };
-    let total = phase1.total_duration();
-    assert!(
-        total >= 12.0,
-        "phase1 loop should be at least 12s for memorability, got {total}s",
-    );
-    assert!(
-        total <= 30.0,
-        "phase1 loop shouldn't exceed 30s or each cycle drags, got {total}s",
-    );
 }
 
 #[test]

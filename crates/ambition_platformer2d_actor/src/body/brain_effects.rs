@@ -22,8 +22,6 @@ use ambition_characters::brain::{
     action_set::{ActionRequest, ProjectileFlight, RangedCommitment},
     ActorActionMessage,
 };
-#[cfg(test)]
-use ambition_combat::feel::FeelTuning;
 use ambition_projectiles::{ProjectileSpawn};
 use ambition_combat::projectile_spawn::{ProjectileSpawnRequest, ProjectileStart};
 use ambition_sfx::{SfxMessage, SfxWriter};
@@ -510,14 +508,6 @@ pub fn spawn_projectiles_from_brain_actions(
 // move at spawn (`build_actor_moveset`); the brain's `melee_pressed` edge starts it via
 // `combat::moveset::trigger_moveset_moves` and `advance_move_playback` spawns the active-window
 // strike.
-
-/// Helper: combat-tuning lookup. Lives on the test side to make
-/// the helper available to the unit tests below without leaking
-/// `FeelTuning` through the public API.
-#[cfg(test)]
-fn default_combat_tuning() -> ambition_combat::events::FeatureCombatTuning {
-    FeelTuning::default().feature_combat_tuning()
-}
 
 #[cfg(test)]
 mod tests;

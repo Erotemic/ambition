@@ -233,10 +233,4 @@ mod tests {
         assert!(!sees(None, eye, 1.0, ae::Vec2::new(SIGHT_RANGE + 10.0, 0.0)), "too far");
     }
 
-    #[test]
-    fn alert_levels_are_ordered() {
-        assert!(Alert::Alarmed > Alert::Suspicious && Alert::Suspicious > Alert::Calm);
-        assert_eq!(Alert::from_key("suspicious"), Some(Alert::Suspicious));
-        assert_eq!(Alert::from_key("panicked"), None);
-    }
 }

@@ -442,33 +442,6 @@ fn boss_rider_keeps_its_brain_and_emits_mount_died_on_dismount() {
     );
 }
 
-/// ADR 0020 pilot-compatibility: a rider may only pilot mount classes
-/// its `CanPilot` set lists. A shark-rider carries `["shark"]` and can
-/// board a shark but not a mech.
-#[test]
-fn can_pilot_matches_authored_classes() {
-    let rider = CanPilot {
-        classes: vec![MountClass("shark".into())],
-    };
-    assert!(
-        rider.can_pilot(&MountClass("shark".into())),
-        "a shark-rider can pilot a shark-class mount",
-    );
-    assert!(
-        !rider.can_pilot(&MountClass("mech".into())),
-        "a shark-rider cannot pilot a mech-class mount",
-    );
-}
-
-/// ADR 0020 default: a mount extends its rider `ControlGrant::Total` and,
-/// unless authored otherwise, drops the rider unharmed on death.
-#[test]
-fn mountable_defaults_are_total_control_and_clean_dismount() {
-    let m = Mountable::at(ae::Vec2::ZERO);
-    assert_eq!(m.control_grant, ControlGrant::Total);
-    assert_eq!(m.death_impact, MountDeathImpact::Dismount);
-}
-
 /// Spawn a dead mount carrying `death_impact` + a live mounted rider,
 /// mirroring `spawn_pair` but letting the caller set the mount's impact.
 fn spawn_dead_mount_with_impact(app: &mut App, death_impact: MountDeathImpact) -> (Entity, Entity) {

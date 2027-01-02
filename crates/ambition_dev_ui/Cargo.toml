@@ -7,6 +7,7 @@ description = "Developer overlays, inspectors and room tools for a PlatformerApp
 
 [features]
 default = []
+hosted_world = ["dep:ambition_hosted_world"]
 render = ["bevy/bevy_dev_tools", "ambition_platformer2d/ambition_render"]
 visible = ["render", "ambition_platformer2d/visible"]
 input = ["ambition_platformer2d/input", "dep:leafwing-input-manager"]
@@ -21,6 +22,7 @@ breakables = ["ambition_platformer2d/ambition_breakables"]
 test-support = []
 
 [dependencies]
+ambition_hosted_world = { path = "../ambition_hosted_world", optional = true }
 ambition_platformer2d = { path = "../ambition_platformer2d", default-features = false, features = ["ambition_menu"] }
 bevy = { version = "0.19.1", default-features = false, features = ["ui_api"] }
 bevy-inspector-egui = { version = "0.37", optional = true }

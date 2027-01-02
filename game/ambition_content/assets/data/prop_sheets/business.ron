@@ -170,4 +170,10 @@
     "business_loop_desk_3": (over: Actors),
     "business_loop_desk_4": (over: Actors),
     "business_loop_tray": (),
+    // The mountain of the summit (`targets/props/business_mountain_props.py`).
+    "business_mountain_pine": (),
+    "business_mountain_flag": (),
+    "business_mountain_board": (sign_ink: Some(DarkPaint)),
+    "business_mountain_pavilion": (),
+    "business_mountain_register": (),
 }

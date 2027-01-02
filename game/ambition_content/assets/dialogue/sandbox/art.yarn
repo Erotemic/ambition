@@ -853,7 +853,7 @@ Geppetto: Welcome to the Museum of Superseded Things! You're just in time. Which
     <<command "actor.lead" "@talker" "museum_early_works" "tour_stop" "goes_on_its_way" "museum_at_early">>
 -> Keep walking with me. <<if condition("world.flag_set", "museum_following")>>
     Geppetto: Right behind you.
--> I'll lead. Will you come along? <<if not condition("world.flag_set", "museum_following")>>
+-> I'll lead. Will you come along? <<if verdict("world.flag_set", "museum_following") == "not_satisfied">>
     <<jump art_museum_follow>>
 -> How long has this been hanging here?
     Geppetto: Since the last rehanging. That's how we measure time here.
@@ -942,7 +942,7 @@ Geppetto: I asked him which page to put under glass. He gave me eight.
     <<jump art_museum_home>>
 -> Keep walking with me. <<if condition("world.flag_set", "museum_following")>>
     Geppetto: Right behind you.
--> Let me lead instead. <<if not condition("world.flag_set", "museum_following")>>
+-> Let me lead instead. <<if verdict("world.flag_set", "museum_following") == "not_satisfied">>
     <<command "world.set_flag" "museum_at_stores" false>>
     <<jump art_museum_follow>>
 -> What about the pirates?
@@ -966,7 +966,7 @@ Geppetto: Eight drawings on the wall, eight steps in the projector. The red dot 
     <<jump art_museum_home>>
 -> Keep walking with me. <<if condition("world.flag_set", "museum_following")>>
     Geppetto: Right behind you.
--> Let me lead instead. <<if not condition("world.flag_set", "museum_following")>>
+-> Let me lead instead. <<if verdict("world.flag_set", "museum_following") == "not_satisfied">>
     <<command "world.set_flag" "museum_at_strip" false>>
     <<jump art_museum_follow>>
 -> Which one is the first drawing?
@@ -995,7 +995,7 @@ Geppetto: That's AI Slop Zeta across the stage. I found them in two boxes marked
     <<jump art_museum_home>>
 -> Keep walking with me. <<if condition("world.flag_set", "museum_following")>>
     Geppetto: Right behind you.
--> Let me lead instead. <<if not condition("world.flag_set", "museum_following")>>
+-> Let me lead instead. <<if verdict("world.flag_set", "museum_following") == "not_satisfied">>
     <<command "world.set_flag" "museum_at_matinee" false>>
     <<jump art_museum_follow>>
 -> Can I get into the picture?
@@ -1013,7 +1013,7 @@ Geppetto: Zero on your left, Two on your right. Up those steps is the case I ord
     <<jump art_museum_home>>
 -> Keep walking with me. <<if condition("world.flag_set", "museum_following")>>
     Geppetto: Right behind you.
--> Let me lead instead. <<if not condition("world.flag_set", "museum_following")>>
+-> Let me lead instead. <<if verdict("world.flag_set", "museum_following") == "not_satisfied">>
     <<command "world.set_flag" "museum_at_orrery" false>>
     <<jump art_museum_follow>>
 -> Right here?
@@ -1044,7 +1044,7 @@ Geppetto: Start with the cart. Those wheels have been turning since the very beg
     <<jump art_museum_home>>
 -> Keep walking with me. <<if condition("world.flag_set", "museum_following")>>
     Geppetto: Right behind you.
--> Let me lead instead. <<if not condition("world.flag_set", "museum_following")>>
+-> Let me lead instead. <<if verdict("world.flag_set", "museum_following") == "not_satisfied">>
     <<command "world.set_flag" "museum_at_early" false>>
     <<jump art_museum_follow>>
 -> Tell me about them.
@@ -1080,7 +1080,7 @@ Geppetto: Were you listening to me, {player()}? Or were you looking at the woman
     <<jump art_museum_home>>
 -> Keep walking with me. <<if condition("world.flag_set", "museum_following")>>
     Geppetto: Right behind you.
--> Let me lead instead. <<if not condition("world.flag_set", "museum_following")>>
+-> Let me lead instead. <<if verdict("world.flag_set", "museum_following") == "not_satisfied">>
     <<command "world.set_flag" "museum_at_pairs" false>>
     <<jump art_museum_follow>>
 -> Did they really get that much taller?
@@ -1100,7 +1100,7 @@ Geppetto: This was the whole world once. A cart, a little robot, a man with a pi
     <<jump art_museum_home>>
 -> Keep walking with me. <<if condition("world.flag_set", "museum_following")>>
     Geppetto: Right behind you.
--> Let me lead instead. <<if not condition("world.flag_set", "museum_following")>>
+-> Let me lead instead. <<if verdict("world.flag_set", "museum_following") == "not_satisfied">>
     <<command "world.set_flag" "museum_at_morning" false>>
     <<jump art_museum_follow>>
 -> Why is the robot over there?

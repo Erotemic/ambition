@@ -817,6 +817,7 @@
         (path: "data/characters/npc_mallory_malice.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_alice_palettes.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_bob_palettes.ron", schema: "character_catalog", version: 2),
+        (path: "data/characters/npc_business_pete_rising.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_eve_palettes.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_fia_palettes.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_galwah_palettes.ron", schema: "character_catalog", version: 2),

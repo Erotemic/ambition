@@ -2,6 +2,8 @@
 
 use ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance;
 use ambition_sim_view::PresentedForView;
+use ambition_platformer2d_world::game_look::{BackdropBlur, Look};
+use ambition_sprite_sheet::game_assets::ParallaxLayerAsset;
 use bevy::{camera::visibility::RenderLayers, prelude::*};
 
 use super::{
@@ -164,7 +166,7 @@ pub(super) fn realize(
     sights: Res<ViewSights>,
     outputs: GameplayOutputs,
     orbits: Query<&CardViewOrbit>,
-    time: Option<Res<Time>>,
+    (time, softness): (Option<Res<Time>>, Look<BackdropBlur>),
     panels: Query<(
         Entity, &ParallaxPanel, &ParallaxLayerVisual, &Transform, &Visibility,
         Option<&PresentedForView>, Option<&InRoomInstance>, Option<&TiledParallax>, Option<&ParallaxWrap>,
@@ -290,8 +292,20 @@ pub(super) fn realize(
         if let Some((quad, texels, z, image_size, lens)) = made {
             // A texel region slides over the card, and its clear and solid
             // parts with it.
-            let whole = texels.is_some();
-            let solid = panel.color.alpha() >= 1.0
+            let radius = panel.slot.and_then(|slot| {
+                let blur = softness.stated_in(stamp.map(|room| room.0))?;
+                let layer = match slot {
+                    ParallaxLayerAsset::Sky => blur.sky,
+                    ParallaxLayerAsset::FarBackplate => blur.far_backplate,
+                    ParallaxLayerAsset::NearBackground => blur.near_background,
+                    ParallaxLayerAsset::ForegroundAtmosphere => blur.foreground_atmosphere,
+                    ParallaxLayerAsset::Foreground | ParallaxLayerAsset::Flat => return None,
+                };
+                Some(layer.unwrap_or(blur.radius))
+            }).unwrap_or_default().max(0.0);
+            // A soft edge can cross the bounds of a painted part.
+            let whole = texels.is_some() || radius > 0.0;
+            let solid = radius == 0.0 && panel.color.alpha() >= 1.0
                 && if whole { areas.is_solid(&panel.image) } else { areas.has_solid(&panel.image) }
                 && z < CORE_BEHIND
                 && solid_hides_only_what_is_behind(depth_of(layer, layout), layer.z, panels.iter()
@@ -311,7 +325,7 @@ pub(super) fn realize(
                     rect: Rect::from_corners(Vec2::ZERO, Vec2::ONE), page: Vec2::ONE,
                     size: Vec2::ONE, anchor: Vec2::ZERO, flip: [panel.flip_x, false],
                 }, &mut meshes));
-                let skin = cache.parallax_skin(source, &shown, image_size, part == Part::Solid, &mut materials);
+                let skin = cache.parallax_skin(source, &shown, image_size, radius, part == Part::Solid, &mut materials);
                 if part == Part::Solid {
                     let behind = z - SOLID_SET_BACK;
                     (mesh, skin, lens.slide(quad, z, behind), behind)

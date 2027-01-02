@@ -1163,6 +1163,7 @@ impl CardMeshes {
 fn sprite_material(texture: Option<Handle<Image>>, color: Color) -> FlatCardMaterial {
     FlatCardMaterial {
         base_color: color,
+        blur_radius: 0.0,
         base_color_texture: texture,
         uv_transform: bevy::math::Affine2::IDENTITY,
         alpha_mode: AlphaMode::Blend,

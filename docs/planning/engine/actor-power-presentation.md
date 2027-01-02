@@ -43,12 +43,11 @@ new customer is a row of data.
 - `cmd_transform` starts a form, and `TransformBeatPolicy` holds her and makes her
   untouchable for the reveal row. A second timer must not change the form.
 
+- A palette sheet inherits the field of its base form. A field for the palette
+  itself takes precedence. The catalog supplies this link when content loads.
+
 ## Open
 
-- **A form in another colour has no field.** `power_field.rs` looks up `power_fields` by
-  the target of the sheet. A palette sheet has its own target, such as
-  `mallory_malice_v2_crimson`, and a palette stays through a transformation. Look the row
-  up by the base sheet, and take the colours from the look.
 - One release ring in the world for each reveal, and the field of a guard and of a held
   charge.
 - `ActorGlow` on the two forms, and the local ripple of `spirit_field::SpiritAura`. Use

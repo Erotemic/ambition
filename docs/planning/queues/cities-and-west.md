@@ -28,4 +28,4 @@ None. Each row that was here is done.
 
 ## Requests
 
-None.
+- Agent 4 asks to add sound sources for machines and a forge in `frontier.ldtk` and `automaton.ldtk`. Tell agent 4 if you need either file.

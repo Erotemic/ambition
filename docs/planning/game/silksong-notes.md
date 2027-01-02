@@ -1,6 +1,6 @@
 # Scenery depth, wall edges and wall sounds: build rules
 
-**State:** open; none of it is built. [Queue 4](../queues/engine-pictures-and-speed.md) selects it.
+**State:** the first wall ends and layer blur are in the game. [Queue 4](../queues/engine-pictures-and-speed.md) selects it.
 What Jon saw in Silksong, and the bands of depth, are in
 [art and ambiance](art-and-ambiance.md#what-good-depth-looks-like). This page says how to
 build it here.
@@ -16,8 +16,9 @@ build it here.
   ornament at equal steps. A piece stays in its place in the room when the camera moves.
 - Keep `TerrainKeepOut`, explicit `EntityArt`, and the rebuild when terrain breaks.
 
-**First result:** one natural cliff and one built room, with a corner and the end of a
-platform. Doors and wall contact stay clear at the normal camera.
+The terrain skin draws the end of an exposed ledge. The sprite renderer
+makes three root ends and three stone brackets. Check the trees in
+`intro_woods` at (1090, 320) and the steps in `intro_barrow` at (620, 320).
 
 ## Blur of far layers
 
@@ -29,8 +30,12 @@ platform. Doors and wall contact stay clear at the normal camera.
   halos, and atlas neighbours must not bleed. Look at cards that repeat and at portals.
 - The code is in `crates/ambition_render/src/rendering/card_view/`.
 
-**First result:** one room with two or more far layers, compared sharp, soft and very soft
-at the normal zoom. The radius is open until then.
+The `backdrop_blur` of a room gives a radius in output pixels. The layer
+names are `sky`, `far_backplate`, `near_background` and `foreground_atmosphere`.
+A sharp card still takes one sample. A soft card combines nine samples by
+opacity. In the Medium perspective view of `intro_woods`, the 1.2 pixel
+radius kept more leaf detail than 3.5. The sky uses 1.6, the near trees
+use 0.65 and the foreground stays sharp.
 
 ## Bands of depth
 

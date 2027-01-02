@@ -1,0 +1,20 @@
+(
+    characters: {
+        // The clerk at the desk. She counts the records, and nobody has asked her to read one.
+        "npc_goodhart_paige_turner": (
+            display_name: "Paige Turner",
+            manifest: "sprites/full/goodhart_paige_turner_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(168.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "authority", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Ninety-nine point eight.", "That one's been counted."],
+            ),
+        ),
+    },
+)

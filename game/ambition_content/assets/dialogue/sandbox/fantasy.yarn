@@ -313,22 +313,35 @@ Dragon: I live here. The village is over my head and the rock is under my feet. 
 
 title: fantasy_slatewater_miner
 ---
-<<present_speaker "kobold_miner">>
-Miner: We cut slate above the waterline. The old haul road goes through the adit and under the spillway.
-Miner: Something has been hunting from the adit roof. Take the lantern if you go down.
+Chert: We cut slate above the waterline. The old haul road goes through the adit and under the spillway.
+-> Is the adit safe?
+    Chert: Something's been hunting from the roof of it. Take a lantern, and look up before you look down.
+-> What's the slate for?
+    Chert: Roofs. Nearly all the roofs you've ever seen. I go to Brackenford once a year and I look at them.
+-> Do you sleep out here?
+    Chert: In the bunkhouse, by the stove. Gneiss gets the warm side. She built the stove.
+-> ‹go›
 ===
 
 title: fantasy_slatewater_merchant
 ---
-<<present_speaker "kobold_merchant">>
-Merchant: Brackenford sends flour and brings back slate. The wyvern has the road to itself most afternoons.
+Mica: Brackenford sends flour and brings back slate. The wyvern has the road to itself most afternoons, so I sell in the mornings.
+-> What have you got?
+    Mica: What came up on the cart. I don't choose it, I only love it.
+    <<command "panel.open" "@initiator" "slatewater_stall">>
+-> Who buys here?
+    Mica: Chert buys rope. Gneiss buys it back off him and makes something. I've sold the same rope four times.
+-> ‹go›
 ===
 
 title: fantasy_slatewater_inventor
 ---
-<<present_speaker "kobold_inventor">>
-Toolmaker: I moved the reservoir walk above the water after the spring flood. Both stairs still lead out.
-Toolmaker: If you find the sluice keeper's chest, leave the lid open. The wood needs to dry.
+Gneiss: I moved the reservoir walk above the water after the spring flood. Both stairs still lead out.
+-> What are you working on?
+    Gneiss: A barrow with a wheel at each end. You don't have to turn it round. You do have to agree with it.
+-> Is there anything down there?
+    Gneiss: The sluice keeper's chest. If you find it, leave the lid open. The wood needs to dry.
+-> ‹go›
 ===
 
 title: fantasy_reed_ferry_keeper

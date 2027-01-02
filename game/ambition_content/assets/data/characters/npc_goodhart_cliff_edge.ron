@@ -1,0 +1,20 @@
+(
+    characters: {
+        // He keeps the beach. It has no tide, and he writes that down twice a day.
+        "npc_goodhart_cliff_edge": (
+            display_name: "Cliff Edge",
+            manifest: "sprites/full/goodhart_cliff_edge_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(180.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "authority", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["No change.", "In you go. It isn't cold, it's honest."],
+            ),
+        ),
+    },
+)

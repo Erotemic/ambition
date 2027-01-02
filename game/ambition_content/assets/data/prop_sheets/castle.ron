@@ -45,6 +45,8 @@
     "castle_hall_bay_plain_b": (backdrop: true),
     "castle_hall_bay_window": (backdrop: true),
     "castle_hall_bay_pier": (backdrop: true),
+    "castle_ledge_corbel": (),
+    "castle_ledge_bracket": (),
     "castle_lab_bay": (backdrop: true),
     "castle_lab_bay_window": (backdrop: true),
     // The old drain under Castle Godwin: its cracked wall and the cracked

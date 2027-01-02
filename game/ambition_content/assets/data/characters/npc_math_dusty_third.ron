@@ -1,0 +1,20 @@
+(
+    characters: {
+        // The east end of Cantor Gorge. He sweeps up what is left.
+        "npc_math_dusty_third": (
+            display_name: "Dusty Third",
+            manifest: "sprites/full/math_dusty_third_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(158.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "math", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Still some left.", "Took the middle out again this morning."],
+            ),
+        ),
+    },
+)

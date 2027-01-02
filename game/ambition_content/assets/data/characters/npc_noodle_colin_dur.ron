@@ -1,0 +1,20 @@
+(
+    characters: {
+        // Brothlehem's square. A pilgrim with a colander on his head.
+        "npc_noodle_colin_dur": (
+            display_name: "Colin Dur",
+            manifest: "sprites/full/noodle_colin_dur_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(178.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "noodle", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Strain and be strained.", "Is it straight? It's meant to be straight."],
+            ),
+        ),
+    },
+)

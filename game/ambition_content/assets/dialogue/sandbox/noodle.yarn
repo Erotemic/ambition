@@ -308,3 +308,51 @@ title: noodle_dill_away
 ---
 BACK SOON. HELP YOURSELF. LEAVE A COIN.
 ===
+
+title: noodle_penny_ricotta
+---
+Penny Ricotta: We're full. Sit down, you look thin. Are you meant to be thin?
+-> How long do people stay?
+    Penny Ricotta: One night. I came for one night. I was going to be a dentist.
+-> What's the food like?
+    Penny Ricotta: Noodles. On feast days, other noodles.
+-> Do you go up to the temple?
+    Penny Ricotta: Every week. I bring Her a lid of whatever's on. It comes back clean. I don't ask, I just fill it again.
+-> ‹go›
+===
+
+title: noodle_mac_aroni
+---
+Mac Aroni: Spaghetti! Hung this morning. It'll be perfect at four and it'll be a broom by six.
+-> Can I climb the racks?
+    Mac Aroni: It isn't allowed. The third one holds best.
+-> Do people buy it?
+    Mac Aroni: They take it. Then they come back with whatever they've got. Yesterday it was a song, and I'm still hearing it.
+-> Who's the best cook here?
+    Mac Aroni: My mother. Then Lin. Don't tell Lin she's ahead of me. She knows.
+-> ‹go›
+===
+
+title: noodle_lin_guini
+---
+Lin Guini: Hold still a moment. You're a draught.
+-> What are you doing?
+    Lin Guini: Listening to it dry. Spaghetti hums. Linguine just tells you what's wrong with your week.
+-> Is it different from spaghetti?
+    Lin Guini: ... I'm going to go over there, and you're going to think about that.
+-> What's the red arch?
+    Lin Guini: The Kitchen Arena. I was in the final once. I lost to a soufflé. It didn't rise, it ascended.
+-> ‹go›
+===
+
+title: noodle_colin_dur
+---
+Colin Dur: Peace, friend. Does this sit level? It's my first week with the holes.
+-> What's the colander for?
+    Colin Dur: So that what matters stays in and the rest runs out. Also my hair's very dry now.
+-> Have you seen the temple?
+    Colin Dur: I've got as far as the stair four times. There's a smell of garlic about half way, and then it's lunch.
+-> What do you believe?
+    Colin Dur: That it'll be all right, and that there'll be enough. I've been wrong about the first one.
+-> ‹go›
+===

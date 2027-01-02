@@ -271,3 +271,94 @@ Deacon Croke: Ah. Come in. The others went on ahead of you, a few hundred years 
 -> Goodbye.
     Deacon Croke: Go well. Come back, if it's all the same to you.
 ===
+
+title: goodhart_paige_turner
+---
+Paige Turner: Good afternoon. Have you come to read a record, or to be one?
+-> What do you do here?
+    Paige Turner: I count them. We used to be marked on how many people found what they came for. That was hard to count, so now it's how many records there are.
+-> Are there a lot of records?
+    Paige Turner: More every day. People started tearing them in half in the spring. It did wonders for the figures.
+-> Can I see one?
+    Paige Turner: Of course. Which number? No, I can't tell you the number. That's on the record.
+-> Goodbye.
+    Paige Turner: I'll put you down as helped.
+===
+
+title: goodhart_newt_matic
+---
+Newt Matic: Stand there a second. Hear it? That's a birth certificate. They go up lighter than the bills.
+-> How fast do they go?
+    Newt Matic: Roof to cellar in four seconds. Cellar to the right desk, about nine weeks.
+-> Would I fit in a tube?
+    Newt Matic: I've had a hat, a sandwich and a live newt. You'd fit if you curled up, and I'd have to fill in a form about why I knew that.
+-> Why not use the computers?
+    Newt Matic: We do. They print it out, and then it goes in the tube.
+-> Goodbye.
+    Newt Matic: Mind the draught.
+===
+
+title: goodhart_gerry_mander
+---
+Gerry Mander: You're standing in the best-kept street in the city. One step back, please. There. Now you're in the worst.
+-> Who decides?
+    Gerry Mander: The street with the least litter wins. I don't move the litter. I just have a piece of chalk.
+-> That seems like cheating.
+    Gerry Mander: It's a boundary review. Cheating is when you do it at night.
+-> What do you win?
+    Gerry Mander: A bin. I've got nine of them now, and nowhere that needs one.
+-> Goodbye.
+    Gerry Mander: Go round by the left, would you? You'll bring the average up.
+===
+
+title: goodhart_len_ient
+---
+Len Ient: Visiting? Name in the book, please, and who for. If you don't know anybody, Robin likes company.
+-> What's it like in here?
+    Len Ient: Quiet. Soup at six. Somebody started a choir, and nobody has had the heart to stop them.
+-> Does anyone escape?
+    Len Ient: Not this year. I'd have to change the sign, and it's a nice sign.
+-> What are people in for?
+    Len Ient: Forms, mostly. We had a murderer once. Lovely handwriting.
+-> Goodbye.
+    Len Ient: Sign out on your way. I did have to keep a man over the weekend.
+===
+
+title: goodhart_robin_banks
+---
+Robin Banks: Before you ask, yes, and yes, it's my real name. The judge laughed for about a minute.
+-> Did you do it?
+    Robin Banks: I walked in and said my name at the counter. They gave me the money. I did keep it, I'll give them that.
+-> What do you do all day?
+    Robin Banks: I take the books round. I tell people how they end, so they can decide if it's worth it.
+-> Do you want to get out?
+    Robin Banks: In the spring. I've got a part in the choir.
+-> Goodbye.
+    Robin Banks: Take a book. Bring it back. They're very strict about theft.
+===
+
+title: goodhart_dora_jarr
+---
+Dora Jarr: Number twelve. It had a house on it. Wipe your feet anyway.
+-> You lived here?
+    Dora Jarr: Forty years. They were very good, they gave me a flat with a lift in it. I come down in the mornings and do the step.
+-> What's over us?
+    Dora Jarr: Lost luggage. It used to be my sister's bedroom, and before that it was sky.
+-> Does the post still come here?
+    Dora Jarr: Every day. He's never missed. I've told him, and he says it isn't him that decides where a house is.
+-> Goodbye.
+    Dora Jarr: Pull it to behind you. Oh. Well, pull it to anyway.
+===
+
+title: goodhart_cliff_edge
+---
+Cliff Edge: Water's at the line. It was at the line this morning, too. I write it down.
+-> Is there no tide?
+    Cliff Edge: No moon. A woman comes at the weekend just to look at it stay where it is. She says it's restful.
+-> Is this a good beach?
+    Cliff Edge: It's an all right beach. There's a better one four gates off, but you can't get home from it for your tea.
+-> Where's the sand?
+    Cliff Edge: You're looking at it. Somebody took some home in a shoe last summer and we had to close.
+-> Goodbye.
+    Cliff Edge: Rinse your feet. I do have to count it.
+===

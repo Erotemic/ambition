@@ -53,7 +53,7 @@
 
     // ---- the Noodle dimension ----
     (name: "The Noodly Temple", subtitle: "The Noodle Dimension", rooms: ["noodly_*"]),
-    (name: "Brothlehem", subtitle: "The Noodle Dimension", rooms: ["noodle_village_*"]),
+    (name: "Brothlehem", subtitle: "The Noodle Dimension", rooms: ["noodle_village_*", "noodle_pilgrims_rest"]),
     (name: "The Pilgrims' Way", subtitle: "The Noodle Dimension", rooms: ["noodle_durum_terraces", "noodle_temple_stair"]),
     (name: "Mount Fizzuvius", subtitle: "The Noodle Dimension", rooms: ["noodle_fizzy_flats", "noodle_fizzuvius_*"]),
 
@@ -249,7 +249,11 @@
     // ---- the Neural dimension ----
     (name: "The Concourse", subtitle: "Administration", rooms: ["authority_concourse"]),
     (name: "Authority Plaza", subtitle: "Administration", rooms: ["authority_plaza"]),
-    (name: "Goodhart", subtitle: "Administration", rooms: ["goodhart_old_street", "goodhart_rooms", "goodhart_kitchen", "goodhart_gatehouse"]),
+    (name: "Goodhart", subtitle: "Administration", rooms: ["goodhart_old_street", "goodhart_rooms", "goodhart_kitchen", "goodhart_gatehouse", "goodhart_terraces", "goodhart_terrace_home"]),
+    (name: "The Records Facility", subtitle: "Goodhart", rooms: ["goodhart_records"]),
+    (name: "The City Prison", subtitle: "Goodhart", rooms: ["goodhart_prison"]),
+    (name: "Low Tail Street", subtitle: "Under the Gateport", rooms: ["goodhart_under_port"]),
+    (name: "The Western Shore", subtitle: "Goodhart", rooms: ["goodhart_shore"]),
     (name: "The Manifest Office", subtitle: "Authority Plaza", rooms: ["authority_manifest_office"]),
     (name: "The Staging Area", subtitle: "The Unfinished Dimension", rooms: ["unfinished_staging"]),
     (name: "The Draft", subtitle: "The Unfinished Dimension", rooms: ["unfinished_draft"]),

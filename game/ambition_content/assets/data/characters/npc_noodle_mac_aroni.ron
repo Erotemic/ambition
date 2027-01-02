@@ -1,0 +1,20 @@
+(
+    characters: {
+        // Brothlehem's market. He sells the spaghetti from the low rack.
+        "npc_noodle_mac_aroni": (
+            display_name: "Mac Aroni",
+            manifest: "sprites/full/noodle_mac_aroni_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(170.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "noodle", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Fresh! Or dry. Give it an hour.", "Don't lean on the dinner."],
+            ),
+        ),
+    },
+)

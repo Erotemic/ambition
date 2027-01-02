@@ -7,7 +7,7 @@ title: creator_intro
 <<elseif player_is("player_dill")>>
     Garrett: Dill. I got the jars. All of them.
 <<endif>>
-<<if not condition("world.flag_set", "intro_colour_seen") and condition("story.now", "act0.day")>>
+<<if verdict("world.flag_set", "intro_colour_seen") == "not_satisfied" and condition("story.now", "act0.day")>>
     <<if (condition("costume.worn", "scoutbow") and not condition_pair("costume.dyed", "scoutbow", "rose")) or (condition("costume.worn", "scoutbowtie") and not condition_pair("costume.dyed", "scoutbowtie", "rose"))>>
         Garrett: That's a good colour on you.
         <<command "world.set_flag" "intro_colour_seen" true>>

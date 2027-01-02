@@ -1,0 +1,19 @@
+(
+    characters: {
+        // Cuts slate above the waterline at Slatewater.
+        "npc_slatewater_chert": (
+            display_name: "Chert",
+            manifest: "sprites/full/kobold_miner_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(42.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["fantasy", "kobold", "draconic", "humanoid", "townsfolk", "peaceful"],
+            cast: (importance: Background, roles: {"service": ["miner"]}),
+            max_health: Some(3),
+            barks: (idle: ["Mind the edge. It was further back yesterday."]),
+        ),
+    },
+)

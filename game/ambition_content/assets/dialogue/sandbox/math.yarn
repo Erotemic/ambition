@@ -1034,3 +1034,51 @@ title: hotel_show_car
 The car. Red, a convertible, a gold bow on the bonnet. The keys are in it.
 -> ‹leave it›
 ===
+
+title: math_tess_elation
+---
+Tess Elation: You've stopped on a good one. That tile goes on forever if you let it.
+-> What do you sell?
+    Tess Elation: Maps. Each one joins the next one on every side. I've never sold the last one, and I'm beginning to see why.
+-> Is there a pattern that doesn't repeat?
+    Tess Elation: There's one in the east pavilion. I had a man look at it for a week. He said he'd seen that bit before, and he cried.
+-> What's in the chest?
+    Tess Elation: The piece that fits nowhere. Take it, please. I tidy round it.
+-> ‹go›
+===
+
+title: math_adam_upp
+---
+Adam Upp: Bed one has one tree. Bed two has two. You'll never guess about bed three.
+-> Is it three?
+    Adam Upp: You've done this before!
+-> How far do the beds go?
+    Adam Upp: I've room for four. A fellow at the hotel keeps offering to find me somewhere to put the rest.
+-> What do you grow?
+    Adam Upp: Olives in the odd ones and cypress in the even ones. Primes come up by themselves. You can't plan for a prime.
+-> ‹go›
+===
+
+title: math_tanya_gent
+---
+Tanya Gent: Hold the end of this. I only need one place where the ruler lies flat against the rock.
+-> Have you found one?
+    Tanya Gent: Eleven years. Every time I get close, there's a smaller mountain on it.
+-> How steep is it?
+    Tanya Gent: At which point? No, don't pick one. Nobody's ever picked one and been happy.
+-> What's over there?
+    Tanya Gent: The gorge. Somebody took the middle out of it. At least that's a thing you can stand in.
+-> ‹go›
+===
+
+title: math_dusty_third
+---
+Dusty Third: End of the road. It did go on. Then somebody took the middle out of it, and the middle out of both the ends.
+-> What's left?
+    Dusty Third: Dust. No length to it at all. I've swept it up every day since I got here and there's exactly as much as when it was a road.
+-> Is it worth the climb?
+    Dusty Third: Up the knot? There's two tops. Somebody left things on both. I'd have gone up myself, but I keep getting a third of the way.
+-> Where does the road go?
+    Dusty Third: East, in principle.
+-> ‹go›
+===

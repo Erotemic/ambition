@@ -90,7 +90,9 @@ pub fn room_prop_kinds(room: &RoomSpec) -> impl Iterator<Item = &str> {
         .chain(room.placements.iter().filter_map(|placement| match &placement.schema {
             PlacementSchema::Pickup(pickup) => pickup.sprite.as_deref(),
             PlacementSchema::Chest(chest) => chest.look.as_deref(),
-            PlacementSchema::Hazard(hazard) => hazard.look.as_deref(),
+            PlacementSchema::Hazard(hazard) => {
+                hazard.look.as_deref().filter(|look| *look != ambition_entity_catalog::placements::HAZARD_LOOK_NONE)
+            }
             PlacementSchema::Breakable(breakable) => breakable.look(),
             _ => None,
         }))

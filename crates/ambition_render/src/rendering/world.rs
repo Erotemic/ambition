@@ -396,6 +396,14 @@ pub fn spawn_room_visuals(
         if let ambition_entity_catalog::placements::PlacementSchema::Hazard(hazard) = &record.schema
         {
             if let Some(look) = hazard.look.as_deref() {
+                if look == ambition_entity_catalog::placements::HAZARD_LOOK_NONE {
+                    // The room's props show this hazard. It keeps its claim for the room cover.
+                    commands.spawn_session_scoped(
+                        session_scope,
+                        (FeatureVisual { id: record.id.as_str().to_string() }, RoomVisual, Name::new(record.name.clone())),
+                    );
+                    continue;
+                }
                 spawn_feature_look(
                     commands, session_scope, world, record.id.as_str(), &record.name,
                     record.aabb, FeatureVisualKind::Hazard, look,

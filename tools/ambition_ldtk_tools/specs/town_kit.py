@@ -45,10 +45,11 @@ COTS = ("canvas", "slate", "rust", "plum", "moss")
 class Town:
     """The pieces of a town's art, and the names of its people. `pieces` is the
     generator's `pieces.json`, `art` the prefix of the sprites, `people` the
-    prefix of the marks and the dialogue nodes (`npc_<people>_<who>`)."""
+    prefix of the marks and the dialogue nodes (`npc_<people>_<who>`). A town
+    whose houses come from other art has no `pieces`."""
 
-    def __init__(self, pieces: Path, art: str, people: str):
-        self.pieces = json.loads(pieces.read_text())
+    def __init__(self, pieces: Path | None, art: str, people: str):
+        self.pieces = json.loads(pieces.read_text()) if pieces else {}
         self.prefix, self.people = art, people
 
     def art(self, kind, x, y, n=0):

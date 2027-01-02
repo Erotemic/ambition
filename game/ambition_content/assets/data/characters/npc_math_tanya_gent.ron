@@ -1,0 +1,20 @@
+(
+    characters: {
+        // The saddle of the Takagi Mountains. She is there to find the slope of them.
+        "npc_math_tanya_gent": (
+            display_name: "Tanya Gent",
+            manifest: "sprites/full/math_tanya_gent_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(176.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "math", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Steep. No. Flat. No.", "Hold this ruler. Anywhere."],
+            ),
+        ),
+    },
+)

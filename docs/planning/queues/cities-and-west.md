@@ -1,6 +1,6 @@
 # Agent 1: cities and the West
 
-**In hand:** nothing.
+**In hand:** item 1, people for the towns of Art, Lawn Green first (`art.ldtk`; `npc_lives.ron`, `dialogue/sandbox/art.yarn`).
 
 **Result:** a player can walk through each town and city, meet people who live
 there, go into their homes, and find something on the climb.

@@ -284,6 +284,14 @@ payload in `objects/`. A repair of that payload restores all links to it.
 older selections. The command keeps the accepted bundle manifests, member
 paths, and `published.json`.
 
+A bundle keeps two review files of a target, which the art inspector shows: a
+still image (`<target>_canonical.webp`) and a vector design (`<target>.svgz`).
+`publication_review.py` of the renderer has the rule. Labeled sheets, debug
+sheets, rigs and mirrored copies are not published, and a publication does not
+draw a labeled sheet. To see a full sheet, use `./scripts/regen/sprites.sh
+--reference --target NAME`. `./scripts/regen/sprites.sh --compact-reviews` puts
+older selected bundles in this form. It renders nothing. Use `--gc` after it.
+
 An absent `published.json` is an empty selection, not an error. A runtime
 that reads its files continues without the generated art: each missing sheet
 shows as a placeholder. The library prints one warning per process that names

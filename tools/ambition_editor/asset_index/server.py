@@ -204,6 +204,9 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
                 self.send_header("Cache-Control", "no-store")
             if self.command in ("GET", "HEAD") and not getattr(self, "catalog_response", False):
                 self.send_header("Accept-Ranges", "bytes")
+                if urlsplit(self.path).path.endswith(".svgz"):
+                    # A vector design is stored compressed, and the browser opens it.
+                    self.send_header("Content-Encoding", "gzip")
             super().end_headers()
 
         def send_head(self):

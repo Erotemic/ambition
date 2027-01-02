@@ -85,7 +85,7 @@ if not bundle:
 b = pub_root / "bundles" / bundle
 print(f"selected bundle: {bundle}")
 
-canon = b / "review" / "full" / f"{target}_canonical.png"
+canon = b / "review" / "full" / f"{target}_canonical.webp"
 print(f"canonical review image: {canon}" + ("" if canon.exists() else "  (MISSING)"))
 
 rt = b / "runtime" / "full" / "sprites" / "full"

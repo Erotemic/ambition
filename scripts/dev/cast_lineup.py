@@ -125,7 +125,7 @@ def picture(target: str, bundle: str, px_per_unit: float, height: float) -> tupl
         image, feet = drawn
         left, top, right, bottom = image.getbbox()
         return image.crop((left, top, right, bottom)), round(feet) - top
-    pose = folder / f"review/full/{target}_canonical_transparent.png"
+    pose = folder / f"review/full/{target}_canonical.webp"
     if pose.is_file():
         image = Image.open(pose).convert("RGBA")
     else:

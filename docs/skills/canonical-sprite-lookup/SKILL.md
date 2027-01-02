@@ -31,7 +31,7 @@ tier.
    `game/ambition_content_library/generated/art_publication/published.json`.
    Only the bundle this index selects for `target:<target>` is canonical.
    Other bundles on disk are older publications. Do not use them.
-6. Canonical review image: `bundles/<hash>/review/full/<target>_canonical.png`
+6. Canonical review image: `bundles/<hash>/review/full/<target>_canonical.webp`
    (and `_transparent.png`). Runtime files:
    `bundles/<hash>/runtime/full/sprites/full/<target>_*`.
 7. Tiers are `full`, `half`, `quarter`, `potato`. The web mirror is

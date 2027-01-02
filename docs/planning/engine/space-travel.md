@@ -114,6 +114,11 @@ under rewinds.
 
 ## Open
 
+- **The flight does not feel like one flight** (P0, in hand: agent 3). Jon, 2027-01-02: "the
+  seamlessness doesn't feel good. Approaching a planet doesn't have the camera gradually rotate you
+  such that you're aligned with gravity. You just kind of snap into the position. [...] The
+  transitions are kind of like too short. It feels very discontinuous." The result: Jon can show the
+  flight to a person as *No Man's Sky* in 2D.
 - **Eureka's ring does not close on the ground.** The mine yard and the elevator station are its two
   ends. It needs one new stretch of land.
 - The sky holds five turns side by side, with a wall at each far end. A lap that never ends needs its

@@ -1,6 +1,8 @@
 # Agent 3: cast and combat
 
-**In hand:** nothing. The items below are new (2027-01-02).
+**In hand:** the feel of the flight between the ground, space and another planet
+(Jon, 2027-01-02). See [space travel](../engine/space-travel.md). Files: `sky.rs`, `sky/`,
+`presentation/sky.rs`, `presentation/climb.rs` and the view's roll in `ambition_sim_view`.
 
 **Result:** each character on a route can fight, sit, walk and sound like
 itself, and a player can read each blow.

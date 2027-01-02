@@ -1,6 +1,6 @@
 # Agent 5: engine, simulation, scripts and release
 
-**In hand:** items 4 to 6 and 14. No map file.
+**In hand:** items 5 and 6. No map file.
 
 **Result:** a save opens where it was made, an author can direct a scene from
 scripts, and a friend can get a build.
@@ -16,8 +16,6 @@ Sizes: S is hours, M is a day, L is more than a day.
 
 ## Scripts and scenes
 
-4. **`drive_platform` and `body_path`** (P2, M each; Jon 2026-12-27). A script
-   runs a lift with many floors, and takes a body along a path.
 5. **The place types and one `strike`** (P2, L; Jon 2026-12-27): step 4 of
    [script ports](../engine/script-ports.md). Then steps 5 and 6, one commit for
    each line.
@@ -46,8 +44,6 @@ Sizes: S is hours, M is a day, L is more than a day.
 13. **A developer view of controllers** (P2, M; Jon 2026-11-03): devices, seats, claims and
     bodies, and why Start joins or pauses. See
     [participant actions](../engine/participant-action-system.md).
-14. **Setup gaps** (P3, S): two checkouts share one tool environment, and a missing font
-    shows as a read error. See [project build](../engine/project-build-and-distribution.md).
 
 ## Gated
 

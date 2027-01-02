@@ -1,6 +1,6 @@
 # Agent 5: engine, simulation, scripts and release
 
-**In hand:** items 12 and 13. No map submodule file.
+**In hand:** item 12. No map submodule file.
 
 **Result:** a save opens where it was made, an author can direct a scene from
 scripts, and a friend can get a build.
@@ -19,9 +19,6 @@ Sizes: S is hours, M is a day, L is more than a day.
 12. **A game with no Rust code** (P2, L; Jon 2026-12-27): the player, the package command
     and the starter, in that order. Steps 9 to 11 of
     [public entry point](../engine/public-entry-point.md).
-13. **A developer view of controllers** (P2, M; Jon 2026-11-03): devices, seats, claims and
-    bodies, and why Start joins or pauses. See
-    [participant actions](../engine/participant-action-system.md).
 
 ## Gated
 

@@ -69,7 +69,8 @@ Sizes: S is hours, M is a day, L is more than a day.
 
 ## Requests
 
-- **One red test in the sprite renderer** (from agent 3, 2027-01-01; not caused by combat work).
+- **Two red tests in the sprite renderer** (from agent 3, 2027-01-02; not caused by combat work).
+  `test_patent_clerk_vfx_redesign.py::test_publish_preserves_every_pixel_and_centered_anchor`, and
   `test_person_rig_cast.py::test_side_frames_render_without_the_round_dependencies`:
   `authoring/recolour.py` imports `numpy` at its top, so a side frame needs it.
 - **Four red tests in `content_it`** (from agent 3, 2027-01-01; not caused by combat work).

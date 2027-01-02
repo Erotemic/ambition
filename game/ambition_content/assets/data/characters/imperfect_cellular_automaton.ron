@@ -8,13 +8,8 @@
             manifest: "sprites/full/imperfect_cellular_automaton_spritesheet.ron",
             tier: MainHall,
             body_kind: Floating,
-            // Its MEASURED height under the ONE spawn box every level places it
-            // with, authored 2026-08-28 (D129). This row had no default, so its
-            // size came out of `ldtk_box x collision_scale / FRAME_H` — a level
-            // rectangle and the sheet's publishing padding, neither of which is a
-            // claim about how tall anybody is. Same output today; the point is
-            // that changing it is now one number.
-            standing_height: Some(50.0),
+            // As tall as the perfect one, whose moves it has.
+            height_cm: Some(175.0),
             composition: None,
             // The same body as the perfect automaton, under its own name and art:
             // see that row for why each fact is what it is.

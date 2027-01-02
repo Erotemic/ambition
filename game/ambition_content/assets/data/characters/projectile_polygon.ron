@@ -14,7 +14,7 @@
             attack_vfx: Some("projectile_polygon_strike_fx"),
             locomotion: Some((run_speed: 225.0, move_style: Walk)),
             // The look of an uncharged shot; a charged one takes its tier's look.
-            ranged_vfx: Some("polygon_bolt"),
+            ranged_vfx: Some("polygon_charge_shot_tier1"),
             max_health: Some(5),
             tags: ["bestial", "polygonal", "projectile_fighter", "animation_reference", "playable_candidate", "svg_rigged"],
             authoring_description: "The ranged member of the Fighting Polygon reference trio is now a non-humanoid beast biped: a faceted T-rex-like body with heavy hind legs, a balancing tail, and a head-mounted cannon. Teal facets and a simple visor slit keep the design readable while giving LLMs and animators a generic non-humanoid reference for future beast fighters.",

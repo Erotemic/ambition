@@ -155,6 +155,10 @@ const CRACKLE_TINT: Vec3 = Vec3::new(1.0, 1.0, 0.55);
 /// each bright cue says that something occurs.
 const HELPLESS_TINT: Vec3 = Vec3::new(0.05, 0.05, 0.14);
 const HELPLESS_BASE_INTENSITY: f32 = 0.38;
+/// A slowed body is a dull blue, held steady: weaker than the ice, and with no
+/// flicker, because the body can still act.
+const SLOWED_TINT: Vec3 = Vec3::new(0.24, 0.36, 0.78);
+const SLOWED_INTENSITY: f32 = 0.36;
 const HELPLESS_PEAK_INTENSITY: f32 = 0.62;
 const HELPLESS_PERIOD_TICKS: u64 = 28;
 
@@ -842,6 +846,7 @@ fn overlay_look(
         ambition_sim_view::ReactionHold::Buried
         | ambition_sim_view::ReactionHold::Crumpling
         | ambition_sim_view::ReactionHold::Helpless
+        | ambition_sim_view::ReactionHold::Slowed
         | ambition_sim_view::ReactionHold::None => {}
     }
     // Armor: a cool steel sheen while a heavy swing cannot be staggered.
@@ -856,11 +861,13 @@ fn overlay_look(
     if let Some(charge) = facts.move_charge {
         return (charge_pulse_intensity(charge, tick), CHARGE_TINT);
     }
-    // Last: a helpless fall is long, and each cue above is about this moment.
-    if facts.hold == ambition_sim_view::ReactionHold::Helpless {
-        return (helpless_intensity(tick), HELPLESS_TINT);
+    // Last: a helpless fall and a slow are long, and each cue above is about
+    // this moment.
+    match facts.hold {
+        ambition_sim_view::ReactionHold::Helpless => (helpless_intensity(tick), HELPLESS_TINT),
+        ambition_sim_view::ReactionHold::Slowed => (SLOWED_INTENSITY, SLOWED_TINT),
+        _ => (0.0, FLASH_TINT),
     }
-    (0.0, FLASH_TINT)
 }
 
 /// The dimming of a helpless fall at one sim tick: a slow triangle wave that

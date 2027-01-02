@@ -344,8 +344,9 @@ impl TurnClock {
 /// is the same with the walk key held.
 const LOOK_UP_AXIS: f32 = 0.4;
 
-/// A state that takes a body's control away and has a look of its own: a
-/// victim reaction (S0.8), or the fall after a spent recovery. One at a time:
+/// A state that takes from a body its control or its speed, and has a look of
+/// its own: a victim reaction (S0.8), the fall after a spent recovery, or a
+/// slow. One at a time:
 /// a freeze is drawn over a paralysis over a burial, though a body rarely
 /// holds two.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -366,6 +367,9 @@ pub enum ReactionHold {
     /// (`ambition_combat::moveset::body_is_helpless`): it can drift, and can
     /// do nothing else until it lands, takes a ledge or is hit.
     Helpless,
+    /// Slowed (`BodyCombat::slow_timer`): it keeps its control, but not its
+    /// speed. It gives way to each state above.
+    Slowed,
 }
 
 impl ReactionHold {
@@ -380,6 +384,7 @@ impl ReactionHold {
             Self::None if jump.is_some_and(|jump| ambition_combat::moveset::body_is_helpless(jump, grounded, playback)) => {
                 Self::Helpless
             }
+            Self::None if combat.is_some_and(|combat| combat.move_speed_scale() < 1.0) => Self::Slowed,
             hold => hold,
         }
     }

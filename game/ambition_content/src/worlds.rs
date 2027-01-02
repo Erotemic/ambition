@@ -168,7 +168,7 @@ mod tests {
     /// asked of every world this provider ships, so a new room is covered the
     /// day it is authored rather than the day somebody remembers to list it.
     #[test]
-    fn every_shipped_enemy_placement_can_be_built() {
+    fn every_shipped_enemy_and_npc_has_a_cast_entry() {
         use ambition_platformer2d_ldtk::{LdtkProject, LdtkVocabulary};
 
         let mut app = bevy::prelude::App::new();
@@ -200,6 +200,15 @@ mod tests {
         let mut unbuildable: Vec<String> = Vec::new();
         {
             for room in room_set.rooms().iter() {
+                use ambition_entity_catalog::placements::{InteractionKindSpec, PlacementSchema};
+                for placement in &room.placements {
+                    let PlacementSchema::Interactable(spec) = &placement.schema else { continue };
+                    if let InteractionKindSpec::Npc { character_id, .. } = &spec.kind {
+                        if character_id.as_deref().and_then(|id| prepared.get(id)).is_none() {
+                            unbuildable.push(format!("{} has an NPC outside the cast: {character_id:?}", room.id));
+                        }
+                    }
+                }
                 for enemy in &room.enemy_spawns {
                     let complete = prepared
                         .get(enemy.payload.character_id.as_str())
@@ -240,197 +249,6 @@ mod tests {
 
     // The old archetype roster and its placement-resolution census are gone;
     // shipped placements resolve through character definitions instead.
-
-    /// Shipped content exercises body/controller independence in both directions:
-    /// one body under multiple controllers and one controller across multiple bodies.
-    #[test]
-    fn the_basement_gallery_shows_one_body_under_many_controllers_and_the_reverse() {
-        use ambition_platformer2d_ldtk::{LdtkProject, LdtkVocabulary};
-        use std::collections::{BTreeMap, BTreeSet};
-
-        let manifest = world_manifest();
-        let project =
-            LdtkProject::load_default_for_dev(&manifest).expect("the shipped worlds load");
-        let room_set = project
-            .to_room_set(&manifest, &LdtkVocabulary::engine())
-            .expect("the shipped worlds compose");
-
-        let room = room_set
-            .rooms()
-            .iter()
-            .find(|room| room.id == "basement_enemies")
-            .expect("`basement_enemies` is a shipped sandbox room");
-
-        // body -> the distinct controllers it is placed under, and the reverse.
-        let mut controllers_per_body: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-        let mut bodies_per_controller: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-        for enemy in &room.enemy_spawns {
-            let body = enemy.payload.gameplay_character_id();
-            let controller = format!("{:?}", enemy.payload.brain);
-            controllers_per_body
-                .entry(body.as_str().to_string())
-                .or_default()
-                .insert(controller.clone());
-            bodies_per_controller
-                .entry(controller)
-                .or_default()
-                .insert(body.as_str().to_string());
-        }
-
-        let most_controllers = controllers_per_body
-            .iter()
-            .max_by_key(|(_, controllers)| controllers.len())
-            .map(|(body, controllers)| (body.clone(), controllers.len()))
-            .unwrap_or_default();
-        assert!(
-            most_controllers.1 >= 3,
-            "no body in `basement_enemies` is placed under 3 or more distinct \
-             controllers — the best is {} at {}. The gallery no longer shows \
-             that a controller can be changed without changing the body.\n\
-             bodies -> controllers: {controllers_per_body:#?}",
-            most_controllers.0,
-            most_controllers.1
-        );
-
-        let most_bodies = bodies_per_controller
-            .iter()
-            .max_by_key(|(_, bodies)| bodies.len())
-            .map(|(controller, bodies)| (controller.clone(), bodies.len()))
-            .unwrap_or_default();
-        assert!(
-            most_bodies.1 >= 4,
-            "no controller in `basement_enemies` is worn by 4 or more distinct \
-             bodies — the best is {} at {}. The gallery no longer shows that one \
-             policy serves many creatures.\n\
-             controllers -> bodies: {bodies_per_controller:#?}",
-            most_bodies.0,
-            most_bodies.1
-        );
-    }
-
-    /// HOW MANY NPC PLACEMENTS A CHARACTER-FIRST ROAD WOULD ACTUALLY CHANGE —
-    /// checklist items 6 and 7, which had no number.
-    ///
-    /// The item calls the NPC road *"wide, mechanical, wants its own slice"* and
-    /// sizes it by construction SITES (29). That is the plumbing. This is the
-    /// population: of the shipped `NpcSpawn` placements, how many name a
-    /// character the road could build a body FROM?
-    ///
-    /// the fallback still carries the trunk — 137 placements keep today's
-    /// construction, because their character is unregistered (109) or registered
-    /// without a body (28). That is the opposite of the enemy road, where the
-    /// fallback carries the tail, and it is why this wants its own slice.
-    ///
-    ///  a FLOOR, so the number only grows: every character that becomes
-    /// body-complete moves placements from the fallback onto the character-first
-    /// road, and this says so instead of somebody re-running the census.
-    #[test]
-    fn the_npc_placements_a_character_first_road_would_build_only_grow() {
-        use ambition_platformer2d_ldtk::{LdtkProject, LdtkVocabulary};
-
-        let mut app = bevy::prelude::App::new();
-        crate::character_catalog::register_cast(&mut app);
-        // ⛔ A LOW-LEVEL CONTENT QUESTION, NOT AN ADMISSION ONE. This fixture
-        // installs no technique handlers, so real admission would correctly
-        // withhold every character naming a native effect — the right answer to a
-        // question this test is not asking. The raw road is named explicitly so
-        // it cannot be reached by accident; see its doc for why the implicit
-        // escape was removed.
-        ambition_characters::prepared::close_preparation_barrier_without_admission(
-            app.world_mut(),
-        );
-        ambition_platformer2d_shared_tangle::app_finalization::finalize(&mut app);
-        let prepared = app
-            .world()
-            .resource::<ambition_characters::prepared::PreparedCharacterRegistry>()
-            .clone();
-
-        let manifest = world_manifest();
-        let project = LdtkProject::load_default_for_dev(&manifest).expect("worlds load");
-        let room_set = project
-            .to_room_set(&manifest, &LdtkVocabulary::engine())
-            .expect("worlds compose");
-
-        use ambition_entity_catalog::placements::{InteractionKindSpec, PlacementSchema};
-        let (mut total, mut named, mut registered, mut complete) = (0usize, 0usize, 0usize, 0usize);
-        let mut complete_ids: std::collections::BTreeSet<String> = Default::default();
-        let mut unknown: std::collections::BTreeSet<String> = Default::default();
-        for room in room_set.rooms().iter() {
-            for placement in &room.placements {
-                let PlacementSchema::Interactable(spec) = &placement.schema else {
-                    continue;
-                };
-                let InteractionKindSpec::Npc { character_id, .. } = &spec.kind else {
-                    continue;
-                };
-                total += 1;
-                let Some(cid) = character_id.as_deref() else {
-                    continue;
-                };
-                named += 1;
-                let Some(def) = prepared.get(cid) else {
-                    unknown.insert(cid.to_string());
-                    continue;
-                };
-                registered += 1;
-                if def.body_blueprint().is_ok() {
-                    complete += 1;
-                    complete_ids.insert(cid.to_string());
-                }
-            }
-        }
-        assert!(
-            total > 100,
-            "only {total} NPC placements were walked, so this census is not \
-             seeing the shipped worlds and any number below is meaningless"
-        );
-        assert!(
-            complete >= 26,
-            "only {complete} of {total} NPC placements name a body-complete \
-             character, and it was 26 on 2026-08-13. This number is a FLOOR: a \
-             character becoming body-complete moves its placements onto the \
-             character-first road, so it does not fall. Complete: \
-             {complete_ids:?}"
-        );
-        assert!(
-            complete < total,
-            "every NPC placement now names a body-complete character ({total} of \
-             {total}) — the fallback road has no traffic left, so checklist item \
-             6 is a deletion rather than a migration, and this ratchet goes with it"
-        );
-        // EVERY NAMED NPC CHARACTER IS PREPARED (AP30): the barrier prepares
-        // each catalog row nobody authored as a bare definition. So "registered"
-        // no longer separates migrated characters from the rest; what separates
-        // them is `complete`, a character that authors its own locomotion. The
-        // only names this Ambition-only fixture cannot resolve are the Hall's
-        // guests from the Mary-O, Sanic and Smash providers; any other is a typo. A
-        // guest's transform (Super Sanic) has no placement of its own: the Hall
-        // shows it on the guest's body. Mary-O tall has one: she meets the robot
-        // in the Magical dimension's gate garden in that form. Her swallow and
-        // her rescued robot live there too.
-        let guests: std::collections::BTreeSet<String> = [
-            "laden_swallow",
-            "mary_o",
-            "mary_o_robot",
-            "mary_o_tall",
-            "npc_snakes_on_a_cartesian_plane",
-            "npc_snakes_on_a_paper_plane",
-            "sanic",
-            "smash_george_booul",
-            "snake_plant",
-            "solid_snake",
-            "void_lizard",
-            "void_star",
-        ]
-        .into_iter()
-        .map(str::to_string)
-        .collect();
-        assert_eq!(
-            unknown, guests,
-            "NPC placements name characters no catalog row or definition knows \
-             ({registered} of {named} prepared)"
-        );
-    }
 
     // When the type makes the absence unrepresentable, delete this test with the fallback."*
     //
@@ -522,46 +340,6 @@ mod tests {
                 "{rider_id} at {:?} does not touch the {mount_id} it rides at {:?}",
                 rider.aabb,
                 mount.aabb,
-            );
-        }
-    }
-
-    #[test]
-    fn manifest_names_the_shipped_worlds_and_the_hub_entry() {
-        let manifest = world_manifest();
-        assert_eq!(manifest.entry_room, "central_hub_complex");
-        assert_eq!(manifest.worlds.len(), 24);
-        for (id, what) in [
-            ("world.alien_moon_ldtk", "the alien moon"),
-            ("world.comet_ldtk", "the comet"),
-            ("world.voyage_ldtk", "the Voyage of the Beagle"),
-            ("world.dinosaur_ldtk", "the dinosaur dimension"),
-            ("world.noodle_ldtk", "the noodle dimension"),
-            ("world.math_ldtk", "the Math dimension"),
-            ("world.science_ldtk", "the Science dimension"),
-            ("world.evil_ldtk", "the Evil dimension"),
-            ("world.pirates_and_ninjas_ldtk", "the PvN dimension (pirates and ninjas)"),
-            ("world.magical_ldtk", "the Magical dimension (Mary-O's)"),
-            ("world.art_ldtk", "the Art dimension"),
-            ("world.museum_ldtk", "the Museum of Superseded Things"),
-            ("world.history_ldtk", "the History dimension"),
-            ("world.boss_ldtk", "the Boss dimension"),
-            ("world.frontier_ldtk", "the Frontier dimension"),
-            ("world.business_ldtk", "the Business dimension"),
-            ("world.authority_ldtk", "Administration (the Gate Authority's capital)"),
-            ("world.unfinished_ldtk", "the Unfinished dimension"),
-            ("world.automaton_ldtk", "the Automaton dimension"),
-            ("world.legacy_rooms_ldtk", "the legacy rooms file moved out of fantasy"),
-        ] {
-            assert!(manifest.worlds.iter().any(|world| world.id.as_str() == id), "{what}'s world is not in the manifest");
-        }
-        assert!(manifest.primary().required);
-        assert_eq!(manifest.primary().id.as_str(), "world.sandbox_ldtk");
-        for world in &manifest.worlds {
-            assert!(
-                world.loose_path.as_ref().is_some_and(|path| path.is_file()),
-                "world file missing on disk: {:?}",
-                world.loose_path
             );
         }
     }

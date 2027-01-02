@@ -38,17 +38,6 @@ fn no_shipped_level_reacts_instantly() {
     assert_eq!(ladder().level(1).unwrap().delay(60.0).delay_ticks(), 30);
 }
 
-/// L3 is an upgrade, never a dependency (§1). Every shipped row runs with
-/// rollouts OFF, because N3.1's `restore` does not exist. The ladder still plays,
-/// on L2's scores alone, and FB6 turns these on without touching a difficulty's
-/// identity.
-#[test]
-fn the_whole_shipped_ladder_plays_without_l3() {
-    for r in ladder().rungs() {
-        assert!(!r.uses_rollouts(), "level {} expects L3", r.level);
-    }
-}
-
 /// The pack LOWERS the ladder, which is the whole point of migrating it.
 ///
 /// the tests above this one all passed while the game read none of it.

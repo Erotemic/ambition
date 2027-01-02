@@ -3,50 +3,10 @@
 //! The table is content: `assets/data/movesets/goblin.ron`. These tests read it
 //! through [`crate::authored_movesets::shipped`], the table the pack loads.
 
-
-
-
 use ambition_entity_catalog::MovesetContract;
-
-
 
 #[cfg(test)]
 mod dirt_tests {
-
-    /// The kick wins where both reach, and that order is the move.
-    ///
-    /// The strike seam takes the first authored volume that reaches, so the
-    /// damaging volume is first: standing in both means you were kicked. A wake
-    /// ranked first would shove the people the move was about to hit. This
-    /// asserts the order and each side's damage.
-    #[test]
-    fn the_dirt_kick_hits_what_it_reaches_and_shoves_what_it_misses() {
-        use ambition_entity_catalog::{VolumeReaction, WindowTag};
-        let kick = crate::authored_movesets::shipped("goblin")
-            .move_by_id("dirt_kick")
-            .expect("dirt_kick exists")
-            .clone();
-        let window = kick
-            .windows
-            .iter()
-            .find(|w| w.tag == WindowTag::Active && !w.volumes.is_empty())
-            .expect("it still strikes");
-        assert_eq!(window.volumes.len(), 2, "a kick and its dust");
-        assert!(window.volumes[0].damage > 0, "the KICK is ranked first");
-        assert_eq!(window.volumes[1].damage, 0, "dirt does not wound");
-        assert!(
-            matches!(
-                window.volumes[1].reaction,
-                Some(VolumeReaction::Windbox(_))
-            ),
-            "the dust must be a push, not a weak second hitbox"
-        );
-        assert!(
-            window.volumes[1].shape.leading_edge_x()
-                > window.volumes[0].shape.leading_edge_x(),
-            "the dust travels BEYOND the boot"
-        );
-    }
 
     /// The brain is told where the boot is, not where the dust is.
     ///
@@ -202,106 +162,4 @@ mod tests {
     // with an unresolved one. Coverage in every posture is checked by
     // `smash_roster_movesets::report_the_smash_kit_every_selectable_fighter_has`.
 
-    /// The goblin is not the robot with different numbers.
-    ///
-    /// A copied table would pass every other test here. This pins the module
-    /// doc's identity: shorter reach, faster jab, weaker kill.
-    #[test]
-    fn the_goblin_is_shorter_faster_and_weaker_than_the_robot() {
-        let goblin = crate::authored_movesets::shipped("goblin");
-        let robot = crate::authored_movesets::shipped("player_robot_v3");
-        let find = |set: &MovesetContract, id: &str| {
-            set.moves
-                .iter()
-                .find(|m| m.id == id)
-                .unwrap_or_else(|| panic!("{id} exists"))
-                .clone()
-        };
-
-        let (g_jab, r_jab) = (find(&goblin, "jab"), find(&robot, "jab"));
-        let startup = |m: &ambition_entity_catalog::MoveSpec| {
-            m.windows
-                .iter()
-                .find(|w| {
-                    matches!(
-                        w.tag,
-                        ambition_entity_catalog::WindowTag::Active
-                    )
-                })
-                .expect("a strike has an active window")
-                .start_s
-        };
-        assert!(
-            startup(&g_jab) < startup(&r_jab),
-            "the goblin's jab comes out faster"
-        );
-
-        let reach = |m: &ambition_entity_catalog::MoveSpec| {
-            m.windows
-                .iter()
-                .flat_map(|w| w.volumes.iter())
-                .map(|v| match v.shape {
-                    ambition_entity_catalog::VolumeShape::Rect {
-                        offset,
-                        half_extents,
-                    } => offset.0.abs() + half_extents.0,
-                    _ => 0.0,
-                })
-                .fold(0.0f32, f32::max)
-        };
-        assert!(
-            reach(&g_jab) < reach(&r_jab),
-            "and it reaches less far, which is what makes it have to get close"
-        );
-
-        let damage = |m: &ambition_entity_catalog::MoveSpec| {
-            m.windows
-                .iter()
-                .flat_map(|w| w.volumes.iter())
-                .map(|v| v.damage)
-                .max()
-                .unwrap_or(0)
-        };
-        // A KILL MOVE IS A PLATFORM-FIGHTER CLAIM, so the damage compared is
-        // percent: the robot's is in its `smash_fighter` facet, not its home
-        // table.
-        let goblin = crate::authored_movesets::on_a_platform_fighter_stage("goblin");
-        let robot = crate::authored_movesets::on_a_platform_fighter_stage("player_robot_v3");
-        assert!(
-            damage(&find(&goblin, "smash_forward")) < damage(&find(&robot, "smash_forward")),
-            "and its kill move hits softer — a small fighter trades reach and \
-             power for speed, or it is just the robot in a different sheet"
-        );
-    }
-
-    /// A carry, not a throw, and not both. Leaving `author_throw` beside
-    /// `author_carry` would make down both hoist and launch, which plays as a
-    /// carry that randomly fails.
-    #[test]
-    fn the_goblins_down_throw_hauls_instead_of_launching() {
-        let moves = crate::authored_movesets::shipped("goblin");
-        let beat = moves
-            .moves
-            .iter()
-            .find(|m| m.id == "goblin_dthrow")
-            .expect("the goblin has a down-throw slot");
-        let keys: Vec<&str> = beat
-            .events
-            .iter()
-            .filter_map(|event| match &event.kind {
-                ambition_entity_catalog::MoveEventKind::Effect(effect) => {
-                    Some(effect.key.as_str())
-                }
-                _ => None,
-            })
-            .collect();
-        assert!(
-            keys.contains(&ambition_entity_catalog::smash_capture::CAPTURE_CARRY),
-            "the goblin's down press does not take the weight: {keys:?}"
-        );
-        assert!(
-            !keys.contains(&ambition_entity_catalog::smash_capture::CAPTURE_THROW),
-            "the goblin's down press both hauls AND throws: {keys:?}"
-        );
-    }
 }

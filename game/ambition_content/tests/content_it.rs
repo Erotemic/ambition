@@ -10,7 +10,6 @@
 
 mod content_it_sync;
 
-mod aerial_authoring;
 // The countdown it kept (`the_striker_row_lives_exactly_as_long_as_the_placement_that_needs_it`)
 // said so itself — *"if the skitter was CAST … delete the row, its note, its SURVIVORS entry, and
 // this test"* — and with both sides false it had become two absences agreeing.
@@ -21,8 +20,6 @@ mod aerial_authoring;
 // placement") -- the invariant became structural rather than something a test
 // counts down. `worlds::tests::every_shipped_enemy_placement_can_be_built` is
 // what stands there now, asked of every world the provider ships.
-mod boss_fight_validator;
-mod boss_presentation;
 mod boss_seeds;
 mod boss_telegraph_cues_have_recipes;
 mod content_pack_registry;

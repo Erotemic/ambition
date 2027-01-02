@@ -61,62 +61,19 @@ fn every_boss_telegraph_cue_has_a_recipe() {
             .join("../ambition_content_library/authored/runtime/audio/sfx_registry.ron"),
     )
     .expect("the SFX registry is readable");
+    use ambition_content_modules::{inugami, mockingbird, morinu, trex};
+    for list in [&trex::VOICE[..], &trex::BODY[..], &mockingbird::SOUNDS[..],
+                 &inugami::SOUNDS[..], &morinu::SOUNDS[..]] {
+        cues.extend(list.iter().map(|name| name.to_string()));
+    }
+    let recipes = recipe_ids();
     let missing: Vec<&String> =
         cues.iter()
-            .filter(|cue| !recipes().join(format!("{cue}.sfx.yaml")).is_file())
+            .filter(|cue| !recipes.contains(*cue) && !recipes.contains(&format!("{cue}.01")))
             // A few cues are a tone of the authored registry, not a recipe.
             .filter(|cue| !registry.contains(&format!("id: Some(\"{cue}\")")))
             .collect();
     assert!(missing.is_empty(), "telegraph cues with no recipe, which play silence: {missing:?}");
-}
-
-/// The T-rex's own sounds (his module's cues, beyond his pattern's).
-#[test]
-fn every_cue_the_trex_plays_has_a_recipe() {
-    if !recipes().is_dir() {
-        eprintln!("no SFX recipes at {}: nothing to compare", recipes().display());
-        return;
-    }
-    let missing: Vec<&str> = ambition_content_modules::trex::VOICE
-        .iter()
-        .chain(ambition_content_modules::trex::BODY.iter())
-        .copied()
-        .filter(|cue| !recipes().join(format!("{cue}.sfx.yaml")).is_file())
-        .collect();
-    assert!(missing.is_empty(), "cues the T-rex plays with no recipe, which play silence: {missing:?}");
-}
-
-/// The Mockingbird's own sounds (its module's cues, beyond its pattern's).
-#[test]
-fn every_cue_the_mockingbird_plays_has_a_recipe() {
-    if !recipes().is_dir() {
-        eprintln!("no SFX recipes at {}: nothing to compare", recipes().display());
-        return;
-    }
-    let missing: Vec<&str> = ambition_content_modules::mockingbird::SOUNDS
-        .iter()
-        .copied()
-        .filter(|cue| !recipes().join(format!("{cue}.sfx.yaml")).is_file())
-        .collect();
-    assert!(missing.is_empty(), "cues the Mockingbird plays with no recipe, which play silence: {missing:?}");
-}
-
-/// The Inugami's own sounds (its howl at each size, and the rest), and those
-/// of Morinu, whom it calls.
-#[test]
-fn every_cue_the_inugami_and_morinu_play_has_a_recipe() {
-    if !recipes().is_dir() {
-        eprintln!("no SFX recipes at {}: nothing to compare", recipes().display());
-        return;
-    }
-    let ids = recipe_ids();
-    let missing: Vec<&str> = ambition_content_modules::inugami::SOUNDS
-        .iter()
-        .chain(ambition_content_modules::morinu::SOUNDS.iter())
-        .copied()
-        .filter(|cue| !ids.contains(*cue))
-        .collect();
-    assert!(missing.is_empty(), "cues the Inugami or Morinu play with no recipe, which play silence: {missing:?}");
 }
 
 /// The `id` of every recipe under `sounds/active`, at any depth: a VFX's

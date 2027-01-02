@@ -50,10 +50,12 @@ Named cast members keep their own art. This is not permission to redraw them.
 2. Look at all five views and at the walk, the talk and a fall.
 3. Publish it and look at it in its room.
 
-## Open
+## Decided
 
-- **Share pictures between people (P2).** `toon` people share none, because `toon/library.py` refuses a wardrobe. Measure the
-  growth of the package first. Then share between people of one build ([shared wardrobes](../../systems/rigged-sprites.md#shared-wardrobes)).
-- **Delete the old drawing code (P2).** Ten records still state `family: crew`: `clause`, `wren`, `dr_strangecharm` and seven
-  `*_first` copies. Move or freeze them. Then delete what no record uses. The `cast`, `void`, `dwarf` and `gnome` records still need
-  their code.
+- **People do not share pictures.** Measured on 2027-01-02: the 462 `toon` records have 340 different bodies, and their
+  pictures are 321 MB of the 5.9 GB of runtime art. No two of them have the same picture now. Shared pictures would save
+  about 2% of the art, and only if many people took the same build. Different bodies are worth more.
+- **The old drawing has only what a record uses.** `clause`, `wren`, `dr_strangecharm`, the seven `*_first` copies and the
+  `cast`, `void`, `dwarf`, `gnome` and `pinniped` records still use it. So do the old looks in `data/lineage_variants/` and
+  `peyote_lean_v1`, and `toon/drawn.py` measures clothes with it. `spec.OLD_HEADS` lists its heads. Before you delete more,
+  draw every record, not only the published ones: an old look must draw from the code in the tree (Jon, 2026-11-20).

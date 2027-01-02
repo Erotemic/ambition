@@ -75,6 +75,13 @@ Sizes: S is hours, M is a day, L is more than a day.
   and `PartDye`, `LooseProp`, `PropTalk` and `AlternatePrompt` have a probe that sees only that they are there.
   `gnu_ton_fight::a_player_grabs_the_end_of_a_tilted_shoulder_and_climbs_up`: the player stands at (1062, 758) and
   does not hang from the lip at (980, 794). The movement code changed on 2027-01-01.
+- **Red tests of the generated characters** (from agent 3, 2027-01-02; they were red before the cleanup of
+  that drawing). In the sprite renderer, `tests/test_chargen_*.py`: `shoulder_saddle` (16; `LimbProfile` has no
+  `shoulder_saddle` now), `hairdesign` (2), `workwear` (2), `face_identity`, `facial_features`, `midface` and
+  `orbital_anatomy` (1 each). Delete a test whose subject is gone. In `test_chargen.py`: the hat tests stop at the hat
+  `tricorne`, which only the cartoon look draws; three clip tests and the binding test find gaps between parts
+  (`part_continuity_gap`); the geisha test looks for features that the cartoon look does not name. Also
+  `test_chargen_applies.py` (`sleeve_band_mark`) and `test_chargen_toon.py` (`typed_page` of `art_ann_abel`).
 - **Two red tests in the sprite renderer** (from agent 3, 2027-01-02; not caused by combat work).
   `test_patent_clerk_vfx_redesign.py::test_publish_preserves_every_pixel_and_centered_anchor`, and
   `test_person_rig_cast.py::test_side_frames_render_without_the_round_dependencies`:

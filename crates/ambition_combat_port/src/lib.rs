@@ -50,7 +50,7 @@ pub mod rays;
 pub use rays::{RaysPort,RayHit,RayTarget,RaySpec};
 pub use attack_mark::{AttackMark, AttackMarkPort, EMBER};
 pub use blast::{Blast, BlastPort, CreditPort};
-pub use force::{GravityWell, HeldForce, HeldForcePort};
+pub use force::{GravityWell, ForceField, ForceFieldPort};
 pub use reaction::{AnswerParry, AnswerParryPort, Parried, ParriedPort, Struck, StruckPort};
 pub use targets::{Foe, FoesPort};
 pub use technique::{TechniqueUse, TechniqueUsePort};

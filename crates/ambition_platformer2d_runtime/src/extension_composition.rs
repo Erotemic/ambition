@@ -434,6 +434,7 @@ pub fn script_ports() -> ambition_extension_sdk::script::ScriptPorts {
         .add::<ambition_combat_port::SurroundingsPort>("surroundings")
         .add::<ambition_combat_port::ActorFirePort>("fire")
         .add::<ambition_combat_port::body_path::BodyPathPort>("body_path")
+        .add::<ambition_combat_port::ForceFieldPort>("force_field")
         .add::<ambition_combat_port::TransitPort>("transit")
         .add::<ambition_combat_port::SetVelocityPort>("velocity")
         .add::<ambition_combat_port::HangOnRopePort>("hang_on_rope")

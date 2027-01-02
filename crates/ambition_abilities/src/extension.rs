@@ -97,6 +97,9 @@ pub fn install(app: &mut App) {
 /// reach what it placed (a mine), see a ledge ahead and whether it stands,
 /// show a line (a tether), and summon a ride and end it ([`crate::ride`]).
 pub fn install_for_technique_execution(app: &mut App) {
+    app.install_extension_submitted_request::<ambition_combat_port::ForceFieldPort, _>(
+        TECHNIQUE_EXECUTION, "ambition_abilities", lower_force_fields::<InTechniqueExecution>,
+    );
     // A technique on a body's control slot, and the mana it costs.
     app.install_extension_trigger::<TechniqueUsePort, _>(
         TECHNIQUE_EXECUTION,
@@ -214,26 +217,26 @@ pub fn install_module_entities(app: &mut App) {
 
 /// Install the held force (a wind, a well) in `boss_conduct`.
 pub fn install_for_boss_conduct(app: &mut App) {
-    app.install_extension_submitted_request::<ambition_combat_port::HeldForcePort, _>(
+    app.install_extension_submitted_request::<ambition_combat_port::ForceFieldPort, _>(
         BOSS_CONDUCT,
         "ambition_abilities",
-        lower_held_forces::<InBossConduct>,
+        lower_force_fields::<InBossConduct>,
     );
 }
 
-/// Lower `ambition.world.held_force`: each body of the requester's live room
+/// Lower `ambition.world.force_field`: each body of the requester's live room
 /// whose box overlaps the field's box loses the field's `lift` of its own
-/// gravity, takes its `force` over its mass, and falls toward its `well`, for
+/// gravity, takes its `force` over its mass, and falls toward its `pull`, for
 /// this tick, as a change of its velocity.
 ///
 /// The field has no entity or stored lifetime. The request changes
 /// `BodyKinematics::vel`, which is rollback state, in this tick.
 /// A body whose pose another authority owns is not moved.
-pub fn lower_held_forces<L: LowersIn>(
+pub fn lower_force_fields<L: LowersIn>(
     mut outbox: ResMut<ExtensionOutbox>,
     time: Res<ambition_time::WorldTime>,
     live: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
-    mut bodies: Query<
+    mut field_reads: ParamSet<(ambition_combat::place::WhereReads, Query<
         (
             Entity,
             &mut BodyKinematics,
@@ -241,27 +244,32 @@ pub fn lower_held_forces<L: LowersIn>(
             Option<&ambition_platformer2d_shared_tangle::body::Mass>,
         ),
         Without<ambition_platformer2d_core::PoseOwnedExternally>,
-    >,
+    >)>,
     freeze: ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
 ) {
     use ambition_platformer2d_core::Vec2;
     let shared_dt = time.sim_dt();
-    for submitted in outbox.drain::<ambition_combat_port::HeldForcePort>(&L::PHASE) {
+    for submitted in outbox.drain::<ambition_combat_port::ForceFieldPort>(&L::PHASE) {
         let field = submitted.value;
         let room = live.of(submitted.scope);
         let dt = shared_dt * freeze.scale_in(room);
-        let (min, max) = (Vec2::from(field.min), Vec2::from(field.max));
-        let area = ambition_platformer2d_core::Aabb::new((min + max) * 0.5, ((max - min) * 0.5).abs());
+        let places = field_reads.p0();
+        let point = |place| places.point(submitted.scope, place, None);
+        let Ok(center) = point(&field.at) else { continue };
+        let Ok(pull) = field.pull.as_ref().map(|well| point(&well.at).map(|at| (well, at))).transpose() else {
+            continue;
+        };
+        let area = ambition_platformer2d_core::Aabb::new(center, Vec2::from(field.size).abs() * 0.5);
         let lift = field.lift.clamp(0.0, 1.0);
         let force = Vec2::from(field.force);
-        for (body, mut kin, frame, mass) in &mut bodies {
+        for (body, mut kin, frame, mass) in &mut field_reads.p1() {
             if live.of(body) != room || !ambition_platformer2d_core::AabbExt::strict_intersects(kin.aabb(), area) {
                 continue;
             }
             let gravity = frame.map_or(Vec2::ZERO, |f| f.get().gravity_acceleration());
             let mass = mass.map_or(1.0, |m| m.0).max(0.05);
             // A well is gravity: the same acceleration on any mass.
-            let well = field.well.map_or(Vec2::ZERO, |well| Vec2::from(well.acceleration(kin.pos.into())));
+            let well = pull.map_or(Vec2::ZERO, |(well, at)| Vec2::from(well.acceleration(at.into(), kin.pos.into())));
             kin.vel += (force / mass + well - gravity * lift) * dt;
         }
     }
@@ -269,6 +277,9 @@ pub fn lower_held_forces<L: LowersIn>(
 
 /// Install the velocity request in `body_contact`.
 pub fn install_for_body_contact(app: &mut App) {
+    app.install_extension_submitted_request::<ambition_combat_port::ForceFieldPort, _>(
+        BODY_CONTACT, "ambition_abilities", lower_force_fields::<InBodyContact>,
+    );
     // A contact rule that drives its body (a kicked shell's slide): the body
     // moves by it on the next tick, as a native writer after integration.
     app.install_extension_submitted_request::<SetVelocityPort, _>(
@@ -281,6 +292,9 @@ pub fn install_for_body_contact(app: &mut App) {
 /// Install the velocity request in `actor_think`: a custom brain's hop. The
 /// body integrates it this tick.
 pub fn install_for_actor_think(app: &mut App) {
+    app.install_extension_submitted_request::<ambition_combat_port::ForceFieldPort, _>(
+        ACTOR_THINK, "ambition_abilities", lower_force_fields::<InActorThink>,
+    );
     app.install_extension_submitted_request::<SetVelocityPort, _>(
         ACTOR_THINK,
         "ambition_abilities",

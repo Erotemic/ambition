@@ -277,7 +277,7 @@ pub(crate) fn mesh_of(tris: &Tris) -> Mesh {
         let positions = tris.positions.iter().map(|p| [p.x, -p.y, 0.0]).collect();
         (positions, tris.colors.clone(), tris.indices.clone())
     };
-    let mut mesh = Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::RENDER_WORLD);
+    let mut mesh = Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::default());
     mesh.insert_attribute(Mesh::ATTRIBUTE_POSITION, positions);
     mesh.insert_attribute(Mesh::ATTRIBUTE_COLOR, colors);
     mesh.insert_indices(Indices::U32(indices));
